@@ -1,0 +1,61 @@
+# Feature Master Brief — F03 Language Selection and Localisation
+| ID | Version | Status | Owner | Updated |
+|---|---|---|---|---|
+| F03 | 0.1 | Draft (requirements **Proposed**) | Founder | 2026-12-09 |
+
+Source: plan §3 (language selection), business plan §2/§10, founder requirement "the app should have language selection".
+
+## Purpose and value
+Macedonian + English is the product's differentiator and the basis for international expansion. Language is a property of the child profile, not just the device, and adding a language must be data work, not a rewrite.
+
+## Scope / out of scope
+**In:** first-launch language picker; per-profile *app language* and *learning language*; bilingual side-by-side view; in-place language switch on a question; fallback labelling; UI string localisation (mobile, web, CMS); Macedonian Cyrillic support (fonts, search); locale-prefixed web URLs.
+**Out (MVP):** languages beyond MK/EN, audio narration per language (v1), right-to-left languages (layout must not block them later).
+
+## Actors and permissions
+Parent sets language per profile (and parent/portal language); child may switch language on a question within the languages enabled for the profile.
+
+## Main user journeys
+1. First launch: pick language (named in its own script) → proceed to onboarding.
+2. Parent sets app language and learning language per child; optionally enables bilingual view.
+3. Child opens a question, taps the language chip → same question appears in the other language.
+4. A question not approved in the chosen language shows in the other language with a label.
+
+## Functional requirements (all Proposed)
+- **F03-R1** First-launch screen lists supported languages by native name (Македонски, English), pre-selected from device locale, changeable later.
+- **F03-R2** Each child profile has `app_locale` and `learning_locale` (defaults equal); parent can change both.
+- **F03-R3** Locale resolution order: profile learning language → profile app language → device locale → English.
+- **F03-R4** Bilingual view shows the question and explanation in both languages (side by side or toggle).
+- **F03-R5** Switching language on a question keeps the child on the same question (stable language-neutral id, F02-R2).
+- **F03-R6** If no `approved` translation exists in the chosen language, show the available language with a "not in your language yet" label and log demand; never show unapproved text.
+- **F03-R7** All UI strings come from locale resource files (ICU plurals); no hard-coded strings in code (Flutter ARB; Angular i18n/Transloco).
+- **F03-R8** Macedonian: fonts support ѓ ќ ѕ џ љ њ; search handles Cyrillic and Latin transliteration (e.g., "zosto" finds "зошто").
+- **F03-R9** Web routes carry the locale (`/mk/…`, `/en/…`) with correct `hreflang` for public pages.
+- **F03-R10** Layout uses logical start/end (not left/right) so a future RTL language doesn't require redesign.
+
+## Business rules and edge cases
+Parent legal/consent pages follow the parent's language. Changing learning language does not reset progress (progress is per question id). Locale codes are BCP-47 (`mk`, `en`).
+
+## Dependencies and data ownership
+Depends on F01 (profile fields), F02 (translations and statuses). Used by F04, F05, F07. Owns locale resource files and locale settings.
+
+## Security, privacy, performance
+No personal data involved beyond profile language fields. Switching language < 500 ms from local cache (target). Fonts bundled to avoid external requests.
+
+## Acceptance criteria
+1. On a fresh install with an MK device locale, the picker is pre-selected to Macedonian; the user can change it.
+2. A parent can set different app and learning languages for two profiles; each profile keeps its own.
+3. Switching language on a question keeps the same question and progress.
+4. With a question approved only in MK, an EN-profile sees it in MK with the label (and no unapproved EN text anywhere).
+5. Searching "zosto" returns questions about "зошто".
+6. All Macedonian special letters render correctly on a low-end Android device and in the web app.
+7. A hard-coded-string scan of the UI code finds none outside resource files.
+
+## Related briefs
+F01 Accounts/profiles · F02 Content library · F04 Discovery.
+
+## Open questions
+- Third language to validate in interviews (Albanian suggested; unvalidated).
+- Should the parent portal/legal text support more languages than the app?
+- Bilingual layout design (side by side vs toggle) — needs UX testing.
+- Font choice and licence; search transliteration rules for edge letters.

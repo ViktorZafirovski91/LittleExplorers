@@ -1,0 +1,58 @@
+# Feature Master Brief — F02 Content Library and Admin CMS
+| ID | Version | Status | Owner | Updated |
+|---|---|---|---|---|
+| F02 | 0.1 | Draft (requirements **Proposed**) | Founder | 2026-12-09 |
+
+Source: business plan §7, validation §5, legal checklist §8; decision `../../01_ARCHITECTURE/ARCHITECTURE_DECISIONS/ADR-0002-free-translation-with-founder-review.md`.
+
+## Purpose and value
+The product's core asset: a trusted, source-backed, age-adapted question library. The CMS makes authoring, review, translation and publishing repeatable for a one-person team without lowering accuracy.
+
+## Scope / out of scope
+**In:** categories; questions with short answer + three explanation levels (ages 5–7, 8–10, 11–12); per-language translations; source references; learning objective; quiz items; media with rights information; review/publish workflow; reader error reports; versioned content releases consumed by apps.
+**Out (MVP):** AI chat, user-generated content, marketplace/partner content, audio production tooling (v1).
+
+## Actors and permissions
+Author (draft) · Reviewer (check accuracy/language) · Publisher (release) · Founder/admin (all). One person may hold several roles, but the author of a text must not be the only approver of it when another reviewer exists (**independent review** principle).
+
+## Main user journeys
+Author creates a question (source language, 3 levels, sources, quiz) → machine draft translation → automatic checks → founder review → approved → included in a content release → apps download it. A parent reports an error → editor corrects → new release.
+
+## Functional requirements (all Proposed)
+- **F02-R1** 8 categories (see plan §7 for target counts); a question belongs to exactly one category.
+- **F02-R2** A question is language-neutral (id, category, tags, age bands, free-tier flag) with per-locale translations (title, short answer, three explanations, quiz text).
+- **F02-R3** Translation status: `machine_draft → founder_checked → approved`; **only `approved` is delivered to children**; method and engine are recorded (original / machine / machine+edited).
+- **F02-R4** Automatic checks flag a translation for closer review: back-translation drift, disagreement between two engines, glossary mismatch, number/unit mismatch.
+- **F02-R5** Every question stores ≥ 1 source reference with date checked, learning objective, author, reviewer, revision history.
+- **F02-R6** Every media asset stores author, licence, territory, duration/expiry and agreement reference (rights register); publishing is blocked if rights data is missing.
+- **F02-R7** Publishing creates an immutable, versioned content release per language; apps fetch releases and cache them (F07).
+- **F02-R8** Readers can report an error on a question; reports are triaged in the CMS with resolution history.
+- **F02-R9** Quizzes: basic multiple-choice/true-false items tied to a question (F04 consumes them).
+
+## Business rules and edge cases
+A correction creates a new revision and a new release; previously downloaded content is replaced on next sync. Unapproved languages fall back per F03. Deleting a question that has progress records archives it instead of removing it.
+
+## Dependencies and data ownership
+Owns `category`, `question`, `question_translation`, `quiz`, `source_reference`, `media_asset`, `content_report`. Consumed by F03, F04, F07. Auth/roles via F01 account system (editors are separate role).
+
+## Security, privacy, performance
+Role-based access in CMS; audit log for publish/approval actions; no personal data of children in content tables; signed content releases. Release build p95 < 60 s for the MVP library (target).
+
+## Acceptance criteria
+1. An editor can create a question with three levels, sources and a quiz item, and save as draft.
+2. A translation cannot reach `approved` without passing through `founder_checked`; unapproved text is never in a published release (test with a fixture).
+3. A flagged translation (e.g., mismatched numbers) is visibly marked in the review queue.
+4. Publishing is refused for a question whose media lacks licence/rights data.
+5. A published release is retrievable by language and version; an older release remains available.
+6. A reported error appears in the CMS and can be resolved with a recorded note, producing a new revision.
+7. Author and reviewer identities and dates appear in the revision history.
+
+## Related briefs
+F03 Language selection · F04 Discovery & learning · F07 Offline · ADR-0002.
+
+## Open questions
+- Translation engines: confirm commercial terms of the chosen free tier and an open-source second engine.
+- Content pack format and size limits for offline.
+- Who are the first subject reviewer and Macedonian language reviewer (even if founder)?
+- Illustration approach and licensing source.
+- Hosting/storage for media; CDN choice.

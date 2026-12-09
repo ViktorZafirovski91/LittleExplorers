@@ -1,0 +1,58 @@
+# Feature Master Brief — F01 Parent Accounts and Child Profiles
+| ID | Version | Status | Owner | Updated |
+|---|---|---|---|---|
+| F01 | 0.1 | Draft (requirements are **Proposed** until founder approves) | Founder | 2026-12-09 |
+
+Source: business plan §6, pricing §2, legal checklist §3 (see `../../00_PROJECT_OVERVIEW/PROJECT_MASTER_BRIEF.md`).
+
+## Purpose and value
+The parent/guardian owns the account and all purchases; children use profiles under it. Gives parents control and trust, and gives the app per-child language, progress and favourites (F03, F04).
+
+## Scope / out of scope
+**In:** parent registration, login, logout, password reset; family account; child profiles (display name or pseudonym, age band, avatar, app language, learning language); parent gate for settings and purchases; export and deletion of family data.
+**Out (MVP):** child credentials or login, child-to-child messaging or public profiles, school/teacher accounts, social features.
+
+## Actors and permissions
+Parent (full control of family data) · Child (acts only within an active profile, no settings/purchases) · Support/admin (limited, audited access; defined in F02/CMS).
+
+## Main user journeys
+1. Parent registers and verifies email → creates first child profile (age band, language) → child starts a first discovery.
+2. Parent adds/edits/removes profiles within plan limits (Free: 1, Family: up to 4 — limits come from F06, not duplicated here).
+3. Parent requests data export or deletion.
+
+## Functional requirements (all Proposed)
+- **F01-R1** Parent can register with email + password and must verify the email.
+- **F01-R2** Parent can sign in, sign out, and reset a forgotten password.
+- **F01-R3** A family account holds 1..n child profiles, capped by the active entitlement (F06).
+- **F01-R4** A child profile stores only: pseudonym/display name, avatar, age band (5–7, 8–10, 11–12), app language, learning language. No real name, date of birth, photo, location or contacts.
+- **F01-R5** Switching between child profiles does not require a password; leaving child mode for settings/purchases requires the parent gate.
+- **F01-R6** Parent can delete a profile or the whole family account, and request an export of its data.
+- **F01-R7** Consent records (what was agreed, when, which policy version) are stored per family account.
+
+## Business rules and edge cases
+Age band can be changed by the parent only. Deleting the last profile keeps the account. Duplicate email registration is rejected without revealing account existence. A deleted account's data is removed or anonymised per the retention rule (open question).
+
+## Dependencies and data ownership
+Depends on F06 (profile limits). Used by F03 (languages), F04 (progress/favourites), F05 (dashboard). Owner of `family_account`, `child_profile` (see `../../01_ARCHITECTURE/SYSTEM_ARCHITECTURE.md`).
+
+## Security, privacy, performance
+Server-side authorisation on every profile/family resource (a parent can only touch their own family). Passwords hashed with a standard slow hash (ASP.NET Identity default or stronger); login rate limiting; secure session/token handling; no children's data in logs/analytics beyond pseudonymous IDs. Parental consent and data-subject requests per legal checklist §3. Registration and login p95 < 1 s (target).
+
+## Acceptance criteria
+1. A new parent can register, verify email, sign in, and create a child profile in under 3 minutes on mobile and web.
+2. A parent cannot read or change another family's profiles (negative test passes).
+3. A profile cannot be created with a real-name/date-of-birth/photo/location field (rejected by API and absent from UI).
+4. Exceeding the plan's profile limit is refused with a clear message.
+5. Leaving child mode for settings or purchase requires the parent gate in the mobile app.
+6. Account deletion removes the family's profiles and personal data; export returns the family's data in a readable file.
+7. Repeated failed logins are throttled.
+
+## Related briefs
+F03 Language selection · F05 Parent dashboard · F06 Subscriptions · `../../05_QUALITY/` (checklists, later).
+
+## Open questions
+- Sign-in methods beyond email (Apple/Google)? Note: Apple requires its own sign-in option if other social logins are offered.
+- Verifiable parental consent method per market (North Macedonia, EU, US) — needs legal advice.
+- Parent gate type (math puzzle, PIN, device authentication).
+- Retention periods and deletion timing.
+- Email provider and sender domain.
