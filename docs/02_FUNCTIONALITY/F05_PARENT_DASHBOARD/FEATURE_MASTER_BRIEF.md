@@ -1,7 +1,7 @@
 # Feature Master Brief — F05 Parent Dashboard
 | ID | Version | Status | Owner | Updated |
 |---|---|---|---|---|
-| F05 | 0.1 | Draft (requirements **Proposed**) | Founder | 2026-12-09 |
+| F05 | 1.0 | Approved (founder, 2026-12-09); items under Open questions stay unresolved until decided | Founder | 2026-12-09 |
 
 Source: business plan §5/§6, pricing §7, KPI spec §4, legal checklist §3. Context: `../../00_PROJECT_OVERVIEW/PROJECT_MASTER_BRIEF.md`.
 
@@ -22,7 +22,7 @@ Parent only, behind login and (on mobile) the parent gate. Children never see it
 4. Parent reports an error in a question they saw.
 5. Parent requests data export or deletion.
 
-## Functional requirements (all Proposed)
+## Functional requirements (all Approved)
 - **F05-R1** Dashboard lists the family's child profiles with: questions explored, quizzes completed, categories explored, last activity date, for a selectable period (e.g. last 7/30 days).
 - **F05-R2** Shows recent favourites and recently completed quizzes with results (question titles in the learning language).
 - **F05-R3** Parent can open language settings per child (F03-R2) and profile management (F01-R3/R6).

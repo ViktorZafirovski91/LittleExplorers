@@ -1,7 +1,7 @@
 # Feature Master Brief — F06 Subscriptions and Entitlements
 | ID | Version | Status | Owner | Updated |
 |---|---|---|---|---|
-| F06 | 0.1 | Draft (requirements **Proposed**; prices are hypotheses) | Founder | 2026-12-09 |
+| F06 | 1.0 | Approved (founder, 2026-12-09); items under Open questions stay unresolved until decided | Founder | 2026-12-09 |
 
 Source: pricing and subscriptions document §1–10, financial assumptions §2, legal checklist §9. Context: `../../00_PROJECT_OVERVIEW/PROJECT_MASTER_BRIEF.md`.
 
@@ -28,7 +28,7 @@ Parent (buys, manages, cancels via the right channel) · Child (no purchase acce
 3. Parent cancels (access continues to period end) or restores a purchase on a new device.
 4. Support grants temporary access with a recorded reason.
 
-## Functional requirements (all Proposed)
+## Functional requirements (all Approved)
 - **F06-R1** One **entitlement service** answers "what can this family access?"; features never read a payment provider's status directly.
 - **F06-R2** Entitlement record: family id, plan, source (web, Apple, Google, school, promo, manual), start, expiry, status, provider reference, verified-at, renewal/cancellation info, audit history.
 - **F06-R3** Purchases are verified server-side (Apple/Google receipts/tokens, provider events); raw card data and CVV are never stored.
