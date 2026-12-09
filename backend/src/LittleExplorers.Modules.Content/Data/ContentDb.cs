@@ -58,7 +58,9 @@ public sealed class ContentDb(DbContextOptions<ContentDb> options) : DbContext(o
             e.Property(x => x.Method).HasMaxLength(16);
             e.Property(x => x.Engine).HasMaxLength(64);
             e.Property(x => x.AuthorName).HasMaxLength(256);
-            e.Property(x => x.Status).HasConversion<string>().HasMaxLength(16);
+            e.Property(x => x.Status).HasConversion<string>().HasMaxLength(16).IsConcurrencyToken();
+            // A concurrent approve/check and edit cannot silently merge: the later writer gets a conflict.
+            e.Property(x => x.Revision).IsConcurrencyToken();
             e.HasIndex(x => new { x.QuestionId, x.Locale }).IsUnique();
             e.HasOne<Question>().WithMany().HasForeignKey(x => x.QuestionId).OnDelete(DeleteBehavior.Cascade);
         });

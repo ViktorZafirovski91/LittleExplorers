@@ -18,7 +18,8 @@ Hand-maintained index of reusable code. **Check it before creating anything new;
 | `ReleasePublisher` | `LittleExplorers.Modules.Content/Services/ReleasePublisher.cs` | Builds immutable per-language releases from approved text |
 | CMS + public endpoints | `LittleExplorers.Modules.Content/Endpoints/` | `/api/v1/cms/...` (staff) and `/api/v1/content/releases/...` (anonymous) |
 | `ContentApiFactory` | `backend/tests/LittleExplorers.Content.Tests/` | Test host with bootstrapped Admin and staff helpers |
-| `Problems` | `LittleExplorers.Modules.Identity/Endpoints/Problems.cs` | Validation-problem helper |
+| `Problems` | `LittleExplorers.SharedKernel/Problems.cs` | Validation-problem helper shared by all modules |
+| `DbErrors` | `LittleExplorers.Modules.Content/Data/DbErrors.cs` | Detects unique-constraint violations (Postgres/SQLite) |
 | `IdentityApiFactory` | `backend/tests/LittleExplorers.Identity.Tests/` | Test host (SQLite in memory, capturing email) |
 | `Program` | `LittleExplorers.Api/Program.cs` | Host: Swagger, `/health`, `/api/v1` group, wires modules |
 

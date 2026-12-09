@@ -70,7 +70,7 @@ public sealed class ReleasePublisher(ContentDb db, TimeProvider clock)
         {
             await db.SaveChangesAsync(ct);
         }
-        catch (DbUpdateException)
+        catch (DbUpdateException ex) when (DbErrors.IsUniqueViolation(ex))
         {
             return Outcome.Fail<ContentRelease>(Failure.Conflict, "Another release was published at the same time. Try again.");
         }

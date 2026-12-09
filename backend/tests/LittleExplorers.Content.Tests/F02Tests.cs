@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
+using Microsoft.EntityFrameworkCore;
 
 namespace LittleExplorers.Content.Tests;
 
@@ -180,6 +181,12 @@ public sealed class F02Tests
         Assert.Equal("reviewer@example.test", rows[2].GetProperty("actorName").GetString());
         Assert.All(rows, r => Assert.True(r.GetProperty("at").GetDateTimeOffset() > DateTimeOffset.UtcNow.AddMinutes(-5)));
         Assert.Equal("Зошто е небото сино?", rows[0].GetProperty("snapshot").GetProperty("title").GetString());
+        var detail = await admin.GetFromJsonAsync<JsonElement>($"{Base}/cms/questions/{q}");
+        var t = detail.GetProperty("translations")[0];
+        Assert.Equal(rows[1].GetProperty("actorId").GetGuid(), t.GetProperty("checkedById").GetGuid());
+        Assert.Equal(rows[2].GetProperty("actorId").GetGuid(), t.GetProperty("approvedById").GetGuid());
+        Assert.NotEqual(JsonValueKind.Null, t.GetProperty("checkedAt").ValueKind);
+        Assert.NotEqual(JsonValueKind.Null, t.GetProperty("approvedAt").ValueKind);
     }
 
     [Fact] // corrections re-enter review
@@ -338,6 +345,103 @@ public sealed class F02Tests
         var checkedOnes = await admin.GetFromJsonAsync<JsonElement[]>($"{Base}/cms/questions?locale=mk&status=founder_checked");
         Assert.Equal(a, drafts!.Single().GetProperty("id").GetGuid());
         Assert.Equal(b, checkedOnes!.Single().GetProperty("id").GetGuid());
+    }
+
+
+    [Fact] // a family account is not staff
+    public async Task A_parent_account_cannot_reach_the_cms_or_admin_and_anonymous_cannot_write()
+    {
+        using var f = new ContentApiFactory();
+        var parent = await f.ParentAsync();
+        Assert.Equal(HttpStatusCode.Forbidden, (await parent.GetAsync($"{Base}/cms/categories")).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await parent.PostAsJsonAsync($"{Base}/admin/staff", new { email = "x@example.test", password = ContentApiFactory.Password, roles = new[] { "Admin" } })).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await Publish(parent, "mk")).StatusCode);
+
+        var anon = f.CreateClient();
+        Assert.Equal(HttpStatusCode.Unauthorized, (await anon.PostAsJsonAsync($"{Base}/cms/categories", new { slug = "x", sortOrder = 1 })).StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await Publish(anon, "mk")).StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await anon.PostAsJsonAsync($"{Base}/admin/staff", new { email = "x@example.test", password = ContentApiFactory.Password, roles = new[] { "Admin" } })).StatusCode);
+    }
+
+    [Fact] // sources and metadata are part of what was approved
+    public async Task Changing_sources_or_metadata_after_approval_sends_the_text_back_to_review()
+    {
+        using var f = new ContentApiFactory();
+        var admin = await f.AdminAsync();
+        var reviewer = await f.StaffAsync("reviewer", "Reviewer");
+        var cat = await NewCategoryAsync(admin);
+
+        async Task<(Guid Q, JsonElement Detail)> ApprovedAsync(string slug)
+        {
+            var c = slug == "space" ? cat : await NewCategoryAsync(admin, slug);
+            var q = await NewQuestionAsync(admin, c);
+            await ApproveFullyAsync(admin, reviewer, q, "mk", Translation());
+            return (q, default);
+        }
+        async Task<string> StatusAsync(Guid q) =>
+            (await admin.GetFromJsonAsync<JsonElement>($"{Base}/cms/questions/{q}")).GetProperty("translations")[0].GetProperty("status").GetString()!;
+
+        // adding a source
+        var (q1, _) = await ApprovedAsync("space");
+        Assert.Equal("approved", await StatusAsync(q1));
+        (await admin.PostAsJsonAsync($"{Base}/cms/questions/{q1}/sources", new { citation = "Another source", dateChecked = "2026-12-02" })).EnsureSuccessStatusCode();
+        Assert.Equal("machine_draft", await StatusAsync(q1));
+
+        // removing a source
+        var (q2, _) = await ApprovedAsync("other");
+        var src = (await admin.GetFromJsonAsync<JsonElement>($"{Base}/cms/questions/{q2}")).GetProperty("sources")[0].GetProperty("id").GetGuid();
+        (await admin.PostAsJsonAsync($"{Base}/cms/questions/{q2}/sources", new { citation = "Second", dateChecked = "2026-12-02" })).EnsureSuccessStatusCode();
+        await ApproveFullyAsync(admin, reviewer, q2, "mk", Translation());
+        Assert.Equal("approved", await StatusAsync(q2));
+        Assert.Equal(HttpStatusCode.NoContent, (await admin.DeleteAsync($"{Base}/cms/questions/{q2}/sources/{src}")).StatusCode);
+        Assert.Equal("machine_draft", await StatusAsync(q2));
+
+        // metadata (age bands) change; an unchanged update must NOT reset
+        var (q3, _) = await ApprovedAsync("third");
+        var same = new { categoryId = (await admin.GetFromJsonAsync<JsonElement>($"{Base}/cms/questions/{q3}")).GetProperty("categoryId").GetGuid(), tags = new[] { "sky" }, ageBands = new[] { "5-7", "8-10" }, isFree = true };
+        Assert.Equal(HttpStatusCode.NoContent, (await admin.PutAsJsonAsync($"{Base}/cms/questions/{q3}", same)).StatusCode);
+        Assert.Equal("approved", await StatusAsync(q3));
+        Assert.Equal(HttpStatusCode.NoContent, (await admin.PutAsJsonAsync($"{Base}/cms/questions/{q3}", new { same.categoryId, same.tags, ageBands = new[] { "11-12" }, same.isFree })).StatusCode);
+        Assert.Equal("machine_draft", await StatusAsync(q3));
+
+        // and none of the reset text reaches a release
+        Assert.Equal(HttpStatusCode.Conflict, (await Publish(admin, "mk")).StatusCode);
+    }
+
+    [Fact] // unapproved quiz text must never leak
+    public async Task The_quiz_of_an_unapproved_translation_is_not_in_a_release()
+    {
+        using var f = new ContentApiFactory();
+        var admin = await f.AdminAsync();
+        var reviewer = await f.StaffAsync("reviewer", "Reviewer");
+        var cat = await NewCategoryAsync(admin);
+        var approved = await NewQuestionAsync(admin, cat);
+        var draft = await NewQuestionAsync(admin, cat);
+        await ApproveFullyAsync(admin, reviewer, approved, "mk", Translation());
+        (await Save(admin, draft, "mk", Translation(title: "Нацрт", quiz: [new { kind = "true_false", prompt = "TAJNO-ПРАШАЊЕ", options = new[] { "Точно", "Неточно" }, correctIndex = 0 }]))).EnsureSuccessStatusCode();
+        Assert.Equal(HttpStatusCode.OK, (await Publish(admin, "mk")).StatusCode);
+        var body = await f.CreateClient().GetStringAsync($"{Base}/content/releases/mk/latest");
+        Assert.DoesNotContain("TAJNO-ПРАШАЊЕ", body, StringComparison.Ordinal);
+        Assert.DoesNotContain("Нацрт", body, StringComparison.Ordinal);
+    }
+
+    [Fact] // approve and edit racing: the stale writer loses
+    public async Task A_stale_write_to_a_translation_is_rejected_instead_of_silently_overwriting()
+    {
+        using var f = new ContentApiFactory();
+        var admin = await f.AdminAsync();
+        var cat = await NewCategoryAsync(admin);
+        var q = await NewQuestionAsync(admin, cat);
+        (await Save(admin, q, "mk", Translation())).EnsureSuccessStatusCode();
+
+        using var a = f.NewContentDb();
+        using var b = f.NewContentDb();
+        var ta = await a.QuestionTranslations.SingleAsync(t => t.QuestionId == q);
+        var tb = await b.QuestionTranslations.SingleAsync(t => t.QuestionId == q);
+        ta.Status = LittleExplorers.Modules.Content.Domain.TranslationStatus.FounderChecked; ta.Revision++;
+        await a.SaveChangesAsync();
+        tb.Title = "Changed meanwhile"; tb.Revision++;
+        await Assert.ThrowsAsync<DbUpdateConcurrencyException>(() => b.SaveChangesAsync());
     }
 
     private sealed record IdDto(Guid Id);

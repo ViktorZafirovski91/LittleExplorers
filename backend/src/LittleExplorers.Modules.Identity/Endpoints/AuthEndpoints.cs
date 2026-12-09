@@ -1,5 +1,6 @@
 using System.Security.Claims;
 using System.Text;
+using LittleExplorers.SharedKernel;
 using LittleExplorers.Modules.Identity.Data;
 using LittleExplorers.Modules.Identity.Domain;
 using LittleExplorers.Modules.Identity.Email;

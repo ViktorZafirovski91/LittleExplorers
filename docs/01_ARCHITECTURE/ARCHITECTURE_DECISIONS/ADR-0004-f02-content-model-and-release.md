@@ -34,6 +34,10 @@ F02 (`../../02_FUNCTIONALITY/F02_CONTENT_LIBRARY_CMS/FEATURE_MASTER_BRIEF.md`) n
 - Category names are written by Reviewers/Admins and stored as approved directly (no separate workflow).
 - Release JSON keeps Macedonian text unescaped (readable, smaller). Releases are stored as text with a SHA-256 checksum.
 - Content authorises by role name; `IStaffDirectory` (SharedKernel) lets Content ask whether another reviewer exists without referencing Identity. The first Admin is created at startup from `Identity:BootstrapAdmin:Email/Password` (supply the password by environment variable or user-secrets).
+- Changing a question's sources or metadata (category, tags, age bands, free flag) also resets its checked/approved translations to draft and writes a revision (`sources_changed` / `metadata_changed`), because both are part of what the reviewer approved. An update that changes nothing does not reset.
+- `Status` and `Revision` of a translation are concurrency tokens: if an approval and an edit race, the later writer gets 409 instead of silently overwriting.
+- The bootstrap Admin is created only when no account with that email exists; an existing account is never promoted. Migrations are not applied at startup: deployment must run them before the app starts.
+- Known limits: a removed role stays valid until the access token expires; there is no staff list/disable endpoint yet; locked-out reviewers do not count as "another reviewer".
 
 ## Consequences
 + Rules the founder cares about (nothing unapproved reaches children, corrections re-enter review, history of who/when) are enforced in code and testable.

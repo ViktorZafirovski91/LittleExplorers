@@ -15,6 +15,7 @@ public sealed class ContentOptions
 
 public sealed record Actor(Guid Id, string Name, bool CanReview);
 
+[System.Text.Json.Serialization.JsonUnmappedMemberHandling(System.Text.Json.Serialization.JsonUnmappedMemberHandling.Disallow)]
 public sealed record QuizItem(string Kind, string Prompt, string[] Options, int CorrectIndex);
 
 public sealed record TranslationInput(
@@ -62,6 +63,7 @@ public sealed class TranslationWorkflow(ContentDb db, IStaffDirectory staff, IOp
         if ((i.Engine?.Length ?? 0) > 64) return "Engine label is too long.";
         foreach (var q in i.Quiz ?? [])
         {
+            if (q is null) return "Quiz items must not be null.";
             if (!QuizKinds.Contains(q.Kind)) return "Quiz kind must be multiple_choice or true_false.";
             if (string.IsNullOrWhiteSpace(q.Prompt) || q.Prompt.Length > 300) return "Each quiz item needs a prompt (max 300 characters).";
             var optionCount = q.Options?.Length ?? 0;
@@ -83,6 +85,36 @@ public sealed class TranslationWorkflow(ContentDb db, IStaffDirectory staff, IOp
         Id = Guid.NewGuid(), TranslationId = t.Id, Revision = t.Revision, Action = action,
         SnapshotJson = Snapshot(t), ActorId = actor.Id, ActorName = actor.Name, At = clock.GetUtcNow(),
     });
+
+    private async Task<bool> TrySaveAsync(CancellationToken ct)
+    {
+        try
+        {
+            await db.SaveChangesAsync(ct);
+            return true;
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            return false;
+        }
+    }
+
+    /// <summary>
+    /// Sources and question metadata are part of what a reviewer approved, so changing them puts every
+    /// translation of the question back into review (and records why in the history).
+    /// </summary>
+    public async Task ResetForChangeAsync(Guid questionId, string reason, Actor actor, CancellationToken ct = default)
+    {
+        var all = await db.QuestionTranslations.Where(t => t.QuestionId == questionId).ToListAsync(ct);
+        foreach (var t in all.Where(t => t.Status != TranslationStatus.MachineDraft))
+        {
+            t.Status = TranslationStatus.MachineDraft;
+            t.CheckedById = null; t.CheckedAt = null; t.ApprovedById = null; t.ApprovedAt = null;
+            t.Revision++;
+            t.UpdatedAt = clock.GetUtcNow();
+            Record(t, reason, actor);
+        }
+    }
 
     public async Task<Outcome<QuestionTranslation>> SaveAsync(Guid questionId, string locale, TranslationInput input, Actor actor, CancellationToken ct = default)
     {
@@ -115,7 +147,7 @@ public sealed class TranslationWorkflow(ContentDb db, IStaffDirectory staff, IOp
         t.Revision++;
         t.AuthorId = actor.Id; t.AuthorName = actor.Name; t.UpdatedAt = now;
         Record(t, action, actor);
-        await db.SaveChangesAsync(ct);
+        if (!await TrySaveAsync(ct)) return Outcome.Fail<QuestionTranslation>(Failure.Conflict, "The text was changed by someone else. Reload and try again.");
         return Outcome.Success(t);
     }
 
@@ -134,7 +166,7 @@ public sealed class TranslationWorkflow(ContentDb db, IStaffDirectory staff, IOp
         t.Status = TranslationStatus.FounderChecked;
         t.CheckedById = actor.Id; t.CheckedAt = clock.GetUtcNow();
         Record(t, "checked", actor);
-        await db.SaveChangesAsync(ct);
+        if (!await TrySaveAsync(ct)) return Outcome.Fail<QuestionTranslation>(Failure.Conflict, "The text was changed by someone else. Reload and try again.");
         return Outcome.Success(t);
     }
 
@@ -153,7 +185,7 @@ public sealed class TranslationWorkflow(ContentDb db, IStaffDirectory staff, IOp
         t.Status = TranslationStatus.Approved;
         t.ApprovedById = actor.Id; t.ApprovedAt = clock.GetUtcNow();
         Record(t, selfApproval ? "self_approved" : "approved", actor);
-        await db.SaveChangesAsync(ct);
+        if (!await TrySaveAsync(ct)) return Outcome.Fail<QuestionTranslation>(Failure.Conflict, "The text was changed by someone else. Reload and try again.");
         return Outcome.Success(t);
     }
 }

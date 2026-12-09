@@ -2,6 +2,8 @@ using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using LittleExplorers.Modules.Content.Data;
 using LittleExplorers.Modules.Identity.Data;
+using LittleExplorers.Modules.Identity.Domain;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Data.Sqlite;
@@ -69,6 +71,22 @@ public sealed class ContentApiFactory : WebApplicationFactory<Program>
         created.EnsureSuccessStatusCode();
         return await LoginAsync(email);
     }
+
+    /// <summary>Creates a confirmed parent (non-staff) account directly and returns a signed-in client.</summary>
+    public async Task<HttpClient> ParentAsync(string name = "parent")
+    {
+        var email = $"{name}@example.test";
+        using (var scope = Services.CreateScope())
+        {
+            var users = scope.ServiceProvider.GetRequiredService<UserManager<FamilyAccount>>();
+            var account = new FamilyAccount { Id = Guid.NewGuid(), UserName = email, Email = email, EmailConfirmed = true, CreatedAt = DateTimeOffset.UtcNow };
+            Assert.True((await users.CreateAsync(account, Password)).Succeeded);
+        }
+        return await LoginAsync(email);
+    }
+
+    /// <summary>A second, independent ContentDb on the same database, to simulate two editors at once.</summary>
+    public ContentDb NewContentDb() => new(new DbContextOptionsBuilder<ContentDb>().UseSqlite(_connection).Options);
 
     private sealed record Tokens(string AccessToken, string RefreshToken);
 }

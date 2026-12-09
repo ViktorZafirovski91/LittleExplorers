@@ -12,7 +12,7 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace LittleExplorers.Modules.Content.Data.Migrations
 {
     [DbContext(typeof(ContentDb))]
-    [Migration("20261209152728_InitialContent")]
+    [Migration("20261209153823_InitialContent")]
     partial class InitialContent
     {
         /// <inheritdoc />
@@ -215,6 +215,7 @@ namespace LittleExplorers.Modules.Content.Data.Migrations
                         .HasColumnType("text");
 
                     b.Property<int>("Revision")
+                        .IsConcurrencyToken()
                         .HasColumnType("integer");
 
                     b.Property<string>("ShortAnswer")
@@ -223,6 +224,7 @@ namespace LittleExplorers.Modules.Content.Data.Migrations
                         .HasColumnType("character varying(500)");
 
                     b.Property<string>("Status")
+                        .IsConcurrencyToken()
                         .IsRequired()
                         .HasMaxLength(16)
                         .HasColumnType("character varying(16)");
