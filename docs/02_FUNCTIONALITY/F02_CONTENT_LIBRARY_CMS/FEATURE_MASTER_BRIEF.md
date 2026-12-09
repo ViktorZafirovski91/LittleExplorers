@@ -50,6 +50,12 @@ Role-based access in CMS; audit log for publish/approval actions; no personal da
 ## Related briefs
 F03 Language selection · F04 Discovery & learning · F07 Offline · ADR-0002.
 
+## Decisions (founder, 2026-12-09)
+- Slice 1 = F02-R1, R2, R3, R5, R7, R9 (backend first, then CMS screens). R4, R6, R8 follow in later slices.
+- Editors sign in with the same account system plus staff roles (Author, Reviewer, Publisher, Admin).
+- Source language: Macedonian; English is machine-translated and reviewed.
+- Design: `../../01_ARCHITECTURE/ARCHITECTURE_DECISIONS/ADR-0004-f02-content-model-and-release.md`.
+
 ## Open questions
 - Translation engines: confirm commercial terms of the chosen free tier and an open-source second engine.
 - Content pack format and size limits for offline.
