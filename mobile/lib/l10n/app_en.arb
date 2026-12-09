@@ -1,0 +1,6 @@
+{
+  "@@locale": "en",
+  "appTitle": "WHY?",
+  "tagline": "Ask why. Find out because.",
+  "@tagline": { "description": "Home screen tagline" }
+}

@@ -3,3 +3,15 @@
 .env
 .env.*
 !.env.example
+
+# build output / dependencies
+backend/**/bin/
+backend/**/obj/
+web/node_modules/
+web/dist/
+web/.angular/
+mobile/.dart_tool/
+mobile/build/
+mobile/.flutter-plugins*
+mobile/.packages
+mobile/pubspec.lock.bak
