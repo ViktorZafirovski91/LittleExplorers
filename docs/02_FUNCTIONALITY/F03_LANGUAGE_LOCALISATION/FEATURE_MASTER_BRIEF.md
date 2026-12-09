@@ -59,3 +59,18 @@ F01 Accounts/profiles · F02 Content library · F04 Discovery.
 - Should the parent portal/legal text support more languages than the app?
 - Bilingual layout design (side by side vs toggle) — needs UX testing.
 - Font choice and licence; search transliteration rules for edge letters.
+
+## Traceability
+Status: Not started / In progress / Done. Code and Tests: paths. Updated by `reviewer` at the end of each change; `planner` checks it before writing a task.
+| Requirement | Status | Code | Tests |
+|---|---|---|---|
+| F03-R1 | Not started | – | – |
+| F03-R2 | Not started | – | – |
+| F03-R3 | Not started | – | – |
+| F03-R4 | Not started | – | – |
+| F03-R5 | Not started | – | – |
+| F03-R6 | Not started | – | – |
+| F03-R7 | Not started | – | – |
+| F03-R8 | Not started | – | – |
+| F03-R9 | Not started | – | – |
+| F03-R10 | Not started | – | – |

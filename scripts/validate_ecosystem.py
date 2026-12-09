@@ -60,6 +60,14 @@ for md in glob.glob(os.path.join(root, "docs/**/*.md"), recursive=True):
         if not os.path.exists(os.path.normpath(os.path.join(os.path.dirname(md), link))):
             errs.append(f"{os.path.relpath(md, root)}: broken link {link}")
 
+# every requirement ID in a feature brief has a traceability row
+for md in glob.glob(os.path.join(root, "docs/02_FUNCTIONALITY/F*/FEATURE_MASTER_BRIEF.md")):
+    t = open(md, encoding="utf-8").read()
+    reqs = set(re.findall(r"^- \*\*(F\d+-R\d+)\*\*", t, re.M))
+    rows = set(re.findall(r"^\| (F\d+-R\d+) \|", t, re.M))
+    for r in sorted(reqs - rows): errs.append(f"{os.path.relpath(md, root)}: {r} has no traceability row")
+    for r in sorted(rows - reqs): errs.append(f"{os.path.relpath(md, root)}: traceability row {r} has no requirement")
+
 # always-loaded context estimate (chars/4)
 always = len(rd("CLAUDE.md"))
 for r in glob.glob(os.path.join(root, ".claude/rules/*.md")):

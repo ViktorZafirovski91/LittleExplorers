@@ -69,3 +69,19 @@ F01 · F04 · F05 · F07.
 - VAT and digital-service tax treatment; invoicing.
 - Trial: offer or not; free-tier size.
 - Final prices and annual discount after pricing tests.
+
+## Traceability
+Status: Not started / In progress / Done. Code and Tests: paths. Updated by `reviewer` at the end of each change; `planner` checks it before writing a task.
+| Requirement | Status | Code | Tests |
+|---|---|---|---|
+| F06-R1 | Not started | – | – |
+| F06-R2 | Not started | – | – |
+| F06-R3 | Not started | – | – |
+| F06-R4 | Not started | – | – |
+| F06-R5 | Not started | – | – |
+| F06-R6 | Not started | – | – |
+| F06-R7 | Not started | – | – |
+| F06-R8 | Not started | – | – |
+| F06-R9 | Not started | – | – |
+| F06-R10 | Not started | – | – |
+| F06-R11 | Not started | – | – |

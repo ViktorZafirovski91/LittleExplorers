@@ -56,3 +56,15 @@ F03 Language selection · F05 Parent dashboard · F06 Subscriptions · `../../05
 - Parent gate type (math puzzle, PIN, device authentication).
 - Retention periods and deletion timing.
 - Email provider and sender domain.
+
+## Traceability
+Status: Not started / In progress / Done. Code and Tests: paths. Updated by `reviewer` at the end of each change; `planner` checks it before writing a task.
+| Requirement | Status | Code | Tests |
+|---|---|---|---|
+| F01-R1 | Not started | – | – |
+| F01-R2 | Not started | – | – |
+| F01-R3 | Not started | – | – |
+| F01-R4 | Not started | – | – |
+| F01-R5 | Not started | – | – |
+| F01-R6 | Not started | – | – |
+| F01-R7 | Not started | – | – |

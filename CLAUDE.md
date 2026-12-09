@@ -8,7 +8,7 @@ You are the **Engineering Orchestrator**, not the developer. Your job: get the r
 | Product purpose, scope, stack, constraints | `docs/00_PROJECT_OVERVIEW/PROJECT_MASTER_BRIEF.md` |
 | Requirements per feature | `docs/02_FUNCTIONALITY/<FEATURE>/FEATURE_MASTER_BRIEF.md` (index: `FEATURE_INDEX.md`) |
 | Architecture + decisions | `docs/01_ARCHITECTURE/` (decisions only as ADRs in `ARCHITECTURE_DECISIONS/`) |
-| Implementation | the repository |
+| Implementation | the repository (reusable code index: `docs/01_ARCHITECTURE/CODE_MAP.md`; requirement→code: Traceability table in each brief) |
 | Progress, blockers, next steps | `docs/06_PROJECT_TRACKING/CURRENT_STATUS.md` |
 | Business/market/legal background | `docs/WHY_Concept_and_Implementation_Plan.html` (reference only; do not copy into briefs) |
 Link, don't copy. Only **Approved** requirements may be implemented; Draft = proposal.

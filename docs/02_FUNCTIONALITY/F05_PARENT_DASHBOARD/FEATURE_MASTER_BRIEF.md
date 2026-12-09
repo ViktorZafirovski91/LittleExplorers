@@ -55,3 +55,15 @@ F01 · F03 · F04 · F06 · F02 (error reports).
 - Which metrics help parents most (to be validated in the beta, not assumed)?
 - Is time-limit control wanted in the MVP, given the "not a screen-time product" principle?
 - Is the parent portal on Angular or Flutter Web (open decision, ADR-0001)?
+
+## Traceability
+Status: Not started / In progress / Done. Code and Tests: paths. Updated by `reviewer` at the end of each change; `planner` checks it before writing a task.
+| Requirement | Status | Code | Tests |
+|---|---|---|---|
+| F05-R1 | Not started | – | – |
+| F05-R2 | Not started | – | – |
+| F05-R3 | Not started | – | – |
+| F05-R4 | Not started | – | – |
+| F05-R5 | Not started | – | – |
+| F05-R6 | Not started | – | – |
+| F05-R7 | Not started | – | – |

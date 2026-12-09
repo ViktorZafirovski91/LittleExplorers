@@ -60,3 +60,18 @@ F01 · F02 · F03 · F05 Dashboard · F06 Subscriptions · F07 Offline.
 - Quiz types for MVP (multiple-choice and true/false only?) and pass/feedback rules.
 - Related-question logic: tags only, or manual curation?
 - Non-pressuring reward design (badges?) — whether to include in MVP.
+
+## Traceability
+Status: Not started / In progress / Done. Code and Tests: paths. Updated by `reviewer` at the end of each change; `planner` checks it before writing a task.
+| Requirement | Status | Code | Tests |
+|---|---|---|---|
+| F04-R1 | Not started | – | – |
+| F04-R2 | Not started | – | – |
+| F04-R3 | Not started | – | – |
+| F04-R4 | Not started | – | – |
+| F04-R5 | Not started | – | – |
+| F04-R6 | Not started | – | – |
+| F04-R7 | Not started | – | – |
+| F04-R8 | Not started | – | – |
+| F04-R9 | Not started | – | – |
+| F04-R10 | Not started | – | – |
