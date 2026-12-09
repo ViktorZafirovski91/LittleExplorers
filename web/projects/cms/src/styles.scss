@@ -1,1 +1,33 @@
-/* You can add global styles to this file, and also import other style files */
+:root { --fg: #1f2933; --muted: #52606d; --line: #cbd2d9; --accent: #1f5fbf; --bg: #f7f9fb; --err: #b42318; --ok: #05603a; }
+* { box-sizing: border-box; }
+body { margin: 0; font: 16px/1.5 system-ui, sans-serif; color: var(--fg); background: var(--bg); }
+header { display: flex; flex-wrap: wrap; gap: 1rem; align-items: center; padding: .5rem 1rem; background: #fff; border-bottom: 1px solid var(--line); }
+nav { display: flex; gap: .75rem; flex: 1; }
+nav a { padding: .25rem .5rem; border-radius: 4px; text-decoration: none; }
+nav a.active { background: #e3edfb; font-weight: 600; }
+main { max-width: 64rem; margin: 0 auto; padding: 1rem; }
+a { color: var(--accent); }
+:focus-visible { outline: 3px solid #f59e0b; outline-offset: 2px; }
+.skip { position: absolute; left: -999px; } .skip:focus { left: 0; background: #fff; padding: .5rem; z-index: 10; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+h1 { font-size: 1.5rem; margin: .5rem 0; } h2 { font-size: 1.2rem; } h3 { font-size: 1.05rem; }
+.row { display: flex; flex-wrap: wrap; gap: .75rem; align-items: center; }
+.filters { align-items: flex-end; margin-bottom: .75rem; }
+.stack { display: flex; flex-direction: column; gap: .75rem; } .narrow { max-width: 32rem; }
+label { display: flex; flex-direction: column; gap: .2rem; font-weight: 600; }
+label.inline { flex-direction: row; align-items: center; gap: .4rem; font-weight: 400; }
+input:not([type=checkbox]):not([type=radio]), select, textarea { font: inherit; padding: .4rem; border: 1px solid #7b8794; border-radius: 4px; background: #fff; }
+fieldset { border: 1px solid var(--line); border-radius: 6px; } legend { font-weight: 600; }
+button, a.button { font: inherit; padding: .4rem .9rem; border: 1px solid var(--accent); border-radius: 4px; background: var(--accent); color: #fff; cursor: pointer; text-decoration: none; }
+button:disabled { opacity: .5; cursor: not-allowed; }
+button.link { background: none; border: none; color: var(--accent); text-decoration: underline; padding: 0 .25rem; }
+header button { background: #fff; color: var(--accent); }
+table { width: 100%; border-collapse: collapse; background: #fff; } th, td { text-align: left; padding: .4rem .6rem; border-bottom: 1px solid var(--line); vertical-align: top; }
+section { margin: 1.5rem 0; } .card { border: 1px solid var(--line); border-radius: 6px; padding: .75rem; margin-bottom: .75rem; background: #fff; }
+.tabs { display: flex; gap: .25rem; margin-bottom: .75rem; }
+.tabs button { background: #fff; color: var(--accent); } .tabs button[aria-selected=true] { background: var(--accent); color: #fff; }
+.muted { color: var(--muted); } .error { color: var(--err); } .ok { color: var(--ok); } .empty { color: var(--muted); font-style: italic; }
+.badge { display: inline-block; margin-right: .35rem; padding: 0 .5rem; border-radius: 1rem; font-size: .85rem; border: 1px solid var(--line); background: #fff; }
+.badge.approved { background: #d1fadf; } .badge.founder_checked { background: #fef0c7; } .badge.machine_draft { background: #e4e7ec; }
+.tag { margin-left: .4rem; font-size: .8rem; color: var(--muted); } .who { margin-left: auto; }
+abbr { text-decoration: none; }

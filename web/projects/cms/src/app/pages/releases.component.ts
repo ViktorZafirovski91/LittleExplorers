@@ -1,0 +1,68 @@
+import { Component, OnInit, inject, signal } from '@angular/core';
+import { DatePipe } from '@angular/common';
+import { ApiClient } from '../core/api-client';
+import { AsyncState } from '../core/async-state';
+import { errorMessage } from '../core/errors';
+import { SessionService } from '../core/session.service';
+import { LOCALES, Locale, Release } from '../models';
+
+@Component({
+  selector: 'app-releases',
+  standalone: true,
+  imports: [DatePipe],
+  template: `
+    <h1>Releases</h1>
+    <p class="muted">A release is an immutable snapshot of all approved questions in one language.</p>
+    @if (message()) { <p [class]="isError() ? 'error' : 'ok'" [attr.role]="isError() ? 'alert' : 'status'">{{ message() }}</p> }
+    @if (state.loading()) { <p aria-live="polite">Loading…</p> }
+    @if (state.error()) { <p class="error" role="alert">{{ state.error() }}</p> }
+    @if (state.data(); as all) {
+      @for (l of locales; track l) {
+        <section>
+          <div class="row"><h2>{{ l === 'mk' ? 'Macedonian (mk)' : 'English (en)' }}</h2>
+            @if (caps().publish) {
+              <button type="button" (click)="publish(l)" [disabled]="publishing()">Publish {{ l }}</button>
+            }</div>
+          @if (forLocale(all, l).length === 0) { <p class="empty">No releases yet.</p> }
+          @else {
+            <table>
+              <caption class="sr-only">Releases for {{ l }}</caption>
+              <thead><tr><th scope="col">Version</th><th scope="col">Checksum (SHA-256)</th><th scope="col">Published</th><th scope="col">By</th></tr></thead>
+              <tbody>
+              @for (r of forLocale(all, l); track r.version) {
+                <tr><td>{{ r.version }}</td><td><code>{{ r.checksum }}</code></td><td>{{ r.createdAt | date: 'medium' }}</td><td>{{ r.createdByName }}</td></tr>
+              }
+              </tbody>
+            </table>
+          }
+        </section>
+      }
+    }
+    @if (!caps().publish) { <p class="muted">Publishing needs the Publisher or Admin role.</p> }`,
+})
+export class ReleasesComponent implements OnInit {
+  private readonly api = inject(ApiClient);
+  readonly caps = inject(SessionService).caps;
+  readonly locales = LOCALES;
+  readonly state = new AsyncState<Release[]>();
+  readonly message = signal('');
+  readonly isError = signal(false);
+  readonly publishing = signal(false);
+
+  ngOnInit(): void { this.state.run(this.api.releases()); }
+
+  forLocale(all: Release[], l: Locale): Release[] { return all.filter((r) => r.language === l).sort((a, b) => b.version - a.version); }
+
+  publish(l: Locale): void {
+    this.publishing.set(true);
+    this.api.publish(l).subscribe({
+      next: (r) => {
+        this.publishing.set(false);
+        this.isError.set(false);
+        this.message.set(`Published ${l} version ${r.version} (checksum ${r.checksum.slice(0, 12)}…).`);
+        this.state.run(this.api.releases());
+      },
+      error: (e: unknown) => { this.publishing.set(false); this.isError.set(true); this.message.set(errorMessage(e)); },
+    });
+  }
+}

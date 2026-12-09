@@ -1,0 +1,151 @@
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { Capabilities, Translation } from '../models';
+import { TranslationPanelComponent } from './translation-panel.component';
+
+const all: Capabilities = { write: true, review: true, publish: false, admin: false };
+const t = (over: Partial<Translation> = {}): Translation => ({
+  locale: 'mk', title: 'Зошто?', shortAnswer: 'Затоа', level5To7: 'a', level8To10: 'b', level11To12: 'c', learningObjective: 'obj',
+  method: 'original', engine: null, quiz: [], status: 'machine_draft', revision: 1, authorId: 'u', authorName: 'Ann',
+  checkedById: null, checkedAt: null, approvedById: null, approvedAt: null, updatedAt: '2026-12-09T10:00:00Z', ...over,
+});
+
+describe('TranslationPanelComponent', () => {
+  let fixture: ComponentFixture<TranslationPanelComponent>;
+  let http: HttpTestingController;
+  let el: HTMLElement;
+  const url = '/api/v1/cms/questions/q1/translations/mk';
+
+  function setup(translation: Translation | null, caps: Capabilities = all) {
+    TestBed.configureTestingModule({ imports: [TranslationPanelComponent], providers: [provideHttpClient(), provideHttpClientTesting()] });
+    fixture = TestBed.createComponent(TranslationPanelComponent);
+    http = TestBed.inject(HttpTestingController);
+    fixture.componentRef.setInput('questionId', 'q1');
+    fixture.componentRef.setInput('locale', 'mk');
+    fixture.componentRef.setInput('translation', translation);
+    fixture.componentRef.setInput('caps', caps);
+    fixture.detectChanges();
+    el = fixture.nativeElement;
+  }
+  const button = (label: string) => Array.from(el.querySelectorAll('button')).find((b) => b.textContent?.trim() === label) as HTMLButtonElement | undefined;
+  afterEach(() => http.verify());
+
+  it('saves the draft with the form content as a PUT and tells the parent', () => {
+    setup(t());
+    let changed = 0;
+    fixture.componentInstance.changed.subscribe(() => changed++);
+    fixture.componentInstance.form.controls.title.setValue('Нов наслов');
+    fixture.componentInstance.save();
+    const r = http.expectOne(url);
+    expect(r.request.method).toBe('PUT');
+    expect(r.request.body.title).toBe('Нов наслов');
+    expect(r.request.body.engine).toBeNull();
+    r.flush(t({ revision: 2 }));
+    fixture.detectChanges();
+    expect(changed).toBe(1);
+    expect(el.textContent).toContain('Saved as revision 2');
+  });
+
+  it('does not call the API when required text is missing or the quiz is invalid', () => {
+    setup(t());
+    fixture.componentInstance.form.controls.shortAnswer.setValue('');
+    fixture.componentInstance.save();
+    expect(fixture.componentInstance.problems().length).toBe(1);
+    fixture.componentInstance.form.controls.shortAnswer.setValue('ok');
+    fixture.componentInstance.addQuiz();
+    fixture.componentInstance.save(); // quiz prompt empty
+    expect(fixture.componentInstance.problems()[0]).toContain('question text');
+    http.expectNone(url);
+  });
+
+  it('builds quiz items (true/false defaults, multiple choice with correct option) into the request', () => {
+    setup(t());
+    const c = fixture.componentInstance;
+    c.addQuiz();
+    c.quiz.at(0).controls.prompt.setValue('Is it?');
+    c.addQuiz();
+    const mc = c.quiz.at(1);
+    mc.controls.kind.setValue('multiple_choice');
+    mc.controls.prompt.setValue('Pick');
+    mc.controls.options.at(0).setValue('A');
+    mc.controls.options.at(1).setValue('B');
+    c.addOption(mc);
+    mc.controls.options.at(2).setValue('C');
+    c.setCorrect(mc, 2);
+    c.save();
+    const body = http.expectOne(url).request.body;
+    expect(body.quiz).toEqual([
+      { kind: 'true_false', prompt: 'Is it?', options: ['Точно', 'Неточно'], correctIndex: 0 },
+      { kind: 'multiple_choice', prompt: 'Pick', options: ['A', 'B', 'C'], correctIndex: 2 },
+    ]);
+  });
+
+  it('check then approve call the workflow endpoints', () => {
+    setup(t());
+    button('Check')!.click();
+    http.expectOne(`${url}/check`).flush(t({ status: 'founder_checked' }));
+    fixture.componentRef.setInput('translation', t({ status: 'founder_checked' }));
+    fixture.detectChanges();
+    expect(button('Check')!.disabled).toBeTrue();
+    button('Approve')!.click();
+    const r = http.expectOne(`${url}/approve`);
+    expect(r.request.method).toBe('POST');
+    r.flush(t({ status: 'approved' }));
+  });
+
+  it('shows the server error message when check is refused', () => {
+    setup(t());
+    button('Check')!.click();
+    http.expectOne(`${url}/check`).flush({ detail: 'At least one source reference is required before review.' }, { status: 400, statusText: 'Bad Request' });
+    fixture.detectChanges();
+    expect(el.querySelector('[role=alert]')?.textContent).toContain('At least one source reference');
+  });
+
+  it('409 on approve shows the reload message and a reload button', () => {
+    setup(t({ status: 'founder_checked' }));
+    let reload = 0;
+    fixture.componentInstance.reloadRequested.subscribe(() => reload++);
+    button('Approve')!.click();
+    http.expectOne(`${url}/approve`).flush({ detail: 'The text was changed by someone else. Reload and try again.' }, { status: 409, statusText: 'Conflict' });
+    fixture.detectChanges();
+    expect(el.querySelector('[role=alert]')?.textContent).toContain('Reload to see the latest version');
+    button('Reload latest version')!.click();
+    expect(reload).toBe(1);
+  });
+
+  it('409 on save is handled the same way', () => {
+    setup(t());
+    fixture.componentInstance.save();
+    http.expectOne(url).flush({ detail: 'x' }, { status: 409, statusText: 'Conflict' });
+    expect(fixture.componentInstance.conflict()).toBeTrue();
+  });
+
+  it('hides Save for read-only users and Check/Approve for non-reviewers', () => {
+    setup(t(), { write: true, review: false, publish: false, admin: false });
+    expect(button('Save draft')).toBeDefined();
+    expect(button('Check')).toBeUndefined();
+    expect(button('Approve')).toBeUndefined();
+    fixture.componentRef.setInput('caps', { write: false, review: false, publish: false, admin: false });
+    fixture.detectChanges();
+    expect(button('Save draft')).toBeUndefined();
+  });
+
+  it('disables Check and Approve while there are unsaved edits', () => {
+    setup(t());
+    expect(button('Check')!.disabled).toBeFalse();
+    fixture.componentInstance.form.controls.title.setValue('x');
+    fixture.componentInstance.form.markAsDirty();
+    fixture.detectChanges();
+    expect(button('Check')!.disabled).toBeTrue();
+  });
+
+  it('loads revision history (who/when/action) when opened', () => {
+    setup(t());
+    fixture.componentInstance.toggleHistory(true);
+    http.expectOne(`${url}/revisions`).flush([{ revision: 1, action: 'created', actorId: 'u', actorName: 'Ann', at: '2026-12-09T10:00:00Z', snapshot: {} }]);
+    fixture.detectChanges();
+    expect(el.querySelector('table')?.textContent).toContain('Ann');
+    expect(el.querySelector('table')?.textContent).toContain('created');
+  });
+});

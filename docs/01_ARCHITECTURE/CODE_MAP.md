@@ -27,7 +27,13 @@ Hand-maintained index of reusable code. **Check it before creating anything new;
 | Name | Path | Purpose |
 |---|---|---|
 | `AppComponent` (portal) | `src/app/` | Placeholder shell |
-| `AppComponent` (cms) | `projects/cms/src/app/` | Placeholder shell |
+| `AppComponent` (cms) | `projects/cms/src/app/` | CMS shell: nav by capability, signed-in user, sign out |
+| CMS API types | `projects/cms/src/app/models.ts` | Single file of API request/response types (until generated from OpenAPI) |
+| `ApiClient` (cms) | `projects/cms/src/app/core/api-client.ts` | The only place with API URLs; includes `probe` (capability discovery) |
+| `SessionService`, `authInterceptor`, `authGuard`/`adminGuard` | `projects/cms/src/app/core/` | Tokens (memory + sessionStorage), single shared refresh, 401 -> sign-in, route guards |
+| `errorMessage`, `AsyncState` | `projects/cms/src/app/core/errors.ts`, `async-state.ts` | ProblemDetails to text; loading/error/data signals for pages |
+| `validateQuiz`, `StatusBadgeComponent` | `projects/cms/src/app/shared/` | Client mirror of server quiz rules; status badge |
+| CMS pages | `projects/cms/src/app/pages/` | sign-in, question list/editor (+`TranslationPanelComponent`), review queue, categories, releases, admin |
 
 ## Mobile (`mobile/lib/`)
 | Name | Path | Purpose |
