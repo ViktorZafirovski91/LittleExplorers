@@ -1,0 +1,63 @@
+import 'dart:convert';
+
+import 'package:http/http.dart' as http;
+
+import 'token_store.dart';
+
+class ApiResponse {
+  const ApiResponse(this.status, this.body);
+  final int status;
+  final Object? body;
+  bool get ok => status >= 200 && status < 300;
+}
+
+/// Thin JSON client for the backend: adds the bearer token and refreshes it once on a 401.
+class ApiClient {
+  ApiClient({required this.baseUrl, required this.tokens, http.Client? client}) : _http = client ?? http.Client();
+
+  final String baseUrl;
+  final TokenStore tokens;
+  final http.Client _http;
+
+  Future<ApiResponse> get(String path) => _send('GET', path);
+  Future<ApiResponse> post(String path, [Object? body]) => _send('POST', path, body);
+  Future<ApiResponse> put(String path, Object? body) => _send('PUT', path, body);
+  Future<ApiResponse> delete(String path) => _send('DELETE', path);
+
+  Future<ApiResponse> _send(String method, String path, [Object? body, bool retry = true]) async {
+    final stored = await tokens.read();
+    final request = http.Request(method, Uri.parse('$baseUrl/api/v1$path'))
+      ..headers['Content-Type'] = 'application/json';
+    if (stored != null) request.headers['Authorization'] = 'Bearer ${stored.access}';
+    if (body != null) request.body = jsonEncode(body);
+    final response = await http.Response.fromStream(await _http.send(request));
+
+    if (response.statusCode == 401 && retry && stored != null && !path.startsWith('/auth/')) {
+      if (await _refresh(stored)) return _send(method, path, body, false);
+    }
+    return ApiResponse(response.statusCode, response.body.isEmpty ? null : _tryDecode(response.body));
+  }
+
+  Future<bool> _refresh(Tokens stored) async {
+    final response = await _http.post(
+      Uri.parse('$baseUrl/api/v1/auth/refresh'),
+      headers: {'Content-Type': 'application/json'},
+      body: jsonEncode({'refreshToken': stored.refresh}),
+    );
+    if (response.statusCode != 200) {
+      await tokens.clear();
+      return false;
+    }
+    final json = jsonDecode(response.body) as Map<String, dynamic>;
+    await tokens.write(Tokens(access: json['accessToken'] as String, refresh: json['refreshToken'] as String));
+    return true;
+  }
+
+  Object? _tryDecode(String text) {
+    try {
+      return jsonDecode(text);
+    } on FormatException {
+      return null;
+    }
+  }
+}

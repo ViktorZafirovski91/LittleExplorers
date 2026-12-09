@@ -1,0 +1,169 @@
+import 'package:flutter/material.dart';
+
+import '../../l10n/app_localizations.dart';
+import 'models.dart';
+import 'parent_gate.dart';
+import 'session_controller.dart';
+import 'settings_screen.dart';
+import 'ui_helpers.dart';
+
+class ProfilesScreen extends StatelessWidget {
+  const ProfilesScreen({super.key, required this.controller});
+  final SessionController controller;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = AppLocalizations.of(context)!;
+    return Scaffold(
+      appBar: AppBar(title: Text(t.profilesTitle), actions: [
+        IconButton(
+          key: const Key('open-settings'),
+          tooltip: t.settings,
+          icon: const Icon(Icons.settings),
+          onPressed: () async {
+            if (await showParentGate(context, controller) && context.mounted) {
+              await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => SettingsScreen(controller: controller)));
+            }
+          },
+        ),
+      ]),
+      body: ListenableBuilder(
+        listenable: controller,
+        builder: (context, _) => controller.profiles.isEmpty
+            ? Center(child: Text(t.noProfiles))
+            : ListView(children: [
+                for (final p in controller.profiles)
+                  ListTile(
+                    key: Key('profile-${p.displayName}'),
+                    leading: Text(avatarEmoji[p.avatar] ?? '🙂', style: const TextStyle(fontSize: 32)),
+                    title: Text(p.displayName),
+                    subtitle: Text('${p.ageBand} · ${languageName(t, p.learningLanguage)}'),
+                    onTap: () => controller.enterChildMode(p),
+                    trailing: IconButton(
+                      tooltip: t.editProfile,
+                      icon: const Icon(Icons.edit),
+                      onPressed: () => Navigator.of(context).push(
+                          MaterialPageRoute<void>(builder: (_) => ProfileFormScreen(controller: controller, existing: p))),
+                    ),
+                  ),
+              ]),
+      ),
+      floatingActionButton: FloatingActionButton.extended(
+        key: const Key('add-profile'),
+        onPressed: () => Navigator.of(context)
+            .push(MaterialPageRoute<void>(builder: (_) => ProfileFormScreen(controller: controller))),
+        icon: const Icon(Icons.add),
+        label: Text(t.addProfile),
+      ),
+    );
+  }
+}
+
+class ProfileFormScreen extends StatefulWidget {
+  const ProfileFormScreen({super.key, required this.controller, this.existing});
+  final SessionController controller;
+  final ChildProfile? existing;
+
+  @override
+  State<ProfileFormScreen> createState() => _ProfileFormScreenState();
+}
+
+class _ProfileFormScreenState extends State<ProfileFormScreen> {
+  final _formKey = GlobalKey<FormState>();
+  late final _name = TextEditingController(text: widget.existing?.displayName ?? '');
+  late String _avatar = widget.existing?.avatar ?? avatars.first;
+  late String _age = widget.existing?.ageBand ?? ageBands.first;
+  late String _appLang = widget.existing?.appLanguage ?? 'mk';
+  late String _learnLang = widget.existing?.learningLanguage ?? 'mk';
+  bool _busy = false;
+
+  @override
+  void dispose() {
+    _name.dispose();
+    super.dispose();
+  }
+
+  Future<void> _save() async {
+    if (!_formKey.currentState!.validate()) return;
+    setState(() => _busy = true);
+    try {
+      await widget.controller.saveProfile(
+        ProfileDraft(displayName: _name.text.trim(), avatar: _avatar, ageBand: _age, appLanguage: _appLang, learningLanguage: _learnLang),
+        id: widget.existing?.id,
+      );
+      if (mounted) Navigator.of(context).pop();
+    } on ApiException catch (e) {
+      if (mounted) showError(context, e);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _delete() async {
+    final t = AppLocalizations.of(context)!;
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: Text(t.deleteProfileConfirm),
+        actions: [
+          TextButton(onPressed: () => Navigator.of(c).pop(false), child: Text(t.cancel)),
+          FilledButton(key: const Key('confirm-delete-profile'), onPressed: () => Navigator.of(c).pop(true), child: Text(t.delete)),
+        ],
+      ),
+    );
+    if (ok != true) return;
+    try {
+      await widget.controller.deleteProfile(widget.existing!.id);
+      if (mounted) Navigator.of(context).pop();
+    } on ApiException catch (e) {
+      if (mounted) showError(context, e);
+    }
+  }
+
+  DropdownButtonFormField<String> _dropdown(String label, String value, List<String> items, ValueChanged<String> onChanged,
+          {String Function(String)? text, Key? key}) =>
+      DropdownButtonFormField<String>(
+        key: key,
+        initialValue: value,
+        decoration: InputDecoration(labelText: label),
+        items: [for (final i in items) DropdownMenuItem(value: i, child: Text(text?.call(i) ?? i))],
+        onChanged: (v) => onChanged(v ?? value),
+      );
+
+  @override
+  Widget build(BuildContext context) {
+    final t = AppLocalizations.of(context)!;
+    return Scaffold(
+      appBar: AppBar(title: Text(widget.existing == null ? t.addProfile : t.editProfile), actions: [
+        if (widget.existing != null) IconButton(tooltip: t.deleteProfile, icon: const Icon(Icons.delete), onPressed: _delete),
+      ]),
+      body: Form(
+        key: _formKey,
+        child: ListView(padding: const EdgeInsets.all(24), children: [
+          TextFormField(
+            key: const Key('profile-name'),
+            controller: _name,
+            maxLength: 20,
+            decoration: InputDecoration(labelText: t.displayName, helperText: t.displayNameHelp),
+            validator: (v) => (v == null || v.trim().isEmpty) ? t.fieldRequired : null,
+          ),
+          Text(t.avatar),
+          Wrap(spacing: 8, children: [
+            for (final a in avatars)
+              ChoiceChip(
+                key: Key('avatar-$a'),
+                label: Text(avatarEmoji[a]!, style: const TextStyle(fontSize: 28)),
+                selected: _avatar == a,
+                onSelected: (_) => setState(() => _avatar = a),
+              ),
+          ]),
+          _dropdown(t.ageBand, _age, ageBands, (v) => setState(() => _age = v)),
+          _dropdown(t.appLanguage, _appLang, supportedLanguages, (v) => setState(() => _appLang = v), text: (c) => languageName(t, c)),
+          _dropdown(t.learningLanguage, _learnLang, supportedLanguages, (v) => setState(() => _learnLang = v), text: (c) => languageName(t, c)),
+          const SizedBox(height: 24),
+          FilledButton(key: const Key('profile-save'), onPressed: _busy ? null : _save, child: Text(t.save)),
+        ]),
+      ),
+    );
+  }
+}

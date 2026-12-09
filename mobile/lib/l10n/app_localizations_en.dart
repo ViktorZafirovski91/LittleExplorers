@@ -14,4 +14,180 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get tagline => 'Ask why. Find out because.';
+
+  @override
+  String get email => 'Email';
+
+  @override
+  String get password => 'Password';
+
+  @override
+  String get signIn => 'Sign in';
+
+  @override
+  String get createAccount => 'Create account';
+
+  @override
+  String get signOut => 'Sign out';
+
+  @override
+  String get signInFailed =>
+      'Sign-in failed. Check your email and password, and make sure your email is confirmed.';
+
+  @override
+  String get genericError => 'Something went wrong. Please try again.';
+
+  @override
+  String get networkError => 'Can\'t reach the server. Check your connection.';
+
+  @override
+  String get passwordHelp =>
+      'At least 10 characters with upper and lower case letters and a digit.';
+
+  @override
+  String get acceptTerms => 'I agree to the terms and privacy policy';
+
+  @override
+  String get consentRequired => 'Please accept the terms to continue.';
+
+  @override
+  String get registerDone =>
+      'Almost there! We sent you an email. Enter the details from it below to confirm your account.';
+
+  @override
+  String get accountId => 'Account ID (from the email)';
+
+  @override
+  String get confirmCode => 'Confirmation code (from the email)';
+
+  @override
+  String get confirm => 'Confirm';
+
+  @override
+  String get confirmedMessage => 'Email confirmed. You can sign in now.';
+
+  @override
+  String get confirmFailed => 'That code didn\'t work.';
+
+  @override
+  String get profilesTitle => 'Who is playing?';
+
+  @override
+  String get addProfile => 'Add child profile';
+
+  @override
+  String get editProfile => 'Edit profile';
+
+  @override
+  String get deleteProfile => 'Delete profile';
+
+  @override
+  String get deleteProfileConfirm => 'Delete this profile?';
+
+  @override
+  String get delete => 'Delete';
+
+  @override
+  String get cancel => 'Cancel';
+
+  @override
+  String get save => 'Save';
+
+  @override
+  String get displayName => 'Nickname (not a real name)';
+
+  @override
+  String get displayNameHelp => 'Use a nickname. Never a full name.';
+
+  @override
+  String get avatar => 'Avatar';
+
+  @override
+  String get ageBand => 'Age';
+
+  @override
+  String get appLanguage => 'App language';
+
+  @override
+  String get learningLanguage => 'Learning language';
+
+  @override
+  String get languageMk => 'Македонски';
+
+  @override
+  String get languageEn => 'English';
+
+  @override
+  String get fieldRequired => 'This field is required.';
+
+  @override
+  String get limitReached =>
+      'Your plan has reached its limit of child profiles.';
+
+  @override
+  String get noProfiles => 'No child profiles yet. Add the first one.';
+
+  @override
+  String childHello(String name) {
+    return 'Hello, $name!';
+  }
+
+  @override
+  String get childHomePlaceholder => 'Questions will appear here.';
+
+  @override
+  String get exitChildMode => 'Parent area';
+
+  @override
+  String get parentGate => 'Parent check';
+
+  @override
+  String get enterPin => 'Enter your parent PIN';
+
+  @override
+  String get pinWrong => 'Wrong PIN.';
+
+  @override
+  String get pinLocked => 'Too many tries. Please wait and try again later.';
+
+  @override
+  String get createPin => 'Create a 4-digit parent PIN';
+
+  @override
+  String get createPinHelp =>
+      'The PIN keeps children out of settings and purchases.';
+
+  @override
+  String get pin => 'PIN';
+
+  @override
+  String get pinInvalid => 'The PIN must be 4 digits.';
+
+  @override
+  String get settings => 'Settings';
+
+  @override
+  String get changePin => 'Change PIN';
+
+  @override
+  String get currentPin => 'Current PIN';
+
+  @override
+  String get pinChanged => 'PIN saved.';
+
+  @override
+  String get deleteAccount => 'Delete account';
+
+  @override
+  String get deleteAccountWarning =>
+      'Your account and all profiles will be deleted after 30 days. You can cancel by signing in again within that time.';
+
+  @override
+  String get deleteAccountConfirm => 'Enter your password to confirm.';
+
+  @override
+  String get accountDeletionRequested => 'Deletion requested.';
+
+  @override
+  String get incorrectPassword => 'Incorrect password.';
 }

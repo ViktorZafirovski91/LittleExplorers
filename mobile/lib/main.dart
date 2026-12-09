@@ -1,13 +1,28 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 
+import 'core/api_client.dart';
+import 'core/token_store.dart';
+import 'features/accounts/accounts_repository.dart';
+import 'features/accounts/auth_screens.dart';
+import 'features/accounts/child_home_screen.dart';
+import 'features/accounts/profile_screens.dart';
+import 'features/accounts/session_controller.dart';
 import 'l10n/app_localizations.dart';
 
-void main() => runApp(const WhyApp());
+/// Backend address; override with --dart-define=API_BASE_URL=... (10.0.2.2 is the host from an Android emulator).
+const apiBaseUrl = String.fromEnvironment('API_BASE_URL', defaultValue: 'http://10.0.2.2:5000');
+
+void main() {
+  final tokens = SecureTokenStore();
+  final repository = ApiAccountsRepository(ApiClient(baseUrl: apiBaseUrl, tokens: tokens), tokens);
+  runApp(WhyApp(controller: SessionController(repository)..start()));
+}
 
 class WhyApp extends StatelessWidget {
-  const WhyApp({super.key, this.locale});
+  const WhyApp({super.key, required this.controller, this.locale});
 
+  final SessionController controller;
   final Locale? locale;
 
   @override
@@ -20,20 +35,16 @@ class WhyApp extends StatelessWidget {
         ...GlobalMaterialLocalizations.delegates,
       ],
       supportedLocales: AppLocalizations.supportedLocales,
-      home: const _Home(),
-    );
-  }
-}
-
-class _Home extends StatelessWidget {
-  const _Home();
-
-  @override
-  Widget build(BuildContext context) {
-    final t = AppLocalizations.of(context)!;
-    return Scaffold(
-      appBar: AppBar(title: Text(t.appTitle)),
-      body: Center(child: Text(t.tagline)),
+      theme: ThemeData(colorSchemeSeed: Colors.teal, useMaterial3: true),
+      home: ListenableBuilder(
+        listenable: controller,
+        builder: (context, _) => switch (controller.mode) {
+          SessionMode.loading => const Scaffold(body: Center(child: CircularProgressIndicator())),
+          SessionMode.signedOut => LoginScreen(controller: controller),
+          SessionMode.parent => ProfilesScreen(controller: controller),
+          SessionMode.child => ChildHomeScreen(controller: controller),
+        },
+      ),
     );
   }
 }
