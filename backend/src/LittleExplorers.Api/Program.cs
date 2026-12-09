@@ -1,4 +1,5 @@
 using LittleExplorers.Modules.Billing;
+using Microsoft.AspNetCore.HttpOverrides;
 using LittleExplorers.Modules.Content;
 using LittleExplorers.Modules.Identity;
 using LittleExplorers.Modules.Learning;
@@ -25,6 +26,8 @@ if (app.Environment.IsDevelopment())
     app.UseSwaggerUI();
 }
 
+// Only loopback proxies are trusted by default; configure KnownProxies/KnownNetworks for the real proxy.
+app.UseForwardedHeaders(new ForwardedHeadersOptions { ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto });
 app.UseRateLimiter();
 app.UseAuthentication();
 app.UseAuthorization();

@@ -26,11 +26,24 @@ internal static class FamilyEndpoints
     // The family is always the authenticated user; no id is accepted from the client.
     internal static Guid FamilyId(ClaimsPrincipal p) => Guid.Parse(p.FindFirstValue(ClaimTypes.NameIdentifier)!);
 
-    private static async Task<IResult> SetPin(PinRequest req, ClaimsPrincipal principal, IdentityDb db, IPasswordHasher<FamilyAccount> hasher)
+    // Setting the first PIN needs only the session; changing it needs the current PIN or the account password,
+    // so a child on a signed-in device cannot reset the parent gate.
+    private static async Task<IResult> SetPin(
+        SetPinRequest req, ClaimsPrincipal principal, IdentityDb db, IPasswordHasher<FamilyAccount> hasher,
+        UserManager<FamilyAccount> users)
     {
         if (req.Pin is not { Length: 4 } || !req.Pin.All(char.IsAsciiDigit))
-            return Results.ValidationProblem(new Dictionary<string, string[]> { ["pin"] = ["PIN must be exactly 4 digits."] });
-        var user = await db.Users.FirstAsync(u => u.Id == FamilyId(principal));
+            return Problems.Validation("pin", "PIN must be exactly 4 digits.");
+        var user = await db.Users.FirstOrDefaultAsync(u => u.Id == FamilyId(principal));
+        if (user is null) return Results.Unauthorized();
+        if (user.PinHash is not null)
+        {
+            var proved =
+                (!string.IsNullOrEmpty(req.CurrentPassword) && await users.CheckPasswordAsync(user, req.CurrentPassword))
+                || (!string.IsNullOrEmpty(req.CurrentPin)
+                    && hasher.VerifyHashedPassword(user, user.PinHash, req.CurrentPin) != PasswordVerificationResult.Failed);
+            if (!proved) return Results.Problem("Current PIN or password required.", statusCode: StatusCodes.Status403Forbidden);
+        }
         user.PinHash = hasher.HashPassword(user, req.Pin);
         user.PinFailedCount = 0;
         user.PinLockedUntil = null;
@@ -42,7 +55,8 @@ internal static class FamilyEndpoints
         PinRequest req, ClaimsPrincipal principal, IdentityDb db, IPasswordHasher<FamilyAccount> hasher,
         IOptions<FamilyOptions> options, TimeProvider clock)
     {
-        var user = await db.Users.FirstAsync(u => u.Id == FamilyId(principal));
+        var user = await db.Users.FirstOrDefaultAsync(u => u.Id == FamilyId(principal));
+        if (user is null) return Results.Unauthorized();
         var now = clock.GetUtcNow();
         if (user.PinHash is null) return Results.Problem("No PIN set.", statusCode: StatusCodes.Status409Conflict);
         if (user.PinLockedUntil > now) return Results.Problem("Too many attempts. Try later.", statusCode: StatusCodes.Status429TooManyRequests);
@@ -58,20 +72,23 @@ internal static class FamilyEndpoints
             user.PinFailedCount = 0;
             user.PinLockedUntil = now.AddMinutes(options.Value.PinLockMinutes);
         }
-        await db.SaveChangesAsync();
+        user.ConcurrencyStamp = Guid.NewGuid().ToString(); // parallel guesses conflict instead of bypassing the attempt limit
+        try { await db.SaveChangesAsync(); }
+        catch (DbUpdateConcurrencyException) { return Results.Problem("Try again.", statusCode: StatusCodes.Status429TooManyRequests); }
         return ok ? Results.NoContent() : Results.Problem("Incorrect PIN.", statusCode: StatusCodes.Status403Forbidden);
     }
 
     private static async Task<IResult> Export(ClaimsPrincipal principal, IdentityDb db)
     {
         var id = FamilyId(principal);
-        var user = await db.Users.AsNoTracking().FirstAsync(u => u.Id == id);
+        var user = await db.Users.AsNoTracking().FirstOrDefaultAsync(u => u.Id == id);
+        if (user is null) return Results.Unauthorized();
         var profiles = await db.ChildProfiles.AsNoTracking().Where(p => p.FamilyId == id)
-            .Select(p => new { p.Id, p.DisplayName, p.Avatar, AgeBand = p.AgeBand.ToString(), p.AppLanguage, p.LearningLanguage, p.CreatedAt })
             .ToListAsync();
+        var profileData = profiles.Select(p => new { p.Id, p.DisplayName, p.Avatar, AgeBand = ProfileEndpoints.BandText(p.AgeBand), p.AppLanguage, p.LearningLanguage, p.CreatedAt });
         var consents = await db.ConsentRecords.AsNoTracking().Where(c => c.FamilyId == id)
             .Select(c => new { c.Type, c.PolicyVersion, c.AgreedAt }).ToListAsync();
-        var payload = new { account = new { user.Email, user.CreatedAt }, profiles, consents };
+        var payload = new { account = new { user.Email, user.CreatedAt }, profiles = profileData, consents };
         return Results.File(System.Text.Json.JsonSerializer.SerializeToUtf8Bytes(payload), "application/json", "why-family-export.json");
     }
 
@@ -89,7 +106,8 @@ internal static class FamilyEndpoints
 
     private static async Task<IResult> CancelDeletion(ClaimsPrincipal principal, IdentityDb db)
     {
-        var user = await db.Users.FirstAsync(u => u.Id == FamilyId(principal));
+        var user = await db.Users.FirstOrDefaultAsync(u => u.Id == FamilyId(principal));
+        if (user is null) return Results.Unauthorized();
         user.DeletionRequestedAt = null;
         await db.SaveChangesAsync();
         return Results.NoContent();

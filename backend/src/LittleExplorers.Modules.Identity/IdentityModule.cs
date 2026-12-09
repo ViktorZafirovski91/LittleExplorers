@@ -13,6 +13,8 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Options;
 
 namespace LittleExplorers.Modules.Identity;
 
@@ -65,7 +67,10 @@ public static class IdentityModule
                 _ => new FixedWindowRateLimiterOptions { PermitLimit = authLimit, Window = TimeSpan.FromMinutes(1) }));
         });
 
-        services.TryAddScoped<IEmailSender, FileEmailSender>();
+        // The development sender writes tokens to disk, so it is never the production default.
+        services.TryAddScoped<IEmailSender>(sp => sp.GetRequiredService<IHostEnvironment>().IsDevelopment()
+            ? new FileEmailSender(sp.GetRequiredService<IOptions<EmailOptions>>())
+            : throw new InvalidOperationException("No email provider configured. Register an IEmailSender for this environment."));
         services.TryAddScoped<IProfileLimitProvider, ConfiguredProfileLimitProvider>();
         services.AddScoped<AccountPurger>();
         services.AddHostedService<AccountPurgeService>();

@@ -25,6 +25,9 @@ public sealed record ResetPasswordRequest(string Email, string Code, string NewP
 public sealed record PinRequest(string Pin);
 
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
+public sealed record SetPinRequest(string Pin, string? CurrentPin, string? CurrentPassword);
+
+[JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record DeleteAccountRequest(string Password);
 
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]

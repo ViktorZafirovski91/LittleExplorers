@@ -146,13 +146,12 @@ public sealed class F01Tests(IdentityApiFactory factory) : IClassFixture<Identit
     [Fact] // acceptance 7
     public async Task Repeated_failed_logins_lock_the_account()
     {
-        var (client, email) = await factory.SignedInParentAsync();
+        var (_, email) = await factory.SignedInParentAsync();
         var anon = factory.CreateClient();
         for (var i = 0; i < 5; i++)
             Assert.Equal(HttpStatusCode.Unauthorized, (await anon.PostAsJsonAsync($"{Base}/auth/login", new { email, password = "wrong-password-1" })).StatusCode);
         var correct = await anon.PostAsJsonAsync($"{Base}/auth/login", new { email, password = IdentityApiFactory.Password });
         Assert.Equal(HttpStatusCode.Unauthorized, correct.StatusCode);
-        Assert.NotNull(client);
     }
 
     [Fact] // F01-R2
@@ -215,7 +214,9 @@ public sealed class F01Tests(IdentityApiFactory factory) : IClassFixture<Identit
     public async Task Cancelling_deletion_prevents_the_purge()
     {
         var (client, email) = await factory.SignedInParentAsync();
-        await client.PostAsJsonAsync($"{Base}/family/delete", new { password = IdentityApiFactory.Password });
+        Assert.Equal(HttpStatusCode.Accepted, (await client.PostAsJsonAsync($"{Base}/family/delete", new { password = IdentityApiFactory.Password })).StatusCode);
+        using (var pending = factory.Services.CreateScope())
+            Assert.NotNull((await pending.ServiceProvider.GetRequiredService<IdentityDb>().Users.SingleAsync(u => u.Email == email)).DeletionRequestedAt);
         var anon = factory.CreateClient();
         var tokens = await (await anon.PostAsJsonAsync($"{Base}/auth/login", new { email, password = IdentityApiFactory.Password }))
             .Content.ReadFromJsonAsync<TokenResponse>();
@@ -224,6 +225,104 @@ public sealed class F01Tests(IdentityApiFactory factory) : IClassFixture<Identit
 
         using var scope = factory.Services.CreateScope();
         Assert.Equal(0, await scope.ServiceProvider.GetRequiredService<AccountPurger>().PurgeAsync(DateTimeOffset.UtcNow.AddDays(60)));
+        var user = await scope.ServiceProvider.GetRequiredService<IdentityDb>().Users.SingleAsync(u => u.Email == email);
+        Assert.Null(user.DeletionRequestedAt);
+    }
+
+    [Fact] // review: changing the PIN needs the current PIN or the password
+    public async Task Changing_an_existing_pin_requires_the_current_pin_or_password()
+    {
+        var (client, _) = await factory.SignedInParentAsync();
+        Assert.Equal(HttpStatusCode.NoContent, (await client.PutAsJsonAsync($"{Base}/family/pin", new { pin = "1111" })).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await client.PutAsJsonAsync($"{Base}/family/pin", new { pin = "2222" })).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await client.PutAsJsonAsync($"{Base}/family/pin", new { pin = "2222", currentPin = "9999" })).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, (await client.PutAsJsonAsync($"{Base}/family/pin", new { pin = "2222", currentPin = "1111" })).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, (await client.PutAsJsonAsync($"{Base}/family/pin", new { pin = "3333", currentPassword = IdentityApiFactory.Password })).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, (await client.PostAsJsonAsync($"{Base}/family/pin/verify", new { pin = "3333" })).StatusCode);
+    }
+
+    [Fact] // review: missing JSON fields give 4xx, never 500
+    public async Task Missing_fields_never_cause_server_errors()
+    {
+        var anon = factory.CreateClient();
+        foreach (var (path, body) in new[]
+        {
+            ("auth/confirm-email", "{\"userId\":\"" + Guid.NewGuid() + "\"}"),
+            ("auth/login", "{}"),
+            ("auth/refresh", "{}"),
+            ("auth/forgot-password", "{}"),
+            ("auth/reset-password", "{}"),
+            ("auth/register", "{}"),
+        })
+        {
+            var r = await anon.PostAsync($"{Base}/{path}", new StringContent(body, System.Text.Encoding.UTF8, "application/json"));
+            Assert.True((int)r.StatusCode is >= 400 and < 500 or 202, $"{path} returned {(int)r.StatusCode}");
+        }
+    }
+
+    [Fact] // review: confirm/reset codes are single-use and must be valid
+    public async Task Invalid_or_reused_confirmation_codes_are_rejected()
+    {
+        var client = factory.CreateClient();
+        var email = IdentityApiFactory.NewEmail();
+        await client.PostAsJsonAsync($"{Base}/auth/register",
+            new { email, password = IdentityApiFactory.Password, acceptTerms = true, policyVersion = "v1" });
+        var mail = factory.Emails.Sent.Last(m => m.To == email);
+        var userId = Regex.Match(mail.Body, @"userId: (\S+)").Groups[1].Value;
+        var code = Regex.Match(mail.Body, @"code: (\S+)").Groups[1].Value;
+        Assert.Equal(HttpStatusCode.BadRequest, (await client.PostAsJsonAsync($"{Base}/auth/confirm-email", new { userId, code = "not-a-valid-code" })).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, (await client.PostAsJsonAsync($"{Base}/auth/confirm-email", new { userId, code })).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, (await client.PostAsJsonAsync($"{Base}/auth/confirm-email", new { userId, code })).StatusCode); // already confirmed: idempotent
+        var reset = await client.PostAsJsonAsync($"{Base}/auth/reset-password", new { email, code = "AAAA", newPassword = "A-brand-new-passphrase1" });
+        Assert.Equal(HttpStatusCode.BadRequest, reset.StatusCode);
+    }
+
+    [Fact] // review: avatar is an allow-list, not free text
+    public async Task Avatar_must_be_one_of_the_allowed_choices()
+    {
+        var (client, _) = await factory.SignedInParentAsync();
+        var bad = await client.PostAsJsonAsync($"{Base}/profiles",
+            new { displayName = "Sunny", avatar = "https://example.test/photo.jpg", ageBand = "5-7", appLanguage = "mk", learningLanguage = "en" });
+        Assert.Equal(HttpStatusCode.BadRequest, bad.StatusCode);
+    }
+
+    [Fact] // F01-R3/R4: update works (incl. age band) and deleting a profile frees a slot
+    public async Task Profiles_can_be_updated_and_deleting_frees_a_slot()
+    {
+        var (client, _) = await factory.SignedInParentAsync();
+        var one = await (await client.PostAsJsonAsync($"{Base}/profiles", Json.Profile("One"))).Content.ReadFromJsonAsync<ProfileDto>();
+        await client.PostAsJsonAsync($"{Base}/profiles", Json.Profile("Two"));
+        var updated = await client.PutAsJsonAsync($"{Base}/profiles/{one!.Id}", Json.Profile("Uno", "8-10"));
+        Assert.Equal(HttpStatusCode.OK, updated.StatusCode);
+        var dto = await updated.Content.ReadFromJsonAsync<ProfileDto>();
+        Assert.Equal(("Uno", "8-10"), (dto!.DisplayName, dto.AgeBand));
+        Assert.Equal(HttpStatusCode.Conflict, (await client.PostAsJsonAsync($"{Base}/profiles", Json.Profile("Three"))).StatusCode);
+        await client.DeleteAsync($"{Base}/profiles/{one.Id}");
+        Assert.Equal(HttpStatusCode.Created, (await client.PostAsJsonAsync($"{Base}/profiles", Json.Profile("Three"))).StatusCode);
+    }
+
+    [Fact] // review: export uses API vocabulary and contains no credentials
+    public async Task Export_contains_no_credentials_and_uses_api_age_bands()
+    {
+        var (client, _) = await factory.SignedInParentAsync();
+        await client.PutAsJsonAsync($"{Base}/family/pin", new { pin = "4821" });
+        await client.PostAsJsonAsync($"{Base}/profiles", Json.Profile("Sunny", "11-12"));
+        var text = await (await client.GetAsync($"{Base}/family/export")).Content.ReadAsStringAsync();
+        Assert.Contains("11-12", text, StringComparison.Ordinal);
+        Assert.DoesNotContain("hash", text, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("pin", text, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("securitystamp", text, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact] // review: the auth rate limit actually returns 429
+    public async Task Auth_endpoints_are_rate_limited()
+    {
+        using var limited = factory.WithWebHostBuilder(b => b.UseSetting("Identity:AuthRequestsPerMinute", "3"));
+        var client = limited.CreateClient();
+        var statuses = new List<HttpStatusCode>();
+        for (var i = 0; i < 6; i++)
+            statuses.Add((await client.PostAsJsonAsync($"{Base}/auth/login", new { email = "x@example.test", password = "nope-nope-1A" })).StatusCode);
+        Assert.Contains(HttpStatusCode.TooManyRequests, statuses);
     }
 
     private sealed record ProfileDto(Guid Id, string DisplayName, string Avatar, string AgeBand, string AppLanguage, string LearningLanguage);

@@ -26,7 +26,7 @@ internal static class ProfileEndpoints
         g.MapDelete("/{id:guid}", Delete);
     }
 
-    private static string BandText(AgeBand b) => Bands.First(kv => kv.Value == b).Key;
+    internal static string BandText(AgeBand b) => Bands.First(kv => kv.Value == b).Key;
 
     private static ProfileResponse ToResponse(ChildProfile p) =>
         new(p.Id, p.DisplayName, p.Avatar, BandText(p.AgeBand), p.AppLanguage, p.LearningLanguage);
@@ -36,10 +36,10 @@ internal static class ProfileEndpoints
         var e = new Dictionary<string, string[]>();
         var name = r.DisplayName?.Trim() ?? string.Empty;
         if (name.Length is 0 or > Limits.DisplayNameMax) e["displayName"] = [$"Display name must be 1-{Limits.DisplayNameMax} characters."];
-        if (string.IsNullOrWhiteSpace(r.Avatar) || r.Avatar.Length > Limits.AvatarMax) e["avatar"] = ["Choose an avatar."];
+        if (r.Avatar is null || !opt.Avatars.Contains(r.Avatar)) e["avatar"] = ["Choose one of the available avatars."];
         if (r.AgeBand is null || !Bands.ContainsKey(r.AgeBand)) e["ageBand"] = ["Age band must be 5-7, 8-10 or 11-12."];
-        if (!opt.SupportedLanguages.Contains(r.AppLanguage)) e["appLanguage"] = ["Unsupported language."];
-        if (!opt.SupportedLanguages.Contains(r.LearningLanguage)) e["learningLanguage"] = ["Unsupported language."];
+        if (r.AppLanguage is null || !opt.SupportedLanguages.Contains(r.AppLanguage)) e["appLanguage"] = ["Unsupported language."];
+        if (r.LearningLanguage is null || !opt.SupportedLanguages.Contains(r.LearningLanguage)) e["learningLanguage"] = ["Unsupported language."];
         return e.Count == 0 ? null : e;
     }
 

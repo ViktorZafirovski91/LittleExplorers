@@ -42,10 +42,12 @@ internal static class AuthEndpoints
     private static async Task<IResult> Register(
         RegisterRequest req, UserManager<FamilyAccount> users, IdentityDb db, IEmailSender email, TimeProvider clock, CancellationToken ct)
     {
+        if (Problems.AnyBlank(req.Password))
+            return Problems.Validation("password", "Password is required.");
         if (string.IsNullOrWhiteSpace(req.Email) || !req.Email.Contains('@', StringComparison.Ordinal))
-            return Results.ValidationProblem(new Dictionary<string, string[]> { ["email"] = ["A valid email is required."] });
+            return Problems.Validation("email", "A valid email is required.");
         if (!req.AcceptTerms || string.IsNullOrWhiteSpace(req.PolicyVersion))
-            return Results.ValidationProblem(new Dictionary<string, string[]> { ["acceptTerms"] = ["Terms and privacy policy must be accepted."] });
+            return Problems.Validation("acceptTerms", "Terms and privacy policy must be accepted.");
 
         var candidate = new FamilyAccount { UserName = req.Email, Email = req.Email };
         var errors = new List<string>();
@@ -55,7 +57,7 @@ internal static class AuthEndpoints
             errors.AddRange(r.Errors.Select(e => e.Description));
         }
         if (errors.Count > 0)
-            return Results.ValidationProblem(new Dictionary<string, string[]> { ["password"] = [.. errors] });
+            return Problems.Validation("password", [.. errors]);
 
         var existing = await users.FindByEmailAsync(req.Email);
         if (existing is not null)
@@ -72,7 +74,7 @@ internal static class AuthEndpoints
         var user = new FamilyAccount { Id = Guid.NewGuid(), UserName = req.Email, Email = req.Email, CreatedAt = now };
         var created = await users.CreateAsync(user, req.Password);
         if (!created.Succeeded)
-            return Results.ValidationProblem(new Dictionary<string, string[]> { ["email"] = ["Registration could not be completed."] });
+            return Problems.Validation("email", "Registration could not be completed.");
 
         db.ConsentRecords.Add(new ConsentRecord
         {
@@ -92,6 +94,7 @@ internal static class AuthEndpoints
 
     private static async Task<IResult> ConfirmEmail(ConfirmEmailRequest req, UserManager<FamilyAccount> users)
     {
+        if (Problems.AnyBlank(req.Code)) return Results.BadRequest();
         var user = await users.FindByIdAsync(req.UserId.ToString());
         var token = Decode(req.Code);
         if (user is null || token is null) return Results.BadRequest();
@@ -101,6 +104,7 @@ internal static class AuthEndpoints
 
     private static async Task<IResult> Login(LoginRequest req, SignInManager<FamilyAccount> signIn)
     {
+        if (Problems.AnyBlank(req.Email, req.Password)) return Results.Problem("Sign-in failed.", statusCode: StatusCodes.Status401Unauthorized);
         signIn.AuthenticationScheme = IdentityConstants.BearerScheme;
         var result = await signIn.PasswordSignInAsync(req.Email, req.Password, isPersistent: false, lockoutOnFailure: true);
         // One generic failure for wrong password, unknown email, unconfirmed email and lockout.
@@ -110,6 +114,7 @@ internal static class AuthEndpoints
     private static async Task<IResult> Refresh(
         RefreshRequest req, SignInManager<FamilyAccount> signIn, IOptionsMonitor<BearerTokenOptions> bearer, TimeProvider clock)
     {
+        if (Problems.AnyBlank(req.RefreshToken)) return Results.Challenge(authenticationSchemes: [IdentityConstants.BearerScheme]);
         var ticket = bearer.Get(IdentityConstants.BearerScheme).RefreshTokenProtector.Unprotect(req.RefreshToken);
         if (ticket?.Properties.ExpiresUtc is not { } expires || clock.GetUtcNow() >= expires
             || await signIn.ValidateSecurityStampAsync(ticket.Principal) is not { } user)
@@ -119,6 +124,7 @@ internal static class AuthEndpoints
 
     private static async Task<IResult> ForgotPassword(ForgotPasswordRequest req, UserManager<FamilyAccount> users, IEmailSender email, CancellationToken ct)
     {
+        if (Problems.AnyBlank(req.Email)) return Results.Accepted();
         var user = await users.FindByEmailAsync(req.Email);
         if (user is { EmailConfirmed: true })
         {
@@ -130,12 +136,13 @@ internal static class AuthEndpoints
 
     private static async Task<IResult> ResetPassword(ResetPasswordRequest req, UserManager<FamilyAccount> users)
     {
+        if (Problems.AnyBlank(req.Email, req.Code, req.NewPassword)) return Results.BadRequest();
         var user = await users.FindByEmailAsync(req.Email);
         var token = Decode(req.Code);
         if (user is null || token is null) return Results.BadRequest();
         var result = await users.ResetPasswordAsync(user, token, req.NewPassword);
         if (!result.Succeeded)
-            return Results.ValidationProblem(new Dictionary<string, string[]> { ["password"] = [.. result.Errors.Select(e => e.Description)] });
+            return Problems.Validation("password", [.. result.Errors.Select(e => e.Description)]);
         await users.UpdateSecurityStampAsync(user); // revokes refresh tokens
         return Results.NoContent();
     }

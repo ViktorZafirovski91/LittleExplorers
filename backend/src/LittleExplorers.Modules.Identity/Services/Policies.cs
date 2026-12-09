@@ -13,6 +13,7 @@ public sealed class FamilyOptions
     public int PinMaxAttempts { get; set; } = 5;
     public int PinLockMinutes { get; set; } = 15;
     public string[] SupportedLanguages { get; set; } = ["mk", "en"];
+    public string[] Avatars { get; set; } = ["fox", "owl", "bear", "cat", "dog", "panda", "lion", "frog"];
 }
 
 public sealed class ConfiguredProfileLimitProvider(Microsoft.Extensions.Options.IOptions<FamilyOptions> options)

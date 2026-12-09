@@ -18,8 +18,8 @@ public sealed class AccountPurger(IdentityDb db, IOptions<FamilyOptions> options
         if (due.Count == 0) return 0;
         var ids = due.Select(u => u.Id).ToList();
         // Delete dependants explicitly so this works regardless of provider cascade support.
-        db.ChildProfiles.RemoveRange(db.ChildProfiles.Where(p => ids.Contains(p.FamilyId)));
-        db.ConsentRecords.RemoveRange(db.ConsentRecords.Where(c => ids.Contains(c.FamilyId)));
+        db.ChildProfiles.RemoveRange(await db.ChildProfiles.Where(p => ids.Contains(p.FamilyId)).ToListAsync(ct));
+        db.ConsentRecords.RemoveRange(await db.ConsentRecords.Where(c => ids.Contains(c.FamilyId)).ToListAsync(ct));
         db.Users.RemoveRange(due);
         await db.SaveChangesAsync(ct);
         return due.Count;
