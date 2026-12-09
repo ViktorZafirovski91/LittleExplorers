@@ -50,12 +50,15 @@ Server-side authorisation on every profile/family resource (a parent can only to
 ## Related briefs
 F03 Language selection · F05 Parent dashboard · F06 Subscriptions · `../../05_QUALITY/` (checklists, later).
 
+## Decisions (founder, 2026-12-09)
+- Sign-in: email + password only in the MVP (no Apple/Google).
+- Parent gate: parent PIN.
+- Email: sent through an interface; local fake sender in development; provider and sender domain still to choose.
+- Retention: 30-day grace period after a deletion request, then hard delete. Design: `../../01_ARCHITECTURE/ARCHITECTURE_DECISIONS/ADR-0003-f01-identity-and-family-model.md`.
+
 ## Open questions
-- Sign-in methods beyond email (Apple/Google)? Note: Apple requires its own sign-in option if other social logins are offered.
 - Verifiable parental consent method per market (North Macedonia, EU, US) — needs legal advice.
-- Parent gate type (math puzzle, PIN, device authentication).
-- Retention periods and deletion timing.
-- Email provider and sender domain.
+- Email provider and sender domain (before production).
 
 ## Traceability
 Status: Not started / In progress / Done. Code and Tests: paths. Updated by `reviewer` at the end of each change; `planner` checks it before writing a task.
