@@ -14,7 +14,21 @@ interface Stored {
   caps: Capabilities;
 }
 
-/** Sign-in state: tokens live in memory and sessionStorage (cleared when the tab closes). */
+const CAP_KEYS = ['write', 'review', 'publish', 'admin'] as const;
+const isNonEmptyString = (v: unknown): v is string => typeof v === 'string' && v.length > 0;
+
+/** Guards against a tampered or stale sessionStorage entry. */
+export function isStored(v: unknown): v is Stored {
+  if (!v || typeof v !== 'object') return false;
+  const o = v as Record<string, unknown>;
+  const caps = o['caps'];
+  return typeof o['email'] === 'string' && isNonEmptyString(o['accessToken']) && isNonEmptyString(o['refreshToken'])
+    && !!caps && typeof caps === 'object' && CAP_KEYS.every((k) => typeof (caps as Record<string, unknown>)[k] === 'boolean');
+}
+
+/**
+ * Sign-in state: tokens live in memory and sessionStorage (cleared when the tab closes).
+ * Trade-off: sessionStorage is readable by any script on the page (XSS); there is no httpOnly cookie option with this API. */
 @Injectable({ providedIn: 'root' })
 export class SessionService {
   private readonly api = inject(ApiClient);
@@ -31,8 +45,15 @@ export class SessionService {
 
   login(email: string, password: string): Observable<void> {
     return this.api.login(email, password).pipe(
-      tap((t) => this.set({ email, accessToken: t.accessToken, refreshToken: t.refreshToken, caps: NO_ACCESS })),
-      switchMap(() => this.discoverCapabilities()),
+      // Held in memory only while capabilities are discovered: nothing is persisted unless the check completes.
+      tap((t) => this.state.set({ email, accessToken: t.accessToken, refreshToken: t.refreshToken, caps: NO_ACCESS })),
+      switchMap(() => this.discoverCapabilities().pipe(
+        catchError((e: unknown) => {
+          this.state.set(null);
+          sessionStorage.removeItem(STORAGE_KEY);
+          return throwError(() => e);
+        }),
+      )),
       tap((caps) => this.patch({ caps })),
       map(() => undefined),
     );
@@ -86,9 +107,13 @@ export class SessionService {
   private restore(): Stored | null {
     try {
       const raw = sessionStorage.getItem(STORAGE_KEY);
-      return raw ? (JSON.parse(raw) as Stored) : null;
+      if (!raw) return null;
+      const v: unknown = JSON.parse(raw);
+      if (isStored(v)) return v;
     } catch {
-      return null;
+      // fall through: unreadable stored session
     }
+    sessionStorage.removeItem(STORAGE_KEY);
+    return null;
   }
 }

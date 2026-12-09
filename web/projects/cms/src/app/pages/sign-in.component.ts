@@ -2,8 +2,15 @@ import { Component, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { HttpErrorResponse } from '@angular/common/http';
+import { ProbeError } from '../core/api-client';
 import { SessionService } from '../core/session.service';
 import { errorMessage } from '../core/errors';
+
+/** Only same-app absolute paths are followed after sign-in (no '//host', no scheme, not the sign-in page itself). */
+export function safeReturnUrl(url: string | null): string {
+  if (!url || !url.startsWith('/') || url.startsWith('//') || url.startsWith('/\\') || url.startsWith('/sign-in')) return '/questions';
+  return url;
+}
 
 @Component({
   selector: 'app-sign-in',
@@ -37,11 +44,11 @@ export class SignInComponent {
     this.session.login(email, password).subscribe({
       next: () => {
         this.busy.set(false);
-        void this.router.navigateByUrl(this.route.snapshot.queryParamMap.get('returnUrl') || '/questions');
+        void this.router.navigateByUrl(safeReturnUrl(this.route.snapshot.queryParamMap.get('returnUrl')));
       },
       error: (e: unknown) => {
         this.busy.set(false);
-        this.error.set(e instanceof HttpErrorResponse && e.status === 401
+        this.error.set(e instanceof ProbeError ? e.message : e instanceof HttpErrorResponse && e.status === 401
           ? 'Sign-in failed. Check your email and password.' : errorMessage(e));
       },
     });

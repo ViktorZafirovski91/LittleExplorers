@@ -21,7 +21,8 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
       }
       return session.refresh().pipe(
         catchError((refreshErr: unknown) => {
-          session.expire();
+          // Only a rejected refresh token ends the session; network or server trouble may pass, so keep the tokens.
+          if (refreshErr instanceof HttpErrorResponse && (refreshErr.status === 400 || refreshErr.status === 401)) session.expire();
           return throwError(() => refreshErr);
         }),
         switchMap((fresh) => next(withToken(req, fresh))),

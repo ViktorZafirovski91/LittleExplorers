@@ -148,4 +148,36 @@ describe('TranslationPanelComponent', () => {
     expect(el.querySelector('table')?.textContent).toContain('Ann');
     expect(el.querySelector('table')?.textContent).toContain('created');
   });
+
+  it('keeps unsaved edits when the parent reloads the same revision (source add/remove, or a check on another locale)', () => {
+    setup(t({ locale: 'en', method: 'machine' }));
+    fixture.componentRef.setInput('locale', 'en');
+    fixture.detectChanges();
+    const c = fixture.componentInstance;
+    c.form.controls.title.setValue('Unsaved English');
+    c.form.markAsDirty();
+    // the editor reloads and hands down a new object with the same revision / updatedAt
+    fixture.componentRef.setInput('translation', t({ locale: 'en', method: 'machine' }));
+    fixture.detectChanges();
+    expect(c.form.controls.title.value).toBe('Unsaved English');
+    expect(c.form.dirty).toBeTrue();
+  });
+
+  it('resets the form when the server revision really changes', () => {
+    setup(t());
+    const c = fixture.componentInstance;
+    c.form.controls.title.setValue('Unsaved');
+    c.form.markAsDirty();
+    fixture.componentRef.setInput('translation', t({ revision: 2, title: 'Server v2', updatedAt: '2026-12-09T11:00:00Z' }));
+    fixture.detectChanges();
+    expect(c.form.controls.title.value).toBe('Server v2');
+    expect(c.form.dirty).toBeFalse();
+  });
+
+  it('a pristine form follows a reload', () => {
+    setup(t());
+    fixture.componentRef.setInput('translation', t({ title: 'Changed same rev' }));
+    fixture.detectChanges();
+    expect(fixture.componentInstance.form.controls.title.value).toBe('Changed same rev');
+  });
 });

@@ -76,3 +76,5 @@ Status: Not started / In progress / Done. Code and Tests: paths. Updated by `rev
 | F02-R7 | In progress (backend and CMS screens built; not yet independently verified) | `backend/src/LittleExplorers.Modules.Content/`: Services/ReleasePublisher.cs, Endpoints/PublicEndpoints.cs ; CMS: `web/projects/cms/src/app/`: pages/releases.component.ts | `backend/tests/LittleExplorers.Content.Tests/F02Tests.cs`; CMS: `web/projects/cms/src/app/**/*.spec.ts` |
 | F02-R8 | Not started | – | – |
 | F02-R9 | In progress (backend and CMS screens built; not yet independently verified) | `backend/src/LittleExplorers.Modules.Content/`: Workflow.cs (QuizJson validation) ; CMS: `web/projects/cms/src/app/`: pages/translation-panel.component.ts, shared/quiz.ts | `backend/tests/LittleExplorers.Content.Tests/F02Tests.cs`; CMS: `web/projects/cms/src/app/**/*.spec.ts` |
+
+CMS notes: the question archive UI (F02-R4 area) is a later item; the unused `archiveQuestion` API client method was removed until it is built. CMS tokens live in `sessionStorage` (readable by scripts on the page, an XSS trade-off); roles are discovered by probing, and a future `GET /auth/me` would replace the probe.

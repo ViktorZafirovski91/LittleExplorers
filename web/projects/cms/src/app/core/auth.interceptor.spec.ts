@@ -2,6 +2,7 @@ import { HttpClient, provideHttpClient, withInterceptors } from '@angular/common
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
+import { ProbeError } from './api-client';
 import { authInterceptor } from './auth.interceptor';
 import { STORAGE_KEY, SessionService } from './session.service';
 
@@ -96,5 +97,78 @@ describe('authInterceptor + SessionService', () => {
     ctrl.expectOne('/api/v1/auth/login').flush(null, { status: 401, statusText: 'x' });
     expect(err).toBe(401);
     expect(s.signedIn()).toBeFalse();
+  });
+
+  it('a network or 5xx failure of the refresh call keeps the session', () => {
+    for (const status of [0, 503]) {
+      const s = signIn();
+      let failed = false;
+      http.get('/api/v1/cms/categories').subscribe({ error: () => (failed = true) });
+      ctrl.expectOne('/api/v1/cms/categories').flush(null, { status: 401, statusText: 'x' });
+      ctrl.expectOne('/api/v1/auth/refresh').flush(null, { status, statusText: 'x' });
+      expect(failed).toBeTrue();
+      expect(s.signedIn()).toBeTrue();
+      expect(router.navigate).not.toHaveBeenCalled();
+    }
+  });
+
+  it('a 400 from refresh signs the user out', () => {
+    const s = signIn();
+    http.get('/api/v1/cms/categories').subscribe({ error: () => undefined });
+    ctrl.expectOne('/api/v1/cms/categories').flush(null, { status: 401, statusText: 'x' });
+    ctrl.expectOne('/api/v1/auth/refresh').flush(null, { status: 400, statusText: 'x' });
+    expect(s.signedIn()).toBeFalse();
+  });
+
+  function loginUntilProbes(s: SessionService): { error: unknown } {
+    const out = { error: null as unknown };
+    s.login('a@x.test', 'pw').subscribe({ error: (e) => (out.error = e) });
+    ctrl.expectOne('/api/v1/auth/login').flush({ tokenType: 'Bearer', accessToken: 'tok', expiresIn: 1, refreshToken: 'rt' });
+    return out;
+  }
+
+  it('login fails with a retryable error, and stores nothing, when a probe hits a 5xx or network error', () => {
+    for (const status of [500, 429, 0]) {
+      sessionStorage.clear();
+      const s = TestBed.inject(SessionService);
+      const out = loginUntilProbes(s);
+      ctrl.expectOne('/api/v1/cms/categories').flush({}, { status, statusText: 'x' }); 
+      expect(ctrl.match(() => true).every((r) => r.cancelled)).toBeTrue(); // the other probes were cancelled
+      expect(out.error instanceof ProbeError).toBeTrue();
+      expect(s.signedIn()).toBeFalse();
+      expect(sessionStorage.getItem(STORAGE_KEY)).toBeNull();
+    }
+  });
+
+  it('401 on a probe counts as denied', () => {
+    const s = TestBed.inject(SessionService);
+    loginUntilProbes(s);
+    ctrl.expectOne('/api/v1/cms/questions').flush({}, { status: 400, statusText: 'x' });
+    for (const u of ['/api/v1/cms/categories', '/api/v1/cms/releases/zz', '/api/v1/admin/staff']) {
+      ctrl.expectOne(u).flush({}, { status: 403, statusText: 'x' });
+    }
+    expect(s.caps().write).toBeTrue();
+  });
+
+  it('restore ignores and clears a stored session with the wrong shape', () => {
+    const bad = [
+      '{"email":"a"}', 'null', '"x"', 'not json',
+      JSON.stringify({ email: 'a', accessToken: 't', refreshToken: 'r', caps: { write: true } }),
+      JSON.stringify({ email: 'a', accessToken: '', refreshToken: 'r', caps }),
+      JSON.stringify({ email: 'a', accessToken: 't', refreshToken: 'r', caps: { ...caps, admin: 'yes' } }),
+    ];
+    for (const raw of bad) {
+      TestBed.resetTestingModule();
+      TestBed.configureTestingModule({
+        providers: [provideHttpClient(withInterceptors([authInterceptor])), provideHttpClientTesting(), { provide: Router, useValue: router }],
+      });
+      sessionStorage.setItem(STORAGE_KEY, raw);
+      expect(TestBed.inject(SessionService).signedIn()).withContext(raw).toBeFalse();
+      expect(sessionStorage.getItem(STORAGE_KEY)).toBeNull();
+    }
+  });
+
+  it('restore accepts a valid stored session', () => {
+    expect(signIn().signedIn()).toBeTrue();
   });
 });

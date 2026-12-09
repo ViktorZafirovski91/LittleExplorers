@@ -48,6 +48,9 @@ describe('role-based visibility', () => {
       expect(el.textContent).toContain('abc');
       if (publish) {
         (el.querySelector('button') as HTMLButtonElement).click();
+        http.expectNone('/api/v1/cms/releases/mk'); // first click only asks for confirmation
+        f.detectChanges();
+        Array.from(el.querySelectorAll('button')).find((b) => b.textContent!.trim() === 'Confirm publish mk')!.click();
         http.expectOne('/api/v1/cms/releases/mk').flush({ ...release, version: 2 });
         http.expectOne('/api/v1/cms/releases').flush([release, { ...release, version: 2 }]);
         f.detectChanges();
@@ -63,6 +66,8 @@ describe('role-based visibility', () => {
     http.expectOne('/api/v1/cms/releases').flush([]);
     f.detectChanges();
     (f.nativeElement as HTMLElement).querySelector('button')!.click();
+    f.detectChanges();
+    Array.from((f.nativeElement as HTMLElement).querySelectorAll('button')).find((b) => b.textContent!.trim() === 'Confirm publish mk')!.click();
     http.expectOne('/api/v1/cms/releases/mk').flush({ detail: 'Nothing to publish.' }, { status: 409, statusText: 'x' });
     f.detectChanges();
     expect((f.nativeElement as HTMLElement).querySelector('[role=alert]')?.textContent).toContain('Nothing to publish.');
@@ -101,5 +106,39 @@ describe('role-based visibility', () => {
     http.expectOne('/api/v1/cms/questions').flush(null, { status: 500, statusText: 'x' });
     f.detectChanges();
     expect((f.nativeElement as HTMLElement).querySelector('[role=alert]')?.textContent).toContain('failed');
+  });
+
+  it('cancelling the publish confirmation sends nothing', () => {
+    const http = signInWith({ ...none, publish: true });
+    const f = TestBed.createComponent(ReleasesComponent);
+    f.detectChanges();
+    http.expectOne('/api/v1/cms/releases').flush([]);
+    f.detectChanges();
+    const el = f.nativeElement as HTMLElement;
+    el.querySelector('button')!.click();
+    f.detectChanges();
+    Array.from(el.querySelectorAll('button')).find((b) => b.textContent!.trim() === 'Cancel')!.click();
+    f.detectChanges();
+    expect(el.textContent).toContain('Publish mk');
+    expect(el.textContent).not.toContain('Confirm publish');
+    http.expectNone('/api/v1/cms/releases/mk');
+  });
+
+  it('a slow earlier question list response cannot overwrite the newer filter', () => {
+    const http = signInWith(none);
+    const f = TestBed.createComponent(QuestionListComponent);
+    f.detectChanges();
+    const first = http.expectOne((r) => r.url === '/api/v1/cms/questions');
+    const firstCats = http.expectOne('/api/v1/cms/categories');
+    f.componentInstance.setStatus('approved');
+    const second = http.match((r) => r.url === '/api/v1/cms/questions');
+    expect(first.cancelled).toBeTrue();
+    expect(firstCats.cancelled).toBeTrue();
+    expect(second.length).toBe(1);
+    const q = (title: string) => ({ id: 'x', categoryId: 'c', ageBands: [], isFree: false, translations: [{ locale: 'mk', title, status: 'approved' }] });
+    second[0].flush([q('NEW')]);
+    http.expectOne('/api/v1/cms/categories').flush([]);
+    f.detectChanges();
+    expect((f.nativeElement as HTMLElement).textContent).toContain('NEW');
   });
 });

@@ -1,12 +1,17 @@
 import { HttpClient, HttpErrorResponse, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
-import { Observable, catchError, map, of } from 'rxjs';
+import { Observable, catchError, map, of, throwError } from 'rxjs';
 import {
   Category, CategoryRequest, CreatedStaff, CreateStaffRequest, Locale, Question, QuestionFilter, QuestionRequest,
   QuestionSummary, Release, Revision, Source, SourceRequest, TokenResponse, Translation, TranslationRequest,
 } from '../models';
 
 export const API = '/api/v1';
+
+/** The access check could not be completed (network, server error, throttling); retrying is safe. */
+export class ProbeError extends Error {
+  constructor() { super('Signed in, but your permissions could not be checked. Please try again in a moment.'); }
+}
 
 /** The only place that knows API URLs and shapes. */
 @Injectable({ providedIn: 'root' })
@@ -26,13 +31,21 @@ export class ApiClient {
 
   /**
    * The bearer token is opaque (no role claims) and there is no "who am I" endpoint, so access is discovered by
-   * sending an empty, harmless request to an endpoint of each policy: 400 = authorised (validation fails, nothing
-   * is written), 403 = not allowed. Replace with a roles field once the API offers one.
+   * sending an empty request to an endpoint of each policy: 400 = authorised (validation fails before anything is
+   * written), 401/403 = denied. Safety relies on the server validating the body before writing anything; a backend test
+   * asserts that empty POSTs from an Admin return 400 and create nothing. Any other outcome (network error, 5xx, 429,
+   * 2xx) is unknown and is surfaced as an error, never as "no access". Replace with GET /auth/me once it exists.
    */
   probe(method: 'POST', path: string, body: unknown = {}): Observable<boolean> {
     return this.http.request(method, `${API}${path}`, { body }).pipe(
-      map(() => true),
-      catchError((e: unknown) => of(e instanceof HttpErrorResponse && e.status === 400)),
+      map(() => { throw new ProbeError(); }),
+      catchError((e: unknown) => {
+        if (e instanceof HttpErrorResponse) {
+          if (e.status === 400) return of(true);
+          if (e.status === 401 || e.status === 403) return of(false);
+        }
+        return throwError(() => new ProbeError());
+      }),
     );
   }
 
@@ -62,9 +75,6 @@ export class ApiClient {
   }
   updateQuestion(id: string, req: QuestionRequest): Observable<void> {
     return this.http.put<void>(`${API}/cms/questions/${id}`, req);
-  }
-  archiveQuestion(id: string): Observable<void> {
-    return this.http.post<void>(`${API}/cms/questions/${id}/archive`, null);
   }
 
   // ---- translations and workflow

@@ -21,7 +21,13 @@ import { LOCALES, Locale, Release } from '../models';
         <section>
           <div class="row"><h2>{{ l === 'mk' ? 'Macedonian (mk)' : 'English (en)' }}</h2>
             @if (caps().publish) {
-              <button type="button" (click)="publish(l)" [disabled]="publishing()">Publish {{ l }}</button>
+              @if (confirming() === l) {
+                <span role="group" [attr.aria-label]="'Confirm publishing ' + l">Publish all approved {{ l }} questions as a new immutable version?
+                  <button type="button" (click)="publish(l)" [disabled]="publishing()">Confirm publish {{ l }}</button>
+                  <button type="button" class="link" (click)="confirming.set(null)">Cancel</button></span>
+              } @else {
+                <button type="button" (click)="confirming.set(l)" [disabled]="publishing()">Publish {{ l }}</button>
+              }
             }</div>
           @if (forLocale(all, l).length === 0) { <p class="empty">No releases yet.</p> }
           @else {
@@ -48,12 +54,14 @@ export class ReleasesComponent implements OnInit {
   readonly message = signal('');
   readonly isError = signal(false);
   readonly publishing = signal(false);
+  readonly confirming = signal<Locale | null>(null);
 
   ngOnInit(): void { this.state.run(this.api.releases()); }
 
   forLocale(all: Release[], l: Locale): Release[] { return all.filter((r) => r.language === l).sort((a, b) => b.version - a.version); }
 
   publish(l: Locale): void {
+    this.confirming.set(null);
     this.publishing.set(true);
     this.api.publish(l).subscribe({
       next: (r) => {

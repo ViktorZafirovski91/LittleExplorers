@@ -139,9 +139,19 @@ export class TranslationPanelComponent {
     effect(() => {
       const t = this.translation();
       const locale = this.locale();
-      untracked(() => this.reset(t, locale));
+      untracked(() => {
+        // A reload that did not change this locale (e.g. a source was added, or another locale was checked) must not wipe
+        // unsaved edits: reset only when the server copy really changed (revision/updatedAt) or there is nothing to lose.
+        const key = `${locale}|${t?.revision ?? ''}|${t?.updatedAt ?? ''}`;
+        const changed = key !== this.loadedKey;
+        if (changed || this.form.pristine) {
+          this.loadedKey = key;
+          this.reset(t, locale);
+        }
+      });
     });
   }
+  private loadedKey: string | null = null;
 
   get quiz(): FormArray<QuizGroup> { return this.form.controls.quiz; }
 
