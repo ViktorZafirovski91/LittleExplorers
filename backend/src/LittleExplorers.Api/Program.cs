@@ -1,4 +1,5 @@
 using LittleExplorers.Modules.Billing;
+using Microsoft.AspNetCore.HttpOverrides;
 using LittleExplorers.Modules.Content;
 using LittleExplorers.Modules.Identity;
 using LittleExplorers.Modules.Learning;
@@ -11,7 +12,7 @@ builder.Services.AddSwaggerGen(o => o.SwaggerDoc("v1", new() { Title = "Little E
 builder.Services.AddHealthChecks();
 
 builder.Services
-    .AddIdentityModule()
+    .AddIdentityModule(builder.Configuration)
     .AddContentModule()
     .AddLearningModule()
     .AddBillingModule()
@@ -24,6 +25,12 @@ if (app.Environment.IsDevelopment())
     app.UseSwagger();
     app.UseSwaggerUI();
 }
+
+// Only loopback proxies are trusted by default; configure KnownProxies/KnownNetworks for the real proxy.
+app.UseForwardedHeaders(new ForwardedHeadersOptions { ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto });
+app.UseRateLimiter();
+app.UseAuthentication();
+app.UseAuthorization();
 
 app.MapHealthChecks("/health");
 

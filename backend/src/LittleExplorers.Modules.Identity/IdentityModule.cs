@@ -1,5 +1,20 @@
+using System.Threading.RateLimiting;
+using LittleExplorers.Modules.Identity.Data;
+using LittleExplorers.Modules.Identity.Domain;
+using LittleExplorers.Modules.Identity.Email;
+using LittleExplorers.Modules.Identity.Endpoints;
+using LittleExplorers.Modules.Identity.Services;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.AspNetCore.Routing;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Options;
 
 namespace LittleExplorers.Modules.Identity;
 
@@ -7,8 +22,67 @@ namespace LittleExplorers.Modules.Identity;
 public static class IdentityModule
 {
     public const string Name = "Identity";
+    internal const string AuthRateLimitPolicy = "identity-auth";
 
-    public static IServiceCollection AddIdentityModule(this IServiceCollection services) => services;
+    public static IServiceCollection AddIdentityModule(this IServiceCollection services, IConfiguration config)
+    {
+        ArgumentNullException.ThrowIfNull(services);
+        ArgumentNullException.ThrowIfNull(config);
 
-    public static IEndpointRouteBuilder MapIdentityEndpoints(this IEndpointRouteBuilder routes) => routes;
+        services.Configure<FamilyOptions>(config.GetSection("Identity"));
+        services.Configure<EmailOptions>(config.GetSection("Identity:Email"));
+        services.TryAddSingleton(TimeProvider.System);
+
+        var connection = config.GetConnectionString("Identity");
+        if (!string.IsNullOrEmpty(connection))
+            services.AddDbContext<IdentityDb>(o => o.UseNpgsql(connection));
+
+        services.AddAuthentication(IdentityConstants.BearerScheme).AddBearerToken(IdentityConstants.BearerScheme, o =>
+        {
+            o.BearerTokenExpiration = TimeSpan.FromMinutes(15);
+            o.RefreshTokenExpiration = TimeSpan.FromDays(30);
+        });
+        services.AddAuthorization();
+
+        services.AddIdentityCore<FamilyAccount>(o =>
+            {
+                o.User.RequireUniqueEmail = true;
+                o.SignIn.RequireConfirmedEmail = true;
+                o.Password.RequiredLength = 10;
+                o.Password.RequireNonAlphanumeric = false;
+                o.Lockout.MaxFailedAccessAttempts = 5;
+                o.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(15);
+                o.Lockout.AllowedForNewUsers = true;
+            })
+            .AddEntityFrameworkStores<IdentityDb>()
+            .AddSignInManager()
+            .AddDefaultTokenProviders();
+
+        var authLimit = config.GetValue<int?>("Identity:AuthRequestsPerMinute") ?? 30;
+        services.AddRateLimiter(o =>
+        {
+            o.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+            o.AddPolicy(AuthRateLimitPolicy, ctx => RateLimitPartition.GetFixedWindowLimiter(
+                ctx.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+                _ => new FixedWindowRateLimiterOptions { PermitLimit = authLimit, Window = TimeSpan.FromMinutes(1) }));
+        });
+
+        // The development sender writes tokens to disk, so it is never the production default.
+        services.TryAddScoped<IEmailSender>(sp => sp.GetRequiredService<IHostEnvironment>().IsDevelopment()
+            ? new FileEmailSender(sp.GetRequiredService<IOptions<EmailOptions>>())
+            : throw new InvalidOperationException("No email provider configured. Register an IEmailSender for this environment."));
+        services.TryAddScoped<IProfileLimitProvider, ConfiguredProfileLimitProvider>();
+        services.AddScoped<AccountPurger>();
+        services.AddHostedService<AccountPurgeService>();
+        return services;
+    }
+
+    public static IEndpointRouteBuilder MapIdentityEndpoints(this IEndpointRouteBuilder routes)
+    {
+        ArgumentNullException.ThrowIfNull(routes);
+        AuthEndpoints.Map(routes);
+        FamilyEndpoints.Map(routes);
+        ProfileEndpoints.Map(routes);
+        return routes;
+    }
 }

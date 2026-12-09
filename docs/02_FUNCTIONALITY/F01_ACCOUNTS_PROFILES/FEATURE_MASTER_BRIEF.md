@@ -64,10 +64,10 @@ F03 Language selection · F05 Parent dashboard · F06 Subscriptions · `../../05
 Status: Not started / In progress / Done. Code and Tests: paths. Updated by `reviewer` at the end of each change; `planner` checks it before writing a task.
 | Requirement | Status | Code | Tests |
 |---|---|---|---|
-| F01-R1 | Not started | – | – |
-| F01-R2 | Not started | – | – |
-| F01-R3 | Not started | – | – |
-| F01-R4 | Not started | – | – |
-| F01-R5 | Not started | – | – |
-| F01-R6 | Not started | – | – |
-| F01-R7 | Not started | – | – |
+| F01-R1 | In progress (backend done, UI pending) | `backend/src/LittleExplorers.Modules.Identity/`: AuthEndpoints.cs (register, confirm-email) | `backend/tests/LittleExplorers.Identity.Tests/F01Tests.cs` |
+| F01-R2 | In progress (backend done, UI pending) | `backend/src/LittleExplorers.Modules.Identity/`: AuthEndpoints.cs (login, refresh, logout, forgot/reset) | `backend/tests/LittleExplorers.Identity.Tests/F01Tests.cs` |
+| F01-R3 | In progress (backend done, UI pending) | `backend/src/LittleExplorers.Modules.Identity/`: ProfileEndpoints.cs, IProfileLimitProvider (default limit; F06 pending) | `backend/tests/LittleExplorers.Identity.Tests/F01Tests.cs` |
+| F01-R4 | In progress (backend done, UI pending) | `backend/src/LittleExplorers.Modules.Identity/`: ProfileEndpoints.cs, Contracts.cs (strict JSON) | `backend/tests/LittleExplorers.Identity.Tests/F01Tests.cs` |
+| F01-R5 | In progress (backend done, UI pending) | `backend/src/LittleExplorers.Modules.Identity/`: FamilyEndpoints.cs (PIN set/verify); client gate UI pending | `backend/tests/LittleExplorers.Identity.Tests/F01Tests.cs` |
+| F01-R6 | In progress (backend done, UI pending) | `backend/src/LittleExplorers.Modules.Identity/`: FamilyEndpoints.cs (export, delete), AccountPurger.cs | `backend/tests/LittleExplorers.Identity.Tests/F01Tests.cs` |
+| F01-R7 | In progress (backend done, UI pending) | `backend/src/LittleExplorers.Modules.Identity/`: AuthEndpoints.cs, ConsentRecord | `backend/tests/LittleExplorers.Identity.Tests/F01Tests.cs` |

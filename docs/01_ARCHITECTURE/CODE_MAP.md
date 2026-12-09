@@ -6,6 +6,13 @@ Hand-maintained index of reusable code. **Check it before creating anything new;
 |---|---|---|
 | `Result` | `LittleExplorers.SharedKernel/Result.cs` | Success/failure return type without exceptions |
 | `{Module}Module` (Identity, Content, Learning, Billing, Media) | `LittleExplorers.Modules.{M}/{M}Module.cs` | Module entry: `Add{M}Module` (DI) and `Map{M}Endpoints` (routes) |
+| `FamilyAccount`, `ChildProfile`, `ConsentRecord` | `LittleExplorers.Modules.Identity/Domain/Entities.cs` | Identity entities (F01) |
+| `IdentityDb` | `LittleExplorers.Modules.Identity/Data/IdentityDb.cs` | EF Core context + migrations (`Data/Migrations`) |
+| `IEmailSender` (`FileEmailSender` dev only) | `LittleExplorers.Modules.Identity/Email/EmailSender.cs` | Email abstraction; real provider TBD |
+| `IProfileLimitProvider` | `LittleExplorers.Modules.Identity/Services/Policies.cs` | Plan limit on profiles; F06 will implement |
+| `AccountPurger` | `LittleExplorers.Modules.Identity/Services/AccountPurger.cs` | Hard-deletes accounts after the 30-day grace |
+| `Problems` | `LittleExplorers.Modules.Identity/Endpoints/Problems.cs` | Validation-problem helper |
+| `IdentityApiFactory` | `backend/tests/LittleExplorers.Identity.Tests/` | Test host (SQLite in memory, capturing email) |
 | `Program` | `LittleExplorers.Api/Program.cs` | Host: Swagger, `/health`, `/api/v1` group, wires modules |
 
 ## Web (`web/`)
