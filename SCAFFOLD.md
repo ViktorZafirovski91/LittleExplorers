@@ -9,3 +9,12 @@
 
 The scaffold contains no business logic; features follow the approved briefs in `docs/02_FUNCTIONALITY/`.
 Not yet decided (see ADR-0001 / briefs): parent-portal stack (Angular vs Flutter Web).
+
+## Run backend + app together locally (verified 2026-12-09)
+1. Database: `docker compose up -d` (or any PostgreSQL 16), then apply the migration:
+   `cd backend/src/LittleExplorers.Modules.Identity && ConnectionStrings__Identity="Host=localhost;Database=littleexplorers;Username=littleexplorers;Password=<your .env password>" dotnet ef database update` (install once: `dotnet tool install -g dotnet-ef --version 8.0.11`).
+2. API (Development writes emails to files instead of sending them):
+   `ConnectionStrings__Identity=... Identity__Email__OutboxPath=/tmp/le-outbox ASPNETCORE_URLS=http://localhost:5000 dotnet run --project backend/src/LittleExplorers.Api --no-launch-profile`
+3. App: `cd mobile && flutter run --dart-define=API_BASE_URL=http://10.0.2.2:5000` (Android emulator; use your computer's LAN address on a phone). The confirmation email appears as a file in the outbox folder: copy the account ID and code into the app.
+4. Automated live check of the app's networking code against the running API (needs `Identity__DefaultProfileLimit=2`):
+   `LIVE_API=http://localhost:5000 LIVE_OUTBOX=/tmp/le-outbox flutter test test_live`
