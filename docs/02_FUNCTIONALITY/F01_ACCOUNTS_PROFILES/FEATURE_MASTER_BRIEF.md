@@ -1,7 +1,7 @@
 # Feature Master Brief — F01 Parent Accounts and Child Profiles
 | ID | Version | Status | Owner | Updated |
 |---|---|---|---|---|
-| F01 | 0.1 | Draft (requirements are **Proposed** until founder approves) | Founder | 2026-12-09 |
+| F01 | 1.0 | Approved (founder, 2026-12-09); items under Open questions stay unresolved until decided | Founder | 2026-12-09 |
 
 Source: business plan §6, pricing §2, legal checklist §3 (see `../../00_PROJECT_OVERVIEW/PROJECT_MASTER_BRIEF.md`).
 
@@ -20,7 +20,7 @@ Parent (full control of family data) · Child (acts only within an active profil
 2. Parent adds/edits/removes profiles within plan limits (Free: 1, Family: up to 4 — limits come from F06, not duplicated here).
 3. Parent requests data export or deletion.
 
-## Functional requirements (all Proposed)
+## Functional requirements (all Approved)
 - **F01-R1** Parent can register with email + password and must verify the email.
 - **F01-R2** Parent can sign in, sign out, and reset a forgotten password.
 - **F01-R3** A family account holds 1..n child profiles, capped by the active entitlement (F06).

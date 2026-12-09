@@ -1,7 +1,7 @@
 # Feature Master Brief — F02 Content Library and Admin CMS
 | ID | Version | Status | Owner | Updated |
 |---|---|---|---|---|
-| F02 | 0.1 | Draft (requirements **Proposed**) | Founder | 2026-12-09 |
+| F02 | 1.0 | Approved (founder, 2026-12-09); items under Open questions stay unresolved until decided | Founder | 2026-12-09 |
 
 Source: business plan §7, validation §5, legal checklist §8; decision `../../01_ARCHITECTURE/ARCHITECTURE_DECISIONS/ADR-0002-free-translation-with-founder-review.md`.
 
@@ -18,7 +18,7 @@ Author (draft) · Reviewer (check accuracy/language) · Publisher (release) · F
 ## Main user journeys
 Author creates a question (source language, 3 levels, sources, quiz) → machine draft translation → automatic checks → founder review → approved → included in a content release → apps download it. A parent reports an error → editor corrects → new release.
 
-## Functional requirements (all Proposed)
+## Functional requirements (all Approved)
 - **F02-R1** 8 categories (see plan §7 for target counts); a question belongs to exactly one category.
 - **F02-R2** A question is language-neutral (id, category, tags, age bands, free-tier flag) with per-locale translations (title, short answer, three explanations, quiz text).
 - **F02-R3** Translation status: `machine_draft → founder_checked → approved`; **only `approved` is delivered to children**; method and engine are recorded (original / machine / machine+edited).

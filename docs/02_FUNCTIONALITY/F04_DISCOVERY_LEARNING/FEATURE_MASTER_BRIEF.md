@@ -1,7 +1,7 @@
 # Feature Master Brief — F04 Discovery, Explanations, Quizzes, Favourites and Progress
 | ID | Version | Status | Owner | Updated |
 |---|---|---|---|---|
-| F04 | 0.1 | Draft (requirements **Proposed**) | Founder | 2026-12-09 |
+| F04 | 1.0 | Approved (founder, 2026-12-09); items under Open questions stay unresolved until decided | Founder | 2026-12-09 |
 
 Source: business plan §5–6, validation §7–8, KPI spec §2/§4. Project context: `../../00_PROJECT_OVERVIEW/PROJECT_MASTER_BRIEF.md`.
 
@@ -21,7 +21,7 @@ Child (active profile, read/answer/favourite) · Parent (sees results in F05). A
 3. Taps a related question to continue; marks favourites.
 4. Searches by typing a word and opens a result.
 
-## Functional requirements (all Proposed)
+## Functional requirements (all Approved)
 - **F04-R1** Home shows the 8 categories, a daily question and the child's favourites.
 - **F04-R2** Question view shows title, short answer, and one explanation level; the default level follows the profile's age band (5–7, 8–10, 11–12) and the child can switch to another level.
 - **F04-R3** Content shown is the profile's learning language, with fallback per F03-R6; only approved translations appear (F02-R3).

@@ -1,7 +1,7 @@
 # Feature Master Brief — F07 Offline Content and Queued Progress
 | ID | Version | Status | Owner | Updated |
 |---|---|---|---|---|
-| F07 | 0.1 | Draft (requirements **Proposed**; MVP only "if feasible") | Founder | 2026-12-09 |
+| F07 | 1.0 | Approved (founder, 2026-12-09); items under Open questions stay unresolved until decided | Founder | 2026-12-09 |
 
 Source: business plan §6 (basic offline), pricing §2 (downloadable content), KPI spec §4 (offline usage). Context: `../../00_PROJECT_OVERVIEW/PROJECT_MASTER_BRIEF.md`.
 
@@ -21,7 +21,7 @@ Parent/child on the mobile app. Downloads available per entitlement (F06).
 3. App reconnects, uploads queued progress, and updates changed content.
 4. Parent clears downloads to free storage.
 
-## Functional requirements (all Proposed)
+## Functional requirements (all Approved)
 - **F07-R1** Content is downloaded as signed, versioned packs per language and category (F02-R7); the app shows pack size before download.
 - **F07-R2** Cached questions, illustrations and quizzes work without a connection (SQLite + files).
 - **F07-R3** Progress/quiz/favourite events are written locally with idempotency keys and uploaded when online; duplicates are harmless.

@@ -1,7 +1,7 @@
 # Feature Master Brief — F03 Language Selection and Localisation
 | ID | Version | Status | Owner | Updated |
 |---|---|---|---|---|
-| F03 | 0.1 | Draft (requirements **Proposed**) | Founder | 2026-12-09 |
+| F03 | 1.0 | Approved (founder, 2026-12-09); items under Open questions stay unresolved until decided | Founder | 2026-12-09 |
 
 Source: plan §3 (language selection), business plan §2/§10, founder requirement "the app should have language selection".
 
@@ -21,7 +21,7 @@ Parent sets language per profile (and parent/portal language); child may switch 
 3. Child opens a question, taps the language chip → same question appears in the other language.
 4. A question not approved in the chosen language shows in the other language with a label.
 
-## Functional requirements (all Proposed)
+## Functional requirements (all Approved)
 - **F03-R1** First-launch screen lists supported languages by native name (Македонски, English), pre-selected from device locale, changeable later.
 - **F03-R2** Each child profile has `app_locale` and `learning_locale` (defaults equal); parent can change both.
 - **F03-R3** Locale resolution order: profile learning language → profile app language → device locale → English.

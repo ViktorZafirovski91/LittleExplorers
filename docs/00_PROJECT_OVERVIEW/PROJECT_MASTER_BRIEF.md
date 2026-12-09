@@ -1,7 +1,7 @@
 # Project Master Brief — WHY? (Little Explorers)
 | ID | Version | Status | Owner | Updated |
 |---|---|---|---|---|
-| PMB-001 | 0.1 | Draft (derived from founder's business package; founder to approve) | Founder | 2026-12-09 |
+| PMB-001 | 1.0 | Approved (founder, 2026-12-09); open questions in the feature briefs remain open | Founder | 2026-12-09 |
 
 ## Purpose and vision
 Bilingual (Macedonian + English) educational discovery app for children 5–12: curiosity-driven questions with age-adapted explanations, illustrations and quizzes. Parents are the buyers/account owners; children are users. Not a textbook and not an open chatbot. Original brand/content; no implied tie to the "1000 зошто – 1000 затоа" publisher. Background: `../WHY_Concept_and_Implementation_Plan.html`.
