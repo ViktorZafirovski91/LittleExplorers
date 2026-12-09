@@ -14,4 +14,217 @@ class AppLocalizationsMk extends AppLocalizations {
 
   @override
   String get tagline => 'Прашувај зошто. Дознај затоа што.';
+
+  @override
+  String get email => 'Е-пошта';
+
+  @override
+  String get password => 'Лозинка';
+
+  @override
+  String get signIn => 'Најави се';
+
+  @override
+  String get createAccount => 'Создај профил';
+
+  @override
+  String get signOut => 'Одјави се';
+
+  @override
+  String get signInFailed =>
+      'Најавата не успеа. Провери ја е-поштата и лозинката и потврди ја е-поштата.';
+
+  @override
+  String get genericError => 'Нешто тргна наопаку. Обиди се повторно.';
+
+  @override
+  String get networkError =>
+      'Не може да се поврзе со серверот. Провери ја врската.';
+
+  @override
+  String get passwordHelp => 'Најмалку 10 знаци со големи и мали букви и број.';
+
+  @override
+  String get acceptTerms =>
+      'Се согласувам со условите и политиката за приватност';
+
+  @override
+  String get consentRequired => 'Прифати ги условите за да продолжиш.';
+
+  @override
+  String get registerDone =>
+      'Скоро готово! Испративме е-порака. Внеси ги податоците од неа подолу за да го потврдиш профилот.';
+
+  @override
+  String get accountId => 'ID на профилот (од е-пораката)';
+
+  @override
+  String get confirmCode => 'Код за потврда (од е-пораката)';
+
+  @override
+  String get confirm => 'Потврди';
+
+  @override
+  String get confirmedMessage =>
+      'Е-поштата е потврдена. Сега можеш да се најавиш.';
+
+  @override
+  String get confirmFailed => 'Кодот не е точен.';
+
+  @override
+  String get profilesTitle => 'Кој игра?';
+
+  @override
+  String get addProfile => 'Додај детски профил';
+
+  @override
+  String get editProfile => 'Уреди профил';
+
+  @override
+  String get deleteProfile => 'Избриши профил';
+
+  @override
+  String get deleteProfileConfirm => 'Да се избрише овој профил?';
+
+  @override
+  String get delete => 'Избриши';
+
+  @override
+  String get cancel => 'Откажи';
+
+  @override
+  String get save => 'Зачувај';
+
+  @override
+  String get displayName => 'Прекар (не вистинско име)';
+
+  @override
+  String get displayNameHelp => 'Користи прекар. Никогаш целосно име.';
+
+  @override
+  String get avatar => 'Аватар';
+
+  @override
+  String get ageBand => 'Возраст';
+
+  @override
+  String get appLanguage => 'Јазик на апликацијата';
+
+  @override
+  String get learningLanguage => 'Јазик за учење';
+
+  @override
+  String get languageMk => 'Македонски';
+
+  @override
+  String get languageEn => 'English';
+
+  @override
+  String get fieldRequired => 'Ова поле е задолжително.';
+
+  @override
+  String get limitReached => 'Пакетот го достигна лимитот на детски профили.';
+
+  @override
+  String get noProfiles => 'Сè уште нема детски профили. Додај го првиот.';
+
+  @override
+  String childHello(String name) {
+    return 'Здраво, $name!';
+  }
+
+  @override
+  String get childHomePlaceholder => 'Тука ќе се појавуваат прашањата.';
+
+  @override
+  String get exitChildMode => 'Родителски дел';
+
+  @override
+  String get parentGate => 'Родителска проверка';
+
+  @override
+  String get enterPin => 'Внеси го родителскиот PIN';
+
+  @override
+  String get pinWrong => 'Погрешен PIN.';
+
+  @override
+  String get pinLocked => 'Премногу обиди. Почекај и обиди се подоцна.';
+
+  @override
+  String get createPin => 'Создај 4-цифрен родителски PIN';
+
+  @override
+  String get createPinHelp =>
+      'PIN-от ги чува поставките и купувањата подалеку од децата.';
+
+  @override
+  String get pin => 'PIN';
+
+  @override
+  String get pinInvalid => 'PIN-от мора да има 4 цифри.';
+
+  @override
+  String get settings => 'Поставки';
+
+  @override
+  String get changePin => 'Промени PIN';
+
+  @override
+  String get currentPin => 'Тековен PIN';
+
+  @override
+  String get pinChanged => 'PIN-от е зачуван.';
+
+  @override
+  String get deleteAccount => 'Избриши профил';
+
+  @override
+  String get deleteAccountWarning =>
+      'Профилот и сите детски профили ќе се избришат по 30 дена.';
+
+  @override
+  String get deleteAccountConfirm => 'Внеси ја лозинката за потврда.';
+
+  @override
+  String get accountDeletionRequested => 'Бришењето е побарано.';
+
+  @override
+  String get incorrectPassword => 'Погрешна лозинка.';
+
+  @override
+  String get rateLimited =>
+      'Премногу обиди. Почекај малку и обиди се повторно.';
+
+  @override
+  String get emailInvalid => 'Внеси валидна е-пошта.';
+
+  @override
+  String get forgotPassword => 'Ја заборави лозинката?';
+
+  @override
+  String get forgotPasswordHelp =>
+      'Внеси ја е-поштата. Ако профилот постои, ќе испратиме код за ресетирање.';
+
+  @override
+  String get sendResetCode => 'Испрати код';
+
+  @override
+  String get resetCode => 'Код за ресетирање (од е-пораката)';
+
+  @override
+  String get newPassword => 'Нова лозинка';
+
+  @override
+  String get resetPassword => 'Ресетирај лозинка';
+
+  @override
+  String get passwordResetDone =>
+      'Лозинката е променета. Сега можеш да се најавиш.';
+
+  @override
+  String get resetFailed => 'Кодот не е точен или лозинката е преслаба.';
+
+  @override
+  String get resetSent => 'Ако профилот постои, испративме е-порака.';
 }

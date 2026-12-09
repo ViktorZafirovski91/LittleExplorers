@@ -25,6 +25,12 @@ Hand-maintained index of reusable code. **Check it before creating anything new;
 | Name | Path | Purpose |
 |---|---|---|
 | `WhyApp` | `main.dart` | App root with MK/EN localisation |
+| `ApiClient` | `core/api_client.dart` | JSON client: bearer token, one refresh retry on 401 |
+| `TokenStore` (`SecureTokenStore`, `MemoryTokenStore`) | `core/token_store.dart` | Session token storage (platform keystore in production) |
+| `AccountsRepository` / `ApiAccountsRepository` | `features/accounts/accounts_repository.dart` | F01 backend calls behind an interface (faked in tests) |
+| `SessionController` | `features/accounts/session_controller.dart` | Sign-in state, profiles, parent/child mode |
+| `showParentGate` | `features/accounts/parent_gate.dart` | PIN gate dialog (F01-R5); use it before any settings/purchase screen |
+| Account screens | `features/accounts/*_screen(s).dart` | Login, register+confirm, profiles, profile form, settings, child home |
 | ARB files | `l10n/app_en.arb`, `app_mk.arb` | UI strings (single source for strings) |
 
 ## Shared contracts

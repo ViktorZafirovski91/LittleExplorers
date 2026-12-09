@@ -101,11 +101,413 @@ abstract class AppLocalizations {
   /// **'WHY?'**
   String get appTitle;
 
-  /// Home screen tagline
+  /// No description provided for @tagline.
   ///
   /// In en, this message translates to:
   /// **'Ask why. Find out because.'**
   String get tagline;
+
+  /// No description provided for @email.
+  ///
+  /// In en, this message translates to:
+  /// **'Email'**
+  String get email;
+
+  /// No description provided for @password.
+  ///
+  /// In en, this message translates to:
+  /// **'Password'**
+  String get password;
+
+  /// No description provided for @signIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in'**
+  String get signIn;
+
+  /// No description provided for @createAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'Create account'**
+  String get createAccount;
+
+  /// No description provided for @signOut.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign out'**
+  String get signOut;
+
+  /// No description provided for @signInFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign-in failed. Check your email and password, and make sure your email is confirmed.'**
+  String get signInFailed;
+
+  /// No description provided for @genericError.
+  ///
+  /// In en, this message translates to:
+  /// **'Something went wrong. Please try again.'**
+  String get genericError;
+
+  /// No description provided for @networkError.
+  ///
+  /// In en, this message translates to:
+  /// **'Can\'t reach the server. Check your connection.'**
+  String get networkError;
+
+  /// No description provided for @passwordHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'At least 10 characters with upper and lower case letters and a digit.'**
+  String get passwordHelp;
+
+  /// No description provided for @acceptTerms.
+  ///
+  /// In en, this message translates to:
+  /// **'I agree to the terms and privacy policy'**
+  String get acceptTerms;
+
+  /// No description provided for @consentRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Please accept the terms to continue.'**
+  String get consentRequired;
+
+  /// No description provided for @registerDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Almost there! We sent you an email. Enter the details from it below to confirm your account.'**
+  String get registerDone;
+
+  /// No description provided for @accountId.
+  ///
+  /// In en, this message translates to:
+  /// **'Account ID (from the email)'**
+  String get accountId;
+
+  /// No description provided for @confirmCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirmation code (from the email)'**
+  String get confirmCode;
+
+  /// No description provided for @confirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm'**
+  String get confirm;
+
+  /// No description provided for @confirmedMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Email confirmed. You can sign in now.'**
+  String get confirmedMessage;
+
+  /// No description provided for @confirmFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'That code didn\'t work.'**
+  String get confirmFailed;
+
+  /// No description provided for @profilesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Who is playing?'**
+  String get profilesTitle;
+
+  /// No description provided for @addProfile.
+  ///
+  /// In en, this message translates to:
+  /// **'Add child profile'**
+  String get addProfile;
+
+  /// No description provided for @editProfile.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit profile'**
+  String get editProfile;
+
+  /// No description provided for @deleteProfile.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete profile'**
+  String get deleteProfile;
+
+  /// No description provided for @deleteProfileConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete this profile?'**
+  String get deleteProfileConfirm;
+
+  /// No description provided for @delete.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete'**
+  String get delete;
+
+  /// No description provided for @cancel.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get cancel;
+
+  /// No description provided for @save.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get save;
+
+  /// No description provided for @displayName.
+  ///
+  /// In en, this message translates to:
+  /// **'Nickname (not a real name)'**
+  String get displayName;
+
+  /// No description provided for @displayNameHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Use a nickname. Never a full name.'**
+  String get displayNameHelp;
+
+  /// No description provided for @avatar.
+  ///
+  /// In en, this message translates to:
+  /// **'Avatar'**
+  String get avatar;
+
+  /// No description provided for @ageBand.
+  ///
+  /// In en, this message translates to:
+  /// **'Age'**
+  String get ageBand;
+
+  /// No description provided for @appLanguage.
+  ///
+  /// In en, this message translates to:
+  /// **'App language'**
+  String get appLanguage;
+
+  /// No description provided for @learningLanguage.
+  ///
+  /// In en, this message translates to:
+  /// **'Learning language'**
+  String get learningLanguage;
+
+  /// No description provided for @languageMk.
+  ///
+  /// In en, this message translates to:
+  /// **'Македонски'**
+  String get languageMk;
+
+  /// No description provided for @languageEn.
+  ///
+  /// In en, this message translates to:
+  /// **'English'**
+  String get languageEn;
+
+  /// No description provided for @fieldRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'This field is required.'**
+  String get fieldRequired;
+
+  /// No description provided for @limitReached.
+  ///
+  /// In en, this message translates to:
+  /// **'Your plan has reached its limit of child profiles.'**
+  String get limitReached;
+
+  /// No description provided for @noProfiles.
+  ///
+  /// In en, this message translates to:
+  /// **'No child profiles yet. Add the first one.'**
+  String get noProfiles;
+
+  /// No description provided for @childHello.
+  ///
+  /// In en, this message translates to:
+  /// **'Hello, {name}!'**
+  String childHello(String name);
+
+  /// No description provided for @childHomePlaceholder.
+  ///
+  /// In en, this message translates to:
+  /// **'Questions will appear here.'**
+  String get childHomePlaceholder;
+
+  /// No description provided for @exitChildMode.
+  ///
+  /// In en, this message translates to:
+  /// **'Parent area'**
+  String get exitChildMode;
+
+  /// No description provided for @parentGate.
+  ///
+  /// In en, this message translates to:
+  /// **'Parent check'**
+  String get parentGate;
+
+  /// No description provided for @enterPin.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter your parent PIN'**
+  String get enterPin;
+
+  /// No description provided for @pinWrong.
+  ///
+  /// In en, this message translates to:
+  /// **'Wrong PIN.'**
+  String get pinWrong;
+
+  /// No description provided for @pinLocked.
+  ///
+  /// In en, this message translates to:
+  /// **'Too many tries. Please wait and try again later.'**
+  String get pinLocked;
+
+  /// No description provided for @createPin.
+  ///
+  /// In en, this message translates to:
+  /// **'Create a 4-digit parent PIN'**
+  String get createPin;
+
+  /// No description provided for @createPinHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'The PIN keeps children out of settings and purchases.'**
+  String get createPinHelp;
+
+  /// No description provided for @pin.
+  ///
+  /// In en, this message translates to:
+  /// **'PIN'**
+  String get pin;
+
+  /// No description provided for @pinInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'The PIN must be 4 digits.'**
+  String get pinInvalid;
+
+  /// No description provided for @settings.
+  ///
+  /// In en, this message translates to:
+  /// **'Settings'**
+  String get settings;
+
+  /// No description provided for @changePin.
+  ///
+  /// In en, this message translates to:
+  /// **'Change PIN'**
+  String get changePin;
+
+  /// No description provided for @currentPin.
+  ///
+  /// In en, this message translates to:
+  /// **'Current PIN'**
+  String get currentPin;
+
+  /// No description provided for @pinChanged.
+  ///
+  /// In en, this message translates to:
+  /// **'PIN saved.'**
+  String get pinChanged;
+
+  /// No description provided for @deleteAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete account'**
+  String get deleteAccount;
+
+  /// No description provided for @deleteAccountWarning.
+  ///
+  /// In en, this message translates to:
+  /// **'Your account and all profiles will be deleted after 30 days.'**
+  String get deleteAccountWarning;
+
+  /// No description provided for @deleteAccountConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter your password to confirm.'**
+  String get deleteAccountConfirm;
+
+  /// No description provided for @accountDeletionRequested.
+  ///
+  /// In en, this message translates to:
+  /// **'Deletion requested.'**
+  String get accountDeletionRequested;
+
+  /// No description provided for @incorrectPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Incorrect password.'**
+  String get incorrectPassword;
+
+  /// No description provided for @rateLimited.
+  ///
+  /// In en, this message translates to:
+  /// **'Too many attempts. Please wait a minute and try again.'**
+  String get rateLimited;
+
+  /// No description provided for @emailInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a valid email address.'**
+  String get emailInvalid;
+
+  /// No description provided for @forgotPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Forgot password?'**
+  String get forgotPassword;
+
+  /// No description provided for @forgotPasswordHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter your email. If an account exists, we will send you a reset code.'**
+  String get forgotPasswordHelp;
+
+  /// No description provided for @sendResetCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Send reset code'**
+  String get sendResetCode;
+
+  /// No description provided for @resetCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset code (from the email)'**
+  String get resetCode;
+
+  /// No description provided for @newPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'New password'**
+  String get newPassword;
+
+  /// No description provided for @resetPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset password'**
+  String get resetPassword;
+
+  /// No description provided for @passwordResetDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Password changed. You can sign in now.'**
+  String get passwordResetDone;
+
+  /// No description provided for @resetFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'That code didn\'t work or the password is too weak.'**
+  String get resetFailed;
+
+  /// No description provided for @resetSent.
+  ///
+  /// In en, this message translates to:
+  /// **'If an account exists, we sent an email.'**
+  String get resetSent;
 }
 
 class _AppLocalizationsDelegate
