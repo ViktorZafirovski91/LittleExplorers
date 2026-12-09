@@ -1,0 +1,62 @@
+# Feature Master Brief — F04 Discovery, Explanations, Quizzes, Favourites and Progress
+| ID | Version | Status | Owner | Updated |
+|---|---|---|---|---|
+| F04 | 0.1 | Draft (requirements **Proposed**) | Founder | 2026-12-09 |
+
+Source: business plan §5–6, validation §7–8, KPI spec §2/§4. Project context: `../../00_PROJECT_OVERVIEW/PROJECT_MASTER_BRIEF.md`.
+
+## Purpose and value
+The child-facing core loop: find a question, understand it at the right level, check understanding, follow curiosity to related questions. Value is useful learning and repeat use, not screen time.
+
+## Scope / out of scope
+**In:** category browsing (8 categories), daily question, typed search, question detail with three explanation levels, illustrations, related questions, basic quizzes, favourites, basic per-child progress, privacy-safe usage events.
+**Out (MVP):** AI assistant, voice search, audio narration and rich activities (v1), social/sharing features, rewards that pressure usage (streak shaming, countdowns).
+
+## Actors and permissions
+Child (active profile, read/answer/favourite) · Parent (sees results in F05). Access to premium questions depends on the entitlement (F06).
+
+## Main user journeys
+1. Child opens the app → sees categories and the daily question → opens a question.
+2. Reads the explanation at their default level (from age band), can switch level → takes the quiz → sees feedback.
+3. Taps a related question to continue; marks favourites.
+4. Searches by typing a word and opens a result.
+
+## Functional requirements (all Proposed)
+- **F04-R1** Home shows the 8 categories, a daily question and the child's favourites.
+- **F04-R2** Question view shows title, short answer, and one explanation level; the default level follows the profile's age band (5–7, 8–10, 11–12) and the child can switch to another level.
+- **F04-R3** Content shown is the profile's learning language, with fallback per F03-R6; only approved translations appear (F02-R3).
+- **F04-R4** Each question links to related questions (same category/tags); related list is capped and never empty if related content exists.
+- **F04-R5** Quiz after a question: items from F02-R9; immediate feedback with a short explanation; result recorded.
+- **F04-R6** Favourites: add/remove per profile; list view.
+- **F04-R7** Progress per profile: questions opened (meaningfully viewed), quizzes completed, categories explored. "Meaningfully viewed" threshold is defined in the open questions.
+- **F04-R8** Typed search over titles/short answers in the learning language (Cyrillic/Latin handling per F03-R8).
+- **F04-R9** Free-tier items are marked; locked items show a parent-facing prompt (no purchase action in child mode; purchases need the parent gate, F06).
+- **F04-R10** Events (`question_opened`, `related_question_opened`, `quiz_started`, `quiz_completed`, `favorite_added`) are recorded with pseudonymous IDs only; no free text, names or location.
+
+## Business rules and edge cases
+A question with no quiz simply skips the quiz step. Progress is per profile and per question id (language-independent, F03). A quiz can be retaken; best and latest results are kept. Archived questions disappear from lists but keep historical progress.
+
+## Dependencies and data ownership
+Consumes F02 (content, quizzes), F03 (locale), F01 (profile), F06 (access). Owns `progress_event`, `favorite`, quiz attempts.
+
+## Security, privacy, performance
+Server enforces entitlement on content delivery (not only in the UI). Analytics aggregated and pseudonymous (KPI spec §8). Question screen interactive < 2 s on a mid-range Android (target); list screens paginate.
+
+## Acceptance criteria
+1. A 6-year-old profile sees the 5–7 explanation by default; switching to another level works and is remembered per question view.
+2. Opening a question in a language without an approved translation shows the fallback with the label (F03), never raw machine text.
+3. Completing a quiz records a result visible in the child's progress and, later, in F05.
+4. A favourite survives app restart and language change.
+5. A free-tier profile cannot retrieve a premium question's full content via the API (negative test).
+6. No event payload contains a name, free text or location (payload schema test).
+7. Searching for a word returns relevant questions and handles Cyrillic and Latin input.
+
+## Related briefs
+F01 · F02 · F03 · F05 Dashboard · F06 Subscriptions · F07 Offline.
+
+## Open questions
+- What counts as "meaningfully viewed" (time on screen, scroll, quiz attempted)?
+- Which free questions per category, and daily limits (set with F06 pricing tests)?
+- Quiz types for MVP (multiple-choice and true/false only?) and pass/feedback rules.
+- Related-question logic: tags only, or manual curation?
+- Non-pressuring reward design (badges?) — whether to include in MVP.
