@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <ItemGroup>
+    <ProjectReference Include="..\LittleExplorers.Modules.Identity\LittleExplorers.Modules.Identity.csproj" />
+    <ProjectReference Include="..\LittleExplorers.Modules.Content\LittleExplorers.Modules.Content.csproj" />
+    <ProjectReference Include="..\LittleExplorers.Modules.Learning\LittleExplorers.Modules.Learning.csproj" />
+    <ProjectReference Include="..\LittleExplorers.Modules.Billing\LittleExplorers.Modules.Billing.csproj" />
+    <ProjectReference Include="..\LittleExplorers.Modules.Media\LittleExplorers.Modules.Media.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Swashbuckle.AspNetCore" Version="6.6.2" />
+  </ItemGroup>
+
+  <PropertyGroup>
+  </PropertyGroup>
+
+</Project>
