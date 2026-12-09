@@ -1,0 +1,159 @@
+using System.Text.Json;
+using LittleExplorers.Modules.Content.Data;
+using LittleExplorers.Modules.Content.Domain;
+using LittleExplorers.SharedKernel;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
+
+namespace LittleExplorers.Modules.Content.Services;
+
+public sealed class ContentOptions
+{
+    public string SourceLanguage { get; set; } = "mk";
+    public string[] Languages { get; set; } = ["mk", "en"];
+}
+
+public sealed record Actor(Guid Id, string Name, bool CanReview);
+
+public sealed record QuizItem(string Kind, string Prompt, string[] Options, int CorrectIndex);
+
+public sealed record TranslationInput(
+    string Title, string ShortAnswer, string Level5To7, string Level8To10, string Level11To12,
+    string LearningObjective, string Method, string? Engine, QuizItem[]? Quiz);
+
+public enum Failure { None, NotFound, Invalid, Forbidden, Conflict }
+
+public sealed record Outcome<T>(Failure Failure, string? Error, T? Value)
+{
+    public bool Ok => Failure == Failure.None;
+}
+
+public static class Outcome
+{
+    public static Outcome<T> Success<T>(T value) => new(Failure.None, null, value);
+    public static Outcome<T> Fail<T>(Failure failure, string error) => new(failure, error, default);
+}
+
+/// <summary>
+/// Enforces the review workflow of ADR-0002/0004: forward-only status, edits reset to draft,
+/// author independence for approval, and an append-only revision history.
+/// </summary>
+public sealed class TranslationWorkflow(ContentDb db, IStaffDirectory staff, IOptions<ContentOptions> options, TimeProvider clock)
+{
+    private static readonly string[] QuizKinds = ["multiple_choice", "true_false"];
+
+    internal static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web)
+    {
+        // Keep Macedonian text readable (and ~3x smaller) instead of \\uXXXX escapes; safe for application/json.
+        Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
+    };
+
+    internal static string? Validate(TranslationInput i, string locale, ContentOptions o)
+    {
+        if (!o.Languages.Contains(locale)) return $"Unsupported language '{locale}'.";
+        if (string.IsNullOrWhiteSpace(i.Title) || i.Title.Length > 200) return "Title is required (max 200 characters).";
+        if (string.IsNullOrWhiteSpace(i.ShortAnswer) || i.ShortAnswer.Length > 500) return "Short answer is required (max 500 characters).";
+        foreach (var (name, text) in new[] { ("5-7", i.Level5To7), ("8-10", i.Level8To10), ("11-12", i.Level11To12) })
+            if (string.IsNullOrWhiteSpace(text) || text.Length > 2000) return $"The {name} explanation is required (max 2000 characters).";
+        if ((i.LearningObjective?.Length ?? 0) > 500) return "Learning objective is too long.";
+        if (!TranslationMethods.All.Contains(i.Method)) return "Method must be original, machine or machine_edited.";
+        if (locale == o.SourceLanguage && i.Method != TranslationMethods.Original) return "The source language text must have method 'original'.";
+        if (locale != o.SourceLanguage && i.Method == TranslationMethods.Original) return "A translated text cannot have method 'original'.";
+        if ((i.Engine?.Length ?? 0) > 64) return "Engine label is too long.";
+        foreach (var q in i.Quiz ?? [])
+        {
+            if (!QuizKinds.Contains(q.Kind)) return "Quiz kind must be multiple_choice or true_false.";
+            if (string.IsNullOrWhiteSpace(q.Prompt) || q.Prompt.Length > 300) return "Each quiz item needs a prompt (max 300 characters).";
+            var optionCount = q.Options?.Length ?? 0;
+            if (q.Kind == "true_false" ? optionCount != 2 : optionCount is < 2 or > 4) return "Quiz options: true_false needs 2, multiple_choice 2-4.";
+            if (q.Options!.Any(string.IsNullOrWhiteSpace)) return "Quiz options must not be empty.";
+            if (q.CorrectIndex < 0 || q.CorrectIndex >= optionCount) return "Quiz correct answer is out of range.";
+        }
+        return null;
+    }
+
+    private static string Snapshot(QuestionTranslation t) => JsonSerializer.Serialize(new
+    {
+        t.Locale, t.Title, t.ShortAnswer, t.Level5To7, t.Level8To10, t.Level11To12, t.LearningObjective,
+        t.Method, t.Engine, Quiz = JsonSerializer.Deserialize<JsonElement>(t.QuizJson),
+    }, Json);
+
+    private void Record(QuestionTranslation t, string action, Actor actor) => db.TranslationRevisions.Add(new TranslationRevision
+    {
+        Id = Guid.NewGuid(), TranslationId = t.Id, Revision = t.Revision, Action = action,
+        SnapshotJson = Snapshot(t), ActorId = actor.Id, ActorName = actor.Name, At = clock.GetUtcNow(),
+    });
+
+    public async Task<Outcome<QuestionTranslation>> SaveAsync(Guid questionId, string locale, TranslationInput input, Actor actor, CancellationToken ct = default)
+    {
+        var question = await db.Questions.AsNoTracking().FirstOrDefaultAsync(q => q.Id == questionId, ct);
+        if (question is null) return Outcome.Fail<QuestionTranslation>(Failure.NotFound, "Question not found.");
+        if (question.Archived) return Outcome.Fail<QuestionTranslation>(Failure.Conflict, "Archived questions cannot be edited.");
+        if (Validate(input, locale, options.Value) is { } error) return Outcome.Fail<QuestionTranslation>(Failure.Invalid, error);
+
+        var now = clock.GetUtcNow();
+        var t = await db.QuestionTranslations.FirstOrDefaultAsync(x => x.QuestionId == questionId && x.Locale == locale, ct);
+        var action = "edited";
+        if (t is null)
+        {
+            t = new QuestionTranslation { Id = Guid.NewGuid(), QuestionId = questionId, Locale = locale };
+            db.QuestionTranslations.Add(t);
+            action = "created";
+        }
+        t.Title = input.Title.Trim();
+        t.ShortAnswer = input.ShortAnswer.Trim();
+        t.Level5To7 = input.Level5To7.Trim();
+        t.Level8To10 = input.Level8To10.Trim();
+        t.Level11To12 = input.Level11To12.Trim();
+        t.LearningObjective = (input.LearningObjective ?? string.Empty).Trim();
+        t.QuizJson = JsonSerializer.Serialize(input.Quiz ?? [], Json);
+        t.Method = input.Method;
+        t.Engine = string.IsNullOrWhiteSpace(input.Engine) ? null : input.Engine.Trim();
+        // Every edit puts the text back into review.
+        t.Status = TranslationStatus.MachineDraft;
+        t.CheckedById = null; t.CheckedAt = null; t.ApprovedById = null; t.ApprovedAt = null;
+        t.Revision++;
+        t.AuthorId = actor.Id; t.AuthorName = actor.Name; t.UpdatedAt = now;
+        Record(t, action, actor);
+        await db.SaveChangesAsync(ct);
+        return Outcome.Success(t);
+    }
+
+    public async Task<Outcome<QuestionTranslation>> CheckAsync(Guid questionId, string locale, Actor actor, CancellationToken ct = default)
+    {
+        if (!actor.CanReview) return Outcome.Fail<QuestionTranslation>(Failure.Forbidden, "Only a Reviewer or Admin can check a translation.");
+        var t = await db.QuestionTranslations.FirstOrDefaultAsync(x => x.QuestionId == questionId && x.Locale == locale, ct);
+        if (t is null) return Outcome.Fail<QuestionTranslation>(Failure.NotFound, "Translation not found.");
+        if (t.Status != TranslationStatus.MachineDraft)
+            return Outcome.Fail<QuestionTranslation>(Failure.Conflict, "Only a machine draft can be marked founder-checked.");
+        if (string.IsNullOrWhiteSpace(t.LearningObjective))
+            return Outcome.Fail<QuestionTranslation>(Failure.Invalid, "A learning objective is required before review.");
+        if (!await db.SourceReferences.AnyAsync(s => s.QuestionId == questionId, ct))
+            return Outcome.Fail<QuestionTranslation>(Failure.Invalid, "At least one source reference is required before review.");
+
+        t.Status = TranslationStatus.FounderChecked;
+        t.CheckedById = actor.Id; t.CheckedAt = clock.GetUtcNow();
+        Record(t, "checked", actor);
+        await db.SaveChangesAsync(ct);
+        return Outcome.Success(t);
+    }
+
+    public async Task<Outcome<QuestionTranslation>> ApproveAsync(Guid questionId, string locale, Actor actor, CancellationToken ct = default)
+    {
+        if (!actor.CanReview) return Outcome.Fail<QuestionTranslation>(Failure.Forbidden, "Only a Reviewer or Admin can approve a translation.");
+        var t = await db.QuestionTranslations.FirstOrDefaultAsync(x => x.QuestionId == questionId && x.Locale == locale, ct);
+        if (t is null) return Outcome.Fail<QuestionTranslation>(Failure.NotFound, "Translation not found.");
+        if (t.Status != TranslationStatus.FounderChecked)
+            return Outcome.Fail<QuestionTranslation>(Failure.Conflict, "A translation must be founder-checked before it can be approved.");
+
+        var selfApproval = t.AuthorId == actor.Id;
+        if (selfApproval && await staff.AnotherReviewerExistsAsync(actor.Id, ct))
+            return Outcome.Fail<QuestionTranslation>(Failure.Forbidden, "Independent review: the author cannot approve their own text while another reviewer exists.");
+
+        t.Status = TranslationStatus.Approved;
+        t.ApprovedById = actor.Id; t.ApprovedAt = clock.GetUtcNow();
+        Record(t, selfApproval ? "self_approved" : "approved", actor);
+        await db.SaveChangesAsync(ct);
+        return Outcome.Success(t);
+    }
+}

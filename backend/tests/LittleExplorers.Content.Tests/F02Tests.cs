@@ -1,0 +1,345 @@
+using System.Net;
+using System.Net.Http.Json;
+using System.Text.Json;
+
+namespace LittleExplorers.Content.Tests;
+
+public sealed class F02Tests
+{
+    private const string Base = "/api/v1";
+
+    private static object Translation(string title = "Зошто е небото сино?", string method = "original", string objective = "Разбирање на расејувањето на светлината",
+        object[]? quiz = null, string? engine = null) => new
+    {
+        title, shortAnswer = "Затоа што сината светлина се расејува најмногу.",
+        level5To7 = "Сончевата светлина има многу бои.", level8To10 = "Атмосферата ја расејува сината светлина повеќе.",
+        level11To12 = "Рејлиевото расејување зависи од бранова должина.", learningObjective = objective, method, engine,
+        quiz = quiz ?? [new { kind = "true_false", prompt = "Небото е сино поради расејување.", options = new[] { "Точно", "Неточно" }, correctIndex = 0 }],
+    };
+
+    private static async Task<T> Json<T>(HttpResponseMessage r) => (await r.Content.ReadFromJsonAsync<T>())!;
+
+    private static async Task<Guid> NewCategoryAsync(HttpClient reviewer, string slug = "space")
+    {
+        var r = await reviewer.PostAsJsonAsync($"{Base}/cms/categories", new { slug, sortOrder = 1 });
+        r.EnsureSuccessStatusCode();
+        var id = (await Json<IdDto>(r)).Id;
+        (await reviewer.PutAsJsonAsync($"{Base}/cms/categories/{id}/translations/mk", new { name = "Вселена" })).EnsureSuccessStatusCode();
+        (await reviewer.PutAsJsonAsync($"{Base}/cms/categories/{id}/translations/en", new { name = "Universe" })).EnsureSuccessStatusCode();
+        return id;
+    }
+
+    private static async Task<Guid> NewQuestionAsync(HttpClient author, Guid categoryId, bool withSource = true)
+    {
+        var r = await author.PostAsJsonAsync($"{Base}/cms/questions", new { categoryId, tags = new[] { "sky" }, ageBands = new[] { "5-7", "8-10" }, isFree = true });
+        Assert.Equal(HttpStatusCode.Created, r.StatusCode);
+        var id = (await Json<IdDto>(r)).Id;
+        if (withSource)
+            (await author.PostAsJsonAsync($"{Base}/cms/questions/{id}/sources", new { citation = "NASA Space Place: Why is the sky blue?", url = "https://spaceplace.nasa.gov/blue-sky/", dateChecked = "2026-12-01" }))
+                .EnsureSuccessStatusCode();
+        return id;
+    }
+
+    private static Task<HttpResponseMessage> Save(HttpClient c, Guid q, string locale, object body) => c.PutAsJsonAsync($"{Base}/cms/questions/{q}/translations/{locale}", body);
+    private static Task<HttpResponseMessage> Check(HttpClient c, Guid q, string locale) => c.PostAsync($"{Base}/cms/questions/{q}/translations/{locale}/check", null);
+    private static Task<HttpResponseMessage> Approve(HttpClient c, Guid q, string locale) => c.PostAsync($"{Base}/cms/questions/{q}/translations/{locale}/approve", null);
+    private static Task<HttpResponseMessage> Publish(HttpClient c, string lang) => c.PostAsync($"{Base}/cms/releases/{lang}", null);
+
+    private static async Task ApproveFullyAsync(HttpClient author, HttpClient reviewer, Guid q, string locale, object body)
+    {
+        (await Save(author, q, locale, body)).EnsureSuccessStatusCode();
+        (await Check(reviewer, q, locale)).EnsureSuccessStatusCode();
+        (await Approve(reviewer, q, locale)).EnsureSuccessStatusCode();
+    }
+
+    [Fact] // access control
+    public async Task Only_signed_in_staff_can_use_the_cms_and_only_admins_create_staff()
+    {
+        using var f = new ContentApiFactory();
+        Assert.Equal(HttpStatusCode.Unauthorized, (await f.CreateClient().GetAsync($"{Base}/cms/categories")).StatusCode);
+
+        // a parent account (no staff role) is forbidden
+        var parent = f.CreateClient();
+        await parent.PostAsJsonAsync($"{Base}/auth/register", new { email = "p@example.test", password = ContentApiFactory.Password, acceptTerms = true, policyVersion = "v1" });
+        var author = await f.StaffAsync("author", "Author");
+        Assert.Equal(HttpStatusCode.Forbidden, (await author.PostAsJsonAsync($"{Base}/admin/staff", new { email = "x@example.test", password = ContentApiFactory.Password, roles = new[] { "Author" } })).StatusCode);
+
+        var admin = await f.AdminAsync();
+        Assert.Equal(HttpStatusCode.BadRequest, (await admin.PostAsJsonAsync($"{Base}/admin/staff", new { email = "y@example.test", password = ContentApiFactory.Password, roles = new[] { "Superuser" } })).StatusCode);
+        Assert.Equal(HttpStatusCode.Conflict, (await admin.PostAsJsonAsync($"{Base}/admin/staff", new { email = "author@example.test", password = ContentApiFactory.Password, roles = new[] { "Author" } })).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await author.GetAsync($"{Base}/cms/categories")).StatusCode);
+    }
+
+    [Fact] // each role gets only its own powers
+    public async Task Roles_limit_who_can_write_review_and_publish()
+    {
+        using var f = new ContentApiFactory();
+        var admin = await f.AdminAsync();
+        var author = await f.StaffAsync("author", "Author");
+        var publisher = await f.StaffAsync("publisher", "Publisher");
+        var cat = await NewCategoryAsync(admin);
+
+        Assert.Equal(HttpStatusCode.Forbidden, (await author.PostAsJsonAsync($"{Base}/cms/categories", new { slug = "x", sortOrder = 1 })).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await publisher.PostAsJsonAsync($"{Base}/cms/questions", new { categoryId = cat, tags = Array.Empty<string>(), ageBands = new[] { "5-7" }, isFree = false })).StatusCode);
+        var q = await NewQuestionAsync(author, cat);
+        (await Save(author, q, "mk", Translation())).EnsureSuccessStatusCode();
+        Assert.Equal(HttpStatusCode.Forbidden, (await Check(author, q, "mk")).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await Publish(author, "mk")).StatusCode);
+        Assert.Equal(HttpStatusCode.Conflict, (await Publish(publisher, "mk")).StatusCode); // allowed role, but nothing approved yet
+    }
+
+    [Fact] // acceptance 1
+    public async Task An_author_can_save_a_question_with_three_levels_sources_and_a_quiz_as_draft()
+    {
+        using var f = new ContentApiFactory();
+        var admin = await f.AdminAsync();
+        var author = await f.StaffAsync("author", "Author");
+        var cat = await NewCategoryAsync(admin);
+        var q = await NewQuestionAsync(author, cat);
+        var saved = await Save(author, q, "mk", Translation());
+        Assert.Equal(HttpStatusCode.OK, saved.StatusCode);
+
+        var detail = await author.GetFromJsonAsync<JsonElement>($"{Base}/cms/questions/{q}");
+        var t = detail.GetProperty("translations")[0];
+        Assert.Equal("machine_draft", t.GetProperty("status").GetString());
+        Assert.Equal(1, t.GetProperty("revision").GetInt32());
+        Assert.Equal(1, t.GetProperty("quiz").GetArrayLength());
+        Assert.Equal(1, detail.GetProperty("sources").GetArrayLength());
+        Assert.False(string.IsNullOrWhiteSpace(t.GetProperty("level11To12").GetString()));
+    }
+
+    [Fact] // acceptance 2: no skipping steps
+    public async Task A_translation_cannot_be_approved_without_being_checked_first()
+    {
+        using var f = new ContentApiFactory();
+        var admin = await f.AdminAsync();
+        var cat = await NewCategoryAsync(admin);
+        var q = await NewQuestionAsync(admin, cat);
+        await Save(admin, q, "mk", Translation());
+        Assert.Equal(HttpStatusCode.Conflict, (await Approve(admin, q, "mk")).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await Check(admin, q, "mk")).StatusCode);
+        Assert.Equal(HttpStatusCode.Conflict, (await Check(admin, q, "mk")).StatusCode); // cannot check twice
+        Assert.Equal(HttpStatusCode.OK, (await Approve(admin, q, "mk")).StatusCode);
+    }
+
+    [Fact]
+    public async Task Review_needs_a_source_and_a_learning_objective()
+    {
+        using var f = new ContentApiFactory();
+        var admin = await f.AdminAsync();
+        var cat = await NewCategoryAsync(admin);
+        var noSource = await NewQuestionAsync(admin, cat, withSource: false);
+        await Save(admin, noSource, "mk", Translation());
+        Assert.Equal(HttpStatusCode.BadRequest, (await Check(admin, noSource, "mk")).StatusCode);
+
+        var noObjective = await NewQuestionAsync(admin, cat);
+        await Save(admin, noObjective, "mk", Translation(objective: ""));
+        Assert.Equal(HttpStatusCode.BadRequest, (await Check(admin, noObjective, "mk")).StatusCode);
+    }
+
+    [Fact] // independence principle
+    public async Task The_author_cannot_approve_their_own_text_while_another_reviewer_exists()
+    {
+        using var f = new ContentApiFactory();
+        var admin = await f.AdminAsync();
+        var reviewer = await f.StaffAsync("reviewer", "Reviewer"); // a second reviewer now exists
+        var cat = await NewCategoryAsync(admin);
+        var q = await NewQuestionAsync(admin, cat);
+        await Save(reviewer, q, "mk", Translation());
+        Assert.Equal(HttpStatusCode.OK, (await Check(reviewer, q, "mk")).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await Approve(reviewer, q, "mk")).StatusCode); // author = reviewer
+        Assert.Equal(HttpStatusCode.OK, (await Approve(admin, q, "mk")).StatusCode);            // someone else may
+    }
+
+    [Fact] // the sole-reviewer waiver is recorded
+    public async Task A_sole_reviewer_may_self_approve_and_it_is_recorded_as_such()
+    {
+        using var f = new ContentApiFactory();
+        var admin = await f.AdminAsync(); // the only Reviewer/Admin
+        var cat = await NewCategoryAsync(admin);
+        var q = await NewQuestionAsync(admin, cat);
+        await ApproveFullyAsync(admin, admin, q, "mk", Translation());
+        var revisions = await admin.GetFromJsonAsync<JsonElement[]>($"{Base}/cms/questions/{q}/translations/mk/revisions");
+        Assert.Equal(["created", "checked", "self_approved"], revisions!.Select(r => r.GetProperty("action").GetString()).ToArray());
+    }
+
+    [Fact] // acceptance 7
+    public async Task Revision_history_shows_who_did_what_and_when()
+    {
+        using var f = new ContentApiFactory();
+        var admin = await f.AdminAsync();
+        var author = await f.StaffAsync("author", "Author");
+        var reviewer = await f.StaffAsync("reviewer", "Reviewer");
+        var cat = await NewCategoryAsync(admin);
+        var q = await NewQuestionAsync(author, cat);
+        await ApproveFullyAsync(author, reviewer, q, "mk", Translation());
+        var rows = await admin.GetFromJsonAsync<JsonElement[]>($"{Base}/cms/questions/{q}/translations/mk/revisions");
+        Assert.Equal(["created", "checked", "approved"], rows!.Select(r => r.GetProperty("action").GetString()).ToArray());
+        Assert.Equal("author@example.test", rows![0].GetProperty("actorName").GetString());
+        Assert.Equal("reviewer@example.test", rows[1].GetProperty("actorName").GetString());
+        Assert.Equal("reviewer@example.test", rows[2].GetProperty("actorName").GetString());
+        Assert.All(rows, r => Assert.True(r.GetProperty("at").GetDateTimeOffset() > DateTimeOffset.UtcNow.AddMinutes(-5)));
+        Assert.Equal("Зошто е небото сино?", rows[0].GetProperty("snapshot").GetProperty("title").GetString());
+    }
+
+    [Fact] // corrections re-enter review
+    public async Task Editing_an_approved_translation_sends_it_back_to_draft_and_out_of_the_next_release()
+    {
+        using var f = new ContentApiFactory();
+        var admin = await f.AdminAsync();
+        var reviewer = await f.StaffAsync("reviewer", "Reviewer");
+        var cat = await NewCategoryAsync(admin);
+        var q = await NewQuestionAsync(admin, cat);
+        await ApproveFullyAsync(admin, reviewer, q, "mk", Translation());
+        Assert.Equal(HttpStatusCode.OK, (await Publish(admin, "mk")).StatusCode);
+
+        await Save(admin, q, "mk", Translation(title: "Зошто небото е сино?"));
+        var detail = await admin.GetFromJsonAsync<JsonElement>($"{Base}/cms/questions/{q}");
+        var t = detail.GetProperty("translations")[0];
+        Assert.Equal("machine_draft", t.GetProperty("status").GetString());
+        Assert.Equal(2, t.GetProperty("revision").GetInt32());
+        Assert.Equal(HttpStatusCode.Conflict, (await Publish(admin, "mk")).StatusCode); // nothing approved any more
+    }
+
+    [Fact] // acceptance 2 with a fixture + acceptance 5
+    public async Task Releases_contain_only_approved_text_are_versioned_and_older_ones_stay_available()
+    {
+        using var f = new ContentApiFactory();
+        var admin = await f.AdminAsync();
+        var reviewer = await f.StaffAsync("reviewer", "Reviewer");
+        var publisher = await f.StaffAsync("publisher", "Publisher");
+        var cat = await NewCategoryAsync(admin);
+
+        var approvedQ = await NewQuestionAsync(admin, cat);
+        await ApproveFullyAsync(admin, reviewer, approvedQ, "mk", Translation(title: "ОДОБРЕНО-МК"));
+        await Save(admin, approvedQ, "en", Translation(title: "CHECKED-ONLY-EN", method: "machine", engine: "engine-a"));
+        await Check(reviewer, approvedQ, "en"); // founder_checked but NOT approved
+
+        var draftQ = await NewQuestionAsync(admin, cat);
+        await Save(admin, draftQ, "mk", Translation(title: "ЧЕРНОВА-МК"));
+
+        var v1 = await Json<ReleaseDto>(await Publish(publisher, "mk"));
+        Assert.Equal(1, v1.Version);
+        var anon = f.CreateClient(); // public, no token
+        var body1 = await (await anon.GetAsync($"{Base}/content/releases/mk/1")).Content.ReadAsStringAsync();
+        Assert.Contains("ОДОБРЕНО-МК", body1, StringComparison.Ordinal);
+        Assert.DoesNotContain("ЧЕРНОВА-МК", body1, StringComparison.Ordinal);
+        Assert.DoesNotContain("CHECKED-ONLY-EN", body1, StringComparison.Ordinal);
+        Assert.Contains("Вселена", body1, StringComparison.Ordinal);   // approved category name
+        Assert.Contains("spaceplace.nasa.gov", body1, StringComparison.Ordinal); // sources travel with the content
+
+        // English has nothing approved: no release, and the checked text never leaks
+        Assert.Equal(HttpStatusCode.Conflict, (await Publish(publisher, "en")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await anon.GetAsync($"{Base}/content/releases/en/latest")).StatusCode);
+
+        // approve the second one and publish v2; v1 is unchanged and still served
+        await Check(reviewer, draftQ, "mk");
+        await Approve(reviewer, draftQ, "mk");
+        var v2 = await Json<ReleaseDto>(await Publish(publisher, "mk"));
+        Assert.Equal(2, v2.Version);
+        Assert.NotEqual(v1.Checksum, v2.Checksum);
+        Assert.Equal(body1, await (await anon.GetAsync($"{Base}/content/releases/mk/1")).Content.ReadAsStringAsync());
+        var latest = await anon.GetAsync($"{Base}/content/releases/mk/latest");
+        Assert.Contains("ЧЕРНОВА-МК", await latest.Content.ReadAsStringAsync(), StringComparison.Ordinal);
+        Assert.Equal(2, (await anon.GetFromJsonAsync<JsonElement[]>($"{Base}/content/releases/mk"))!.Length);
+    }
+
+    [Fact]
+    public async Task Public_releases_support_etag_revalidation()
+    {
+        using var f = new ContentApiFactory();
+        var admin = await f.AdminAsync();
+        var cat = await NewCategoryAsync(admin);
+        var q = await NewQuestionAsync(admin, cat);
+        await ApproveFullyAsync(admin, admin, q, "mk", Translation());
+        var release = await Json<ReleaseDto>(await Publish(admin, "mk"));
+        var anon = f.CreateClient();
+        var first = await anon.GetAsync($"{Base}/content/releases/mk/latest");
+        Assert.Equal($"\"{release.Checksum}\"", first.Headers.ETag!.Tag);
+        var request = new HttpRequestMessage(HttpMethod.Get, $"{Base}/content/releases/mk/latest");
+        request.Headers.IfNoneMatch.ParseAdd(first.Headers.ETag.Tag);
+        Assert.Equal(HttpStatusCode.NotModified, (await anon.SendAsync(request)).StatusCode);
+    }
+
+    [Fact]
+    public async Task Archived_questions_are_left_out_and_cannot_be_edited()
+    {
+        using var f = new ContentApiFactory();
+        var admin = await f.AdminAsync();
+        var cat = await NewCategoryAsync(admin);
+        var keep = await NewQuestionAsync(admin, cat);
+        var drop = await NewQuestionAsync(admin, cat);
+        await ApproveFullyAsync(admin, admin, keep, "mk", Translation(title: "ЗАДРЖИ"));
+        await ApproveFullyAsync(admin, admin, drop, "mk", Translation(title: "АРХИВИРАНО"));
+        Assert.Equal(HttpStatusCode.NoContent, (await admin.PostAsync($"{Base}/cms/questions/{drop}/archive", null)).StatusCode);
+        Assert.Equal(HttpStatusCode.Conflict, (await Save(admin, drop, "mk", Translation())).StatusCode);
+
+        await Publish(admin, "mk");
+        var body = await (await f.CreateClient().GetAsync($"{Base}/content/releases/mk/latest")).Content.ReadAsStringAsync();
+        Assert.Contains("ЗАДРЖИ", body, StringComparison.Ordinal);
+        Assert.DoesNotContain("АРХИВИРАНО", body, StringComparison.Ordinal);
+        // still listed (not deleted) when asked for
+        var all = await admin.GetFromJsonAsync<JsonElement[]>($"{Base}/cms/questions?includeArchived=true");
+        Assert.Contains(all!, q => q.GetProperty("archived").GetBoolean());
+    }
+
+    [Fact]
+    public async Task Invalid_content_is_rejected()
+    {
+        using var f = new ContentApiFactory();
+        var admin = await f.AdminAsync();
+        var cat = await NewCategoryAsync(admin);
+        var q = await NewQuestionAsync(admin, cat);
+
+        Assert.Equal(HttpStatusCode.BadRequest, (await Save(admin, q, "mk", Translation(method: "machine"))).StatusCode);   // source language must be original
+        Assert.Equal(HttpStatusCode.BadRequest, (await Save(admin, q, "en", Translation(method: "original"))).StatusCode);  // translation cannot be original
+        Assert.Equal(HttpStatusCode.BadRequest, (await Save(admin, q, "fr", Translation())).StatusCode);                     // unsupported language
+        Assert.Equal(HttpStatusCode.BadRequest, (await Save(admin, q, "mk", Translation(title: " "))).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await Save(admin, q, "mk",
+            Translation(quiz: [new { kind = "multiple_choice", prompt = "?", options = new[] { "a", "b" }, correctIndex = 5 }]))).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await admin.PostAsJsonAsync($"{Base}/cms/questions",
+            new { categoryId = cat, tags = Array.Empty<string>(), ageBands = new[] { "3-4" }, isFree = false })).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await admin.PostAsJsonAsync($"{Base}/cms/questions",
+            new { categoryId = Guid.NewGuid(), tags = Array.Empty<string>(), ageBands = new[] { "5-7" }, isFree = false })).StatusCode);
+        var unknownField = await admin.PutAsync($"{Base}/cms/questions/{q}/translations/mk",
+            new StringContent("""{"title":"x","bogus":1}""", System.Text.Encoding.UTF8, "application/json"));
+        Assert.Equal(HttpStatusCode.BadRequest, unknownField.StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await Save(admin, Guid.NewGuid(), "mk", Translation())).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await admin.PostAsJsonAsync($"{Base}/cms/questions/{q}/sources", new { citation = "x", url = "javascript:alert(1)", dateChecked = "2026-12-01" })).StatusCode);
+    }
+
+    [Fact]
+    public async Task The_last_source_cannot_be_removed_once_the_text_has_been_checked()
+    {
+        using var f = new ContentApiFactory();
+        var admin = await f.AdminAsync();
+        var cat = await NewCategoryAsync(admin);
+        var q = await NewQuestionAsync(admin, cat);
+        await Save(admin, q, "mk", Translation());
+        var sourceId = (await admin.GetFromJsonAsync<JsonElement>($"{Base}/cms/questions/{q}")).GetProperty("sources")[0].GetProperty("id").GetGuid();
+        await Check(admin, q, "mk");
+        Assert.Equal(HttpStatusCode.Conflict, (await admin.DeleteAsync($"{Base}/cms/questions/{q}/sources/{sourceId}")).StatusCode);
+        await admin.PostAsJsonAsync($"{Base}/cms/questions/{q}/sources", new { citation = "Second source", dateChecked = "2026-12-02" });
+        Assert.Equal(HttpStatusCode.NoContent, (await admin.DeleteAsync($"{Base}/cms/questions/{q}/sources/{sourceId}")).StatusCode);
+    }
+
+    [Fact]
+    public async Task Question_list_can_be_filtered_by_locale_and_status()
+    {
+        using var f = new ContentApiFactory();
+        var admin = await f.AdminAsync();
+        var cat = await NewCategoryAsync(admin);
+        var a = await NewQuestionAsync(admin, cat);
+        var b = await NewQuestionAsync(admin, cat);
+        await Save(admin, a, "mk", Translation(title: "A"));
+        await Save(admin, b, "mk", Translation(title: "B"));
+        await Check(admin, b, "mk");
+        var drafts = await admin.GetFromJsonAsync<JsonElement[]>($"{Base}/cms/questions?locale=mk&status=machine_draft");
+        var checkedOnes = await admin.GetFromJsonAsync<JsonElement[]>($"{Base}/cms/questions?locale=mk&status=founder_checked");
+        Assert.Equal(a, drafts!.Single().GetProperty("id").GetGuid());
+        Assert.Equal(b, checkedOnes!.Single().GetProperty("id").GetGuid());
+    }
+
+    private sealed record IdDto(Guid Id);
+    private sealed record ReleaseDto(int Version, string Checksum);
+}

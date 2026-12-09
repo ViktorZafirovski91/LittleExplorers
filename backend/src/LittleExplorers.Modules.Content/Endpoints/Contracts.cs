@@ -1,0 +1,21 @@
+using System.Text.Json.Serialization;
+using LittleExplorers.Modules.Content.Services;
+
+namespace LittleExplorers.Modules.Content.Endpoints;
+
+[JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
+public sealed record CategoryRequest(string Slug, int SortOrder);
+
+[JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
+public sealed record CategoryNameRequest(string Name);
+
+[JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
+public sealed record QuestionRequest(Guid CategoryId, string[]? Tags, string[]? AgeBands, bool IsFree);
+
+[JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
+public sealed record TranslationRequest(
+    string Title, string ShortAnswer, string Level5To7, string Level8To10, string Level11To12,
+    string LearningObjective, string Method, string? Engine, QuizItem[]? Quiz);
+
+[JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
+public sealed record SourceRequest(string Citation, string? Url, DateOnly DateChecked);

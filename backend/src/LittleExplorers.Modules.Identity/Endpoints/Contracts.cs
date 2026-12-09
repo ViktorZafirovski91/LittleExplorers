@@ -34,3 +34,6 @@ public sealed record DeleteAccountRequest(string Password);
 public sealed record ProfileRequest(string DisplayName, string Avatar, string AgeBand, string AppLanguage, string LearningLanguage);
 
 public sealed record ProfileResponse(Guid Id, string DisplayName, string Avatar, string AgeBand, string AppLanguage, string LearningLanguage);
+
+[JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
+public sealed record CreateStaffRequest(string Email, string Password, string[]? Roles);

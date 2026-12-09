@@ -13,7 +13,7 @@ builder.Services.AddHealthChecks();
 
 builder.Services
     .AddIdentityModule(builder.Configuration)
-    .AddContentModule()
+    .AddContentModule(builder.Configuration)
     .AddLearningModule()
     .AddBillingModule()
     .AddMediaModule();

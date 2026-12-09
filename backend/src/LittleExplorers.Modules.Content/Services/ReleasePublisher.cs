@@ -1,0 +1,79 @@
+using System.Security.Cryptography;
+using System.Text;
+using System.Text.Json;
+using LittleExplorers.Modules.Content.Data;
+using LittleExplorers.Modules.Content.Domain;
+using Microsoft.EntityFrameworkCore;
+
+namespace LittleExplorers.Modules.Content.Services;
+
+/// <summary>Builds immutable per-language releases from approved content only (F02-R7).</summary>
+public sealed class ReleasePublisher(ContentDb db, TimeProvider clock)
+{
+    public async Task<Outcome<ContentRelease>> PublishAsync(string language, Actor actor, CancellationToken ct = default)
+    {
+        var now = clock.GetUtcNow();
+        var approved = await db.QuestionTranslations.AsNoTracking()
+            .Where(t => t.Locale == language && t.Status == TranslationStatus.Approved).ToListAsync(ct);
+        var questionIds = approved.Select(t => t.QuestionId).ToList();
+        var questions = (await db.Questions.AsNoTracking().Where(q => !q.Archived && questionIds.Contains(q.Id)).ToListAsync(ct))
+            .OrderBy(q => q.CreatedAt).ThenBy(q => q.Id).ToList();
+        if (questions.Count == 0)
+            return Outcome.Fail<ContentRelease>(Failure.Conflict, "There is no approved content in this language to publish.");
+
+        var sources = (await db.SourceReferences.AsNoTracking().Where(s => questionIds.Contains(s.QuestionId)).ToListAsync(ct))
+            .GroupBy(s => s.QuestionId).ToDictionary(g => g.Key, g => g.OrderBy(s => s.DateChecked).ThenBy(s => s.Id).ToList());
+        var categoryIds = questions.Select(q => q.CategoryId).Distinct().ToList();
+        var categories = await db.Categories.AsNoTracking().Where(c => categoryIds.Contains(c.Id)).ToListAsync(ct);
+        var names = await db.CategoryTranslations.AsNoTracking().Where(n => n.Locale == language && categoryIds.Contains(n.CategoryId)).ToListAsync(ct);
+        var translations = approved.ToDictionary(t => t.QuestionId);
+
+        var last = await db.ContentReleases.Where(r => r.Language == language).MaxAsync(r => (int?)r.Version, ct) ?? 0;
+        var version = last + 1;
+
+        var payload = new
+        {
+            language,
+            version,
+            createdAt = now,
+            categories = categories.OrderBy(c => c.SortOrder).ThenBy(c => c.Slug).Select(c => new
+            {
+                id = c.Id, slug = c.Slug, name = names.FirstOrDefault(n => n.CategoryId == c.Id)?.Name ?? c.Slug,
+            }),
+            questions = questions.Select(q =>
+            {
+                var t = translations[q.Id];
+                return new
+                {
+                    id = q.Id, categoryId = q.CategoryId,
+                    tags = q.Tags.Split(',', StringSplitOptions.RemoveEmptyEntries),
+                    ageBands = q.AgeBands.Split(',', StringSplitOptions.RemoveEmptyEntries),
+                    isFree = q.IsFree,
+                    title = t.Title, shortAnswer = t.ShortAnswer,
+                    levels = new { age5to7 = t.Level5To7, age8to10 = t.Level8To10, age11to12 = t.Level11To12 },
+                    learningObjective = t.LearningObjective,
+                    revision = t.Revision,
+                    sources = sources.GetValueOrDefault(q.Id)?.Select(s => new { citation = s.Citation, url = s.Url, dateChecked = s.DateChecked }),
+                    quiz = JsonSerializer.Deserialize<JsonElement>(t.QuizJson),
+                };
+            }),
+        };
+        var json = JsonSerializer.Serialize(payload, TranslationWorkflow.Json);
+        var release = new ContentRelease
+        {
+            Id = Guid.NewGuid(), Language = language, Version = version, PayloadJson = json,
+            Checksum = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(json))).ToLowerInvariant(),
+            CreatedBy = actor.Id, CreatedByName = actor.Name, CreatedAt = now,
+        };
+        db.ContentReleases.Add(release);
+        try
+        {
+            await db.SaveChangesAsync(ct);
+        }
+        catch (DbUpdateException)
+        {
+            return Outcome.Fail<ContentRelease>(Failure.Conflict, "Another release was published at the same time. Try again.");
+        }
+        return Outcome.Success(release);
+    }
+}
