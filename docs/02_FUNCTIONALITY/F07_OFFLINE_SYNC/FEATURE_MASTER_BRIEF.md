@@ -57,3 +57,16 @@ F02 · F03 · F04 · F06.
 - Offline grace period length (e.g., 7 days?) and who decides.
 - Pack granularity (per category vs per language) and maximum size.
 - Local database/encryption choices (ADR needed when work starts).
+
+## Traceability
+Status: Not started / In progress / Done. Code and Tests: paths. Updated by `reviewer` at the end of each change; `planner` checks it before writing a task.
+| Requirement | Status | Code | Tests |
+|---|---|---|---|
+| F07-R1 | Not started | – | – |
+| F07-R2 | Not started | – | – |
+| F07-R3 | Not started | – | – |
+| F07-R4 | Not started | – | – |
+| F07-R5 | Not started | – | – |
+| F07-R6 | Not started | – | – |
+| F07-R7 | Not started | – | – |
+| F07-R8 | Not started | – | – |

@@ -56,3 +56,17 @@ F03 Language selection · F04 Discovery & learning · F07 Offline · ADR-0002.
 - Who are the first subject reviewer and Macedonian language reviewer (even if founder)?
 - Illustration approach and licensing source.
 - Hosting/storage for media; CDN choice.
+
+## Traceability
+Status: Not started / In progress / Done. Code and Tests: paths. Updated by `reviewer` at the end of each change; `planner` checks it before writing a task.
+| Requirement | Status | Code | Tests |
+|---|---|---|---|
+| F02-R1 | Not started | – | – |
+| F02-R2 | Not started | – | – |
+| F02-R3 | Not started | – | – |
+| F02-R4 | Not started | – | – |
+| F02-R5 | Not started | – | – |
+| F02-R6 | Not started | – | – |
+| F02-R7 | Not started | – | – |
+| F02-R8 | Not started | – | – |
+| F02-R9 | Not started | – | – |

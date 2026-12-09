@@ -11,4 +11,6 @@ Applies to all code (backend, web, mobile). Goal: one place for each piece of kn
 8. **Tests** reuse shared fixtures/builders; do not duplicate the implementation inside tests.
 9. **Do not over-DRY.** If two pieces look alike but change for different reasons, keep them separate. Prefer clarity over cleverness; no unrelated refactors in a feature change.
 
+Checks: update `docs/01_ARCHITECTURE/CODE_MAP.md` when adding public types/shared components; run `scripts/check_duplication.sh` (jscpd, config `.jscpd.json`) before review.
+
 Enforcement: `developer` follows this; `reviewer` checks it (code-review skill); gate 3 in `QUALITY_GATES.md`.

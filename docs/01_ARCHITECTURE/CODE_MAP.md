@@ -1,0 +1,24 @@
+# Code Map
+Hand-maintained index of reusable code. **Check it before creating anything new; update it in the same change that adds a public type, shared component or service.** One line each: name, path, purpose. Rules: `../03_ENGINEERING_STANDARDS/CODE_STANDARDS.md`.
+
+## Backend (`backend/src/`)
+| Name | Path | Purpose |
+|---|---|---|
+| `Result` | `LittleExplorers.SharedKernel/Result.cs` | Success/failure return type without exceptions |
+| `{Module}Module` (Identity, Content, Learning, Billing, Media) | `LittleExplorers.Modules.{M}/{M}Module.cs` | Module entry: `Add{M}Module` (DI) and `Map{M}Endpoints` (routes) |
+| `Program` | `LittleExplorers.Api/Program.cs` | Host: Swagger, `/health`, `/api/v1` group, wires modules |
+
+## Web (`web/`)
+| Name | Path | Purpose |
+|---|---|---|
+| `AppComponent` (portal) | `src/app/` | Placeholder shell |
+| `AppComponent` (cms) | `projects/cms/src/app/` | Placeholder shell |
+
+## Mobile (`mobile/lib/`)
+| Name | Path | Purpose |
+|---|---|---|
+| `WhyApp` | `main.dart` | App root with MK/EN localisation |
+| ARB files | `l10n/app_en.arb`, `app_mk.arb` | UI strings (single source for strings) |
+
+## Shared contracts
+None yet. API types come from the OpenAPI spec (generated), not hand-written copies.

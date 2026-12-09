@@ -1,0 +1,10 @@
+{
+  "threshold": 3,
+  "minLines": 8,
+  "minTokens": 70,
+  "path": ["backend/src", "web/src", "web/projects", "mobile/lib"],
+  "format": ["csharp", "typescript", "dart"],
+  "ignore": ["**/bin/**", "**/obj/**", "**/node_modules/**", "**/dist/**", "**/*.spec.ts", "**/l10n/app_localizations*.dart", "**/.dart_tool/**"],
+  "reporters": ["console"],
+  "gitignore": true
+}

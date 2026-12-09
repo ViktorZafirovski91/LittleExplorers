@@ -11,7 +11,7 @@ tools: Read, Grep, Glob, Bash
 **SKILLS** `.claude/skills/code-review/SKILL.md` (always), `task-package`.
 **INPUT** Task package + diff range + brief references. **OUTPUT** Findings list + verdict.
 
-**PROCEDURE** Follow the `code-review` skill. Each finding: file:line, problem, severity (Critical/High/Medium/Low), impact, recommended fix. Verdict: Approve / Approve with comments / Request changes.
+**PROCEDURE** Follow the `code-review` skill; also check `CODE_MAP.md` and the brief's Traceability table are updated for the change. Each finding: file:line, problem, severity (Critical/High/Medium/Low), impact, recommended fix. Verdict: Approve / Approve with comments / Request changes.
 **QUALITY** Evidence for every finding; no style nitpicks that conflict with project conventions; distinguish fact, assumption, suggestion.
 **ESCALATE** Architectural or security concerns that need a decision → Orchestrator.
 **TOKEN RULES** Review the diff first; open surrounding code only when needed.
