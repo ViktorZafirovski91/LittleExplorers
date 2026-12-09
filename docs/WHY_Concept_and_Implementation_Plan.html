@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>WHY? — Concept & Implementation Plan v2 (aligned to your business package)</title>
+<meta name="claude:search" content="A bootstrapped product concept and implementation plan for WHY?, a bilingual (Macedonian and English) curiosity-learning app for children aged 5-12. Covers language selection, architecture on Flutter, Angular and ASP.NET Core, MVP scope, entitlements and billing, financial sanity checks, and a gated roadmap. Long-form planning document with tables and a sticky contents sidebar.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+:root{--ink:#1f2540;--mute:#5b6280;--bg:#fffaf0;--card:#fff;--line:#eadfc8;--a:#ff7a45;--b:#3b6cf6;--c:#18a999;--d:#f5b301;--r:14px}
+*{box-sizing:border-box}
+body{margin:0;font:16px/1.6 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:var(--ink);background:var(--bg)}
+header{padding:56px 24px 40px;background:linear-gradient(135deg,#3b6cf6,#7a4dff 60%,#ff7a45);color:#fff}
+header .w{max-width:1100px;margin:auto}
+header h1{font-size:clamp(30px,5vw,52px);line-height:1.1;margin:0 0 10px}
+header p{max-width:720px;margin:0;font-size:18px;opacity:.95}
+.tags{margin-top:18px;display:flex;flex-wrap:wrap;gap:8px}
+.tags span{background:rgba(255,255,255,.2);padding:4px 12px;border-radius:99px;font-size:13px}
+.layout{max-width:1100px;margin:auto;display:grid;grid-template-columns:210px 1fr;gap:36px;padding:28px 24px 80px}
+nav{position:sticky;top:16px;align-self:start;font-size:14px}
+nav a{display:block;color:var(--mute);text-decoration:none;padding:4px 0;border-left:3px solid transparent;padding-left:10px}
+nav a:hover{color:var(--b);border-color:var(--b)}
+main{min-width:0}
+section{margin-bottom:48px}
+h2{font-size:28px;margin:0 0 12px;display:flex;gap:10px;align-items:center}
+h2 i{font-style:normal;background:var(--a);color:#fff;border-radius:8px;font-size:14px;padding:2px 9px}
+h3{margin:26px 0 8px;font-size:18px;color:var(--b)}
+p{margin:0 0 12px}
+ul{margin:0 0 12px;padding-left:22px}li{margin:3px 0}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;margin:14px 0}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:16px}
+.card h4{margin:0 0 6px;font-size:16px}
+.card p,.card ul{font-size:14.5px;color:var(--mute);margin:0}
+.callout{background:#eef3ff;border-left:5px solid var(--b);padding:14px 18px;border-radius:10px;margin:14px 0}
+.warn{background:#fff3e8;border-left-color:var(--a)}
+.tw{overflow-x:auto;margin:12px 0}
+table{border-collapse:collapse;width:100%;background:#fff;border-radius:10px;overflow:hidden;font-size:14.5px}
+th,td{padding:9px 12px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{background:#f4ecda;font-weight:600}
+code{background:#f1ead8;padding:1px 6px;border-radius:5px;font-size:13px}
+.arch{display:grid;gap:10px;margin:14px 0}
+.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.box{border-radius:10px;padding:10px 12px;font-size:13.5px;border:2px solid;background:#fff}
+.box b{display:block;font-size:12px;text-transform:uppercase;letter-spacing:.05em;margin-bottom:2px}
+.c1{border-color:var(--b)}.c2{border-color:var(--c)}.c3{border-color:var(--a)}.c4{border-color:var(--d)}
+.lbl{font-size:12px;color:var(--mute);text-transform:uppercase;letter-spacing:.08em}
+.phase{display:grid;grid-template-columns:130px 1fr;gap:14px;margin-bottom:12px}
+.phase>div:first-child{background:var(--ink);color:#fff;border-radius:var(--r);padding:12px;font-weight:600}
+.phase>div:first-child small{display:block;font-weight:400;opacity:.75}
+@media(max-width:800px){.layout{grid-template-columns:1fr}nav{display:none}.phase{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header><div class="w">
+<h1>WHY? — 1000 Questions. A World of Discoveries.</h1>
+<p>Concept and implementation plan, version 2. Rebuilt around your business package: bootstrapped, North Macedonia first, Macedonian + English, parents as buyers, evidence-gated spending.</p>
+<div class="tags"><span>Ages 5–12</span><span>B2C now, schools later</span><span>Hybrid content</span><span>Flutter · Angular · ASP.NET Core</span><span>Language selection built in</span></div>
+</div></header>
+<div class="layout">
+<nav>
+<a href="#s1">1. What changed</a><a href="#s2">2. Concept</a><a href="#s3">3. Language selection</a><a href="#s4">4. Features</a><a href="#s5">5. Content engine</a><a href="#s6">6. Architecture</a><a href="#s7">7. Data model</a><a href="#s8">8. Entitlements & billing</a><a href="#s9">9. Safety & privacy</a><a href="#s10">10. MVP</a><a href="#s11">11. Roadmap</a><a href="#s12">12. Business model</a><a href="#s13">13. Sanity checks</a><a href="#s14">14. Decisions</a>
+</nav>
+<main>
+
+<section id="s1"><h2><i>1</i>What changed from v1</h2>
+<p>I read your eight documents (business plan, validation, financial assumptions, pricing, go-to-market, legal checklist, 90-day plan, KPI spec). They are more specific than my first plan, so they take precedence. Version 1 assumed a funded team and a global launch; yours is a lean, validation-first launch.</p>
+<div class="tw"><table>
+<tr><th>Topic</th><th>v1 (my first plan)</th><th>v2 (now)</th></tr>
+<tr><td>Funding / budget</td><td>US$600–900k, 10+ people</td><td>Bootstrapped, ~€2,350–4,100 initial, ~€300/month run rate; founder builds</td></tr>
+<tr><td>Languages</td><td>English + Hindi, 10+ later</td><td><b>Macedonian + English</b> at launch; architecture ready for more; a language picker from day one</td></tr>
+<tr><td>Stack</td><td>React Native + Next.js + NestJS</td><td><b>Flutter, Angular, ASP.NET Core, PostgreSQL, EF Core, SQLite offline</b> (your choice)</td></tr>
+<tr><td>MVP content</td><td>~600 cards per language</td><td><b>150–200 reviewed questions</b>, 8 categories, three age levels each</td></tr>
+<tr><td>Market</td><td>Global</td><td>North Macedonia validation, then English-language markets, gated on retention and economics</td></tr>
+<tr><td>Pricing</td><td>US$6.99/mo</td><td>Your tiers: Free / Premium 199 MKD / Family 299 MKD; €3.99 / €5.99 internationally</td></tr>
+<tr><td>Brand</td><td>"1000 Why 1000 Because"</td><td><b>WHY?</b> with original identity; no implied link to the original book or publisher</td></tr>
+<tr><td>AI</td><td>Guarded generative Q&amp;A in MVP-lite</td><td><b>No AI chat in MVP.</b> AI only for drafting and translation, always human-reviewed; retrieval-based assistant later</td></tr>
+</table></div>
+<p><b>What I kept from v1:</b> the language-selection design, the layered-answer model, the hybrid content pipeline, and the safety principles. They now sit on your stack and scope.</p>
+</section>
+
+<section id="s2"><h2><i>2</i>Product concept</h2>
+<p><b>WHY?</b> is a curiosity companion, not a textbook or an open chatbot. A child picks or discovers a question, reads or hears the answer at their level, tries a quiz, and follows related questions. The parent owns the account and sees progress.</p>
+<p><b>Core loop:</b> <code>Question → Age-level explanation → Quiz → Related questions → Favourite / progress → Next discovery</code></p>
+<h3>The 1000-question library (target)</h3>
+<div class="tw"><table>
+<tr><th>Category</th><th>Questions</th><th>Category</th><th>Questions</th></tr>
+<tr><td>Space and universe</td><td>120</td><td>History and civilizations</td><td>100</td></tr>
+<tr><td>Animals and wildlife</td><td>180</td><td>Science and physics</td><td>130</td></tr>
+<tr><td>Human body</td><td>120</td><td>Geography and world</td><td>100</td></tr>
+<tr><td>Nature and Earth</td><td>150</td><td>Technology and inventions</td><td>100</td></tr>
+</table></div>
+<p><b>Question record:</b> short answer, three explanations (ages 5–7, 8–10, 11–12), source references, learning objective, quiz or activity, media rights, author and reviewer, language versions, revision history.</p>
+<p><b>Principles:</b> trust over time spent; no manipulative streaks or countdowns; no ads; no claims of learning outcomes that have not been evaluated.</p>
+</section>
+
+<section id="s3"><h2><i>3</i>Language selection</h2>
+<div class="callout"><b>Rule:</b> language belongs to the child profile as well as the device. App language and content language can differ, and a parent can change both from the parent zone.</div>
+<h3>Experience</h3>
+<ul>
+<li><b>First launch:</b> a language screen shown before anything else. Options are named in their own script (<b>Македонски</b>, <b>English</b>), not with flags. Pre-selected from device locale, one tap to confirm. Also available on the landing page and web portal.</li>
+<li><b>Per child profile:</b> <i>app language</i> (buttons, menus) and <i>learning language</i> (questions, answers, narration).</li>
+<li><b>Bilingual mode:</b> show the question in both languages side by side, or tap to flip. This fits your bilingual families and diaspora market directly and doubles as light English practice.</li>
+<li><b>Switch in place:</b> a language chip on the question screen swaps language and keeps the child on the same question, because every question has a language-neutral ID.</li>
+<li><b>Fallback:</b> an untranslated question shows in the other language with a small label, and is queued for translation. Reviewed content only: never show raw machine translation to a child.</li>
+<li><b>Parent and legal pages</b> follow the parent's language, which can differ from the child's.</li>
+</ul>
+<h3>Macedonian-specific details</h3>
+<ul>
+<li>Cyrillic UI and content with fonts that support Macedonian letters (ѓ, ќ, ѕ, џ, љ, њ) and the Macedonian-specific italic forms; test on low-end Android.</li>
+<li>Search must handle Cyrillic/Latin transliteration, so a parent typing "zosto" finds "зошто".</li>
+<li>Locale-aware dates, numbers, plural rules and currency (MKD and EUR).</li>
+<li>Editorial voice written natively in Macedonian, not translated from English. Terminology glossary for science words.</li>
+</ul>
+<h3>Technical design</h3>
+<ul>
+<li><b>Flutter:</b> <code>flutter_localizations</code> + ARB files with ICU plurals. <b>Angular:</b> built-in i18n or Transloco, with locale-prefixed routes (<code>/mk/…</code>, <code>/en/…</code>) for SEO. Strings stay out of code in both.</li>
+<li><b>Content:</b> separate <code>question</code> (language-neutral) from <code>question_translation</code> (per locale). Adding a language means adding data and a reviewer, not new code.</li>
+<li><b>Locale resolution:</b> profile learning language → profile app language → device locale → English.</li>
+<li><b>RTL-ready layout</b> (logical start/end, not left/right) so Arabic or Urdu would not require a rewrite later.</li>
+<li><b>Audio:</b> one narration file per language per question; word timestamps when audio arrives (post-MVP).</li>
+<li><b>Images:</b> keep text out of illustrations; overlay text as translatable layers.</li>
+</ul>
+<h3>Language roadmap</h3>
+<div class="tw"><table>
+<tr><th>Wave</th><th>Languages</th><th>Gate</th></tr>
+<tr><td>MVP</td><td>Macedonian, English</td><td>Your plan</td></tr>
+<tr><td>Candidate wave 2</td><td>Albanian, then possibly Turkish or Serbian</td><td>A large share of North Macedonian families speak Albanian, so it may be the cheapest second-market expansion you have. <b>Validate in interviews</b> (add a "which language does your child read in?" question) before committing.</td></tr>
+<tr><td>Later</td><td>Spanish, German, others</td><td>After international English shows retention and unit economics</td></tr>
+</table></div>
+</section>
+
+<section id="s4"><h2><i>4</i>Features</h2>
+<div class="tw"><table>
+<tr><th>Area</th><th>Feature</th><th>Release</th></tr>
+<tr><td>Accounts</td><td>Parent registration, child profiles (display name or pseudonym, age band, avatar, languages), parent gate for settings and purchases</td><td>MVP</td></tr>
+<tr><td>Discovery</td><td>8 categories, daily question, related questions, search</td><td>MVP</td></tr>
+<tr><td>Learning</td><td>Three explanation levels, illustrations, basic quizzes, favourites, basic progress</td><td>MVP</td></tr>
+<tr><td>Parents</td><td>Dashboard: per-child activity, categories explored, plan and renewal date, language settings, data deletion</td><td>MVP</td></tr>
+<tr><td>Offline</td><td>Download content; queue quiz progress and sync later</td><td>MVP if feasible, otherwise early v1</td></tr>
+<tr><td>Subscriptions</td><td>Free, Premium, Family via a central entitlement service</td><td>MVP capability</td></tr>
+<tr><td>Admin CMS</td><td>Question authoring, three levels, translation management, media rights, review and publish workflow, correction history</td><td>MVP</td></tr>
+<tr><td>Audio narration, activities</td><td>Per language</td><td>v1</td></tr>
+<tr><td>Family summary, referral</td><td>Weekly learning summary; parent-to-parent invite</td><td>v1</td></tr>
+<tr><td>Animations and experiments</td><td>At-home experiments, richer media</td><td>v1.5</td></tr>
+<tr><td>Retrieval-based AI assistant</td><td>Only answers from approved content, parent-controllable</td><td>v2, after safety review</td></tr>
+<tr><td>Teacher and school accounts</td><td>Classes, assignments, curated collections, reports</td><td>v2</td></tr>
+</table></div>
+<p><b>Accessibility:</b> scalable text, dyslexia-friendly font option, high contrast, captions for any audio or video, screen-reader labels, reduced motion.</p>
+</section>
+
+<section id="s5"><h2><i>5</i>Content engine (hybrid)</h2>
+<div class="grid">
+<div class="card"><h4>1 · Original</h4><p>Written for WHY?, with sources recorded.</p></div>
+<div class="card"><h4>2 · Licensed</h4><p>Only with documented commercial rights, territory and duration. Rights register for every asset.</p></div>
+<div class="card"><h4>3 · AI-assisted</h4><p>Drafts, translation help and quiz ideas. Never published without a qualified human reviewer.</p></div>
+</div>
+<h3>Workflow in the CMS</h3>
+<p><code>Brief → Draft → Auto-checks → Subject review → Language edit (MK, EN) → Media and rights check → Approve → Publish → Correction loop</code></p>
+<ul>
+<li><b>Auto-checks:</b> reading level per age band, missing sources, missing rights, duplicate questions, banned-topic list.</li>
+<li><b>Two-person rule:</b> author ≠ reviewer. Sensitive topics (health, history, religion) get a specialist reviewer.</li>
+<li><b>Visible trust:</b> source references on each question, "report an error" button, public corrections contact.</li>
+<li><b>Capacity-based release:</b> publish only what reviewers can verify. Your 90-day plan already allows beta with fewer than 150 questions.</li>
+</ul>
+<h3>Translation: free-of-charge workflow (decided)</h3>
+<p>No paid translators or reviewers in the MVP. Machine translation is only a <b>draft</b>; the founder checks every text before it is published.</p>
+<ol>
+<li><b>Write once, in the language you know best</b> (assumed Macedonian), at all three age levels.</li>
+<li><b>Machine-translate to the other language</b> with free tools: Google Cloud Translation free tier (about 500k characters a month, enough for the MVP) plus an open-source model with a commercial-friendly licence (e.g. Helsinki-NLP OPUS-MT) as a second opinion. Do <b>not</b> use Meta NLLB (non-commercial licence) or scrape free web translators. Confirm current terms before building.</li>
+<li><b>Automatic checks:</b> back-translation drift, disagreement between the two engines, science glossary and number/unit match. Flagged texts get a close read; the rest a quick read.</li>
+<li><b>Founder review:</b> about 600 short texts at ~2 minutes each is roughly 20 hours over several weeks. Status moves <code>machine_draft → founder_checked → approved</code>; only <code>approved</code> is shown to children.</li>
+<li><b>Free community review:</b> beta parents, a friendly teacher or a student check a few questions each, in exchange for free Premium or a "Reviewed by" credit. Language only; science is checked against the recorded sources.</li>
+<li><b>Safety net:</b> visible "Report an error" on every question, and a smaller beta library (50–100 questions) if review time runs short.</li>
+</ol>
+<p><b>Trade-offs:</b> the cash cost is about zero but the founder is the single point of failure, so cap review hours per week. Later, once there is revenue, pay a native reviewer for the most-viewed questions. Keep English content to what you can read confidently before an English-market test.</p>
+<h3>Why the original book matters legally</h3>
+<p>The concept is inspired by "1000 зошто – 1000 затоа". Do not reuse its text, illustrations, cover or branding, and do not imply endorsement. Your checklist already requires a legal review of any reference; keep that gate before any marketing uses the phrase.</p>
+</section>
+
+<section id="s6"><h2><i>6</i>Architecture</h2>
+<div class="tw"><table>
+<tr><th>Layer</th><th>Choice</th><th>Notes</th></tr>
+<tr><td>Mobile</td><td>Flutter (Android, iOS)</td><td>SQLite (drift or sqflite) for offline content and a queue of unsynced quiz results</td></tr>
+<tr><td>Web / parent portal</td><td>Angular</td><td>Use Angular SSR (or pre-render) for the public free-question pages so search engines index them</td></tr>
+<tr><td>Admin CMS</td><td>Angular</td><td>Shares an API client generated from OpenAPI</td></tr>
+<tr><td>Backend</td><td>ASP.NET Core (current LTS), modular monolith</td><td>Modules: Identity/Family, Content, Learning, Billing/Entitlements, Media</td></tr>
+<tr><td>Data</td><td>PostgreSQL + EF Core</td><td>Full-text search with Cyrillic-aware configuration; add pgvector only if semantic search is justified</td></tr>
+<tr><td>API</td><td>Versioned REST + OpenAPI</td><td>Generate Dart and TypeScript clients</td></tr>
+<tr><td>Jobs</td><td>Hangfire or Quartz.NET</td><td>Receipt verification, webhooks, reports, content-pack builds</td></tr>
+<tr><td>Media</td><td>Object storage + CDN</td><td>Compressed WebP images; offline packs per language</td></tr>
+<tr><td>Observability</td><td>Structured logs, metrics, traces (OpenTelemetry)</td><td>Crash reporting without child identifiers</td></tr>
+<tr><td>Hosting</td><td>Single small region (EU) to start</td><td>Fits the ~€50–100 infra budget; containers so you can scale later</td></tr>
+</table></div>
+<h3>Diagram</h3>
+<div class="arch">
+<div class="lbl">Clients</div>
+<div class="row"><div class="box c1"><b>Flutter app</b>Child + parent, SQLite offline</div><div class="box c1"><b>Angular web</b>Landing, parent portal, public questions</div><div class="box c1"><b>Angular CMS</b>Editors and reviewers</div></div>
+<div class="lbl">Edge</div>
+<div class="row"><div class="box c4"><b>CDN</b>Media, content packs</div><div class="box c4"><b>API (REST, OpenAPI)</b>Auth, locale negotiation, rate limits</div></div>
+<div class="lbl">ASP.NET Core modular monolith</div>
+<div class="row"><div class="box c2"><b>Identity / Family</b>Parent, profiles, consent</div><div class="box c2"><b>Content</b>Questions, translations, workflow</div><div class="box c2"><b>Learning</b>Quizzes, progress, favourites</div><div class="box c2"><b>Billing / Entitlements</b>Web, Apple, Google, grants</div><div class="box c2"><b>Media</b>Rights register, assets</div></div>
+<div class="lbl">Data and integrations</div>
+<div class="row"><div class="box c1"><b>PostgreSQL</b>Primary store</div><div class="box c3"><b>Payment provider</b>Hosted checkout, webhooks</div><div class="box c3"><b>Apple / Google</b>Server-side receipt checks</div><div class="box c3"><b>Analytics</b>Aggregated, pseudonymous</div></div>
+</div>
+<h3>Decisions to make explicit</h3>
+<ul>
+<li><b>Two UI stacks for one founder.</b> Flutter and Angular cannot share UI code. If time runs short, Flutter Web could serve the parent portal in the MVP, and Angular could be limited to the CMS and public SEO pages. Record as an ADR.</li>
+<li><b>Content packs, not live queries,</b> for offline: the app downloads a signed, versioned bundle per language and category; the server accepts queued quiz results idempotently.</li>
+<li><b>Feature flags</b> so subscriptions, offline and experimental features can be turned off without an app release.</li>
+<li><b>Performance goals:</b> first question readable in under 2 seconds on a mid-range Android; crash-free sessions 99.5%+.</li>
+</ul>
+</section>
+
+<section id="s7"><h2><i>7</i>Core data model</h2>
+<div class="tw"><table>
+<tr><th>Entity</th><th>Key fields</th></tr>
+<tr><td><code>family_account</code></td><td>id, parent email, preferred locale, country, consent record, created_at</td></tr>
+<tr><td><code>child_profile</code></td><td>id, family_id, display_name or pseudonym, avatar, age_band, app_locale, learning_locale, bilingual_locale?</td></tr>
+<tr><td><code>category</code> / <code>category_translation</code></td><td>slug, order, icon / locale, name, description</td></tr>
+<tr><td><code>question</code></td><td>id, category_id, status, learning_objective, age_bands, tags, free_tier flag, version</td></tr>
+<tr><td><code>question_translation</code></td><td>question_id, locale, title, short_answer, explanation_5_7, explanation_8_10, explanation_11_12, review_status (machine_draft, founder_checked, approved), translation_method (original, machine, machine+edited), engine, flags (backtranslation_drift, engine_disagreement, glossary_mismatch), reviewer, revised_at</td></tr>
+<tr><td><code>source_reference</code></td><td>question_id, citation, url, checked_at</td></tr>
+<tr><td><code>quiz</code> / <code>quiz_item</code></td><td>question_id, type, prompt per locale, options, correct answer</td></tr>
+<tr><td><code>media_asset</code></td><td>id, type, storage key, author, license, territory, expiry, rights agreement ref</td></tr>
+<tr><td><code>progress_event</code></td><td>profile_id, question_id, kind (opened, quiz_done), score, occurred_at (no free text)</td></tr>
+<tr><td><code>favorite</code></td><td>profile_id, question_id</td></tr>
+<tr><td><code>entitlement</code></td><td>family_id, plan, source (web, apple, google, school, promo, manual), starts, expires, status, provider_ref, verified_at, audit trail</td></tr>
+<tr><td><code>content_report</code></td><td>question_id, locale, reason, status, resolution</td></tr>
+</table></div>
+</section>
+
+<section id="s8"><h2><i>8</i>Entitlements and billing</h2>
+<ul>
+<li>Features check a central <b>entitlement service</b>, never a payment-provider field directly. Sources: website subscription, Apple, Google, school licence, promo, manual support grant (audited).</li>
+<li>Verify every purchase server-side; process webhooks idempotently; reconcile provider records against internal state; audit every state change.</li>
+<li>Support: purchase, renewal, upgrade/downgrade, cancel at period end, payment failure and grace, refund, chargeback, expiry, restore purchases, family changes.</li>
+<li>Parent gate on all commercial actions. Children never see purchase prompts.</li>
+<li><b>Open decision (payment route):</b> confirm which payment provider supports a North Macedonian company and recurring billing. Do not assume web checkout can replace Apple/Google billing inside the mobile apps. A common lean pattern is web subscriptions via a hosted provider plus in-app purchase in the mobile apps, all mapped to the same entitlement.</li>
+</ul>
+</section>
+
+<section id="s9"><h2><i>9</i>Safety, privacy and compliance</h2>
+<p>I adopt your legal checklist as written (company setup, trademark and rights, child privacy, store requirements, AI gate, security, launch approval). Summary of how the product honours it:</p>
+<ul>
+<li><b>Data minimisation:</b> parent is the account owner; child profiles carry a pseudonym, age band and language only. No location, contacts, photos or voice in the MVP.</li>
+<li><b>Analytics:</b> pseudonymous, aggregated, and parent-account-oriented, with no free text or child names in event properties. Audit each SDK.</li>
+<li><b>No ads, no behavioural profiling of children, no child-to-child messaging.</b></li>
+<li><b>AI gate:</b> no unrestricted chat in the MVP. A later assistant retrieves only from approved content, answers "I don't know", has input and output checks, and can be switched off by parents.</li>
+<li><b>Parent controls:</b> access, correction and deletion, from the parent dashboard.</li>
+<li><b>Launch approval:</b> no paid subscriptions until company, payments, terms, privacy notices, data-flow documents, rights register and cancel/refund flows are ready.</li>
+</ul>
+<p>I am not giving legal advice; your checklist rightly requires local counsel for North Macedonia, the EU and the US.</p>
+</section>
+
+<section id="s10"><h2><i>10</i>MVP definition</h2>
+<div class="callout"><b>Goal:</b> show that parents see value, children return, and some families will pay, with spend released in stages.</div>
+<div class="grid">
+<div class="card"><h4>In</h4><ul><li>Parent account and child profiles</li><li><b>Language picker, MK + EN, per-profile languages, bilingual view</b></li><li>8 categories, 150–200 reviewed questions (fewer if review capacity is limited)</li><li>Three explanation levels, illustrations</li><li>Quizzes, favourites, basic progress</li><li>Parent dashboard</li><li>CMS with review and publish workflow</li><li>Free + paid plan capability, entitlement service</li><li>Basic offline download and queued progress (if feasible)</li><li>Landing page with sample questions</li></ul></div>
+<div class="card"><h4>Out</h4><ul><li>AI chat</li><li>School and teacher accounts</li><li>Complex animation</li><li>Audio narration (v1)</li><li>Additional languages</li><li>Community features</li><li>Paid advertising at scale</li></ul></div>
+</div>
+<h3>Timeline (your 90-day plan, with language work added)</h3>
+<div class="tw"><table>
+<tr><th>Days</th><th>Product and engineering</th><th>Language and content</th><th>Gate</th></tr>
+<tr><td>1–15</td><td>Brief, MVP scope, trademark/domain check, 15 parent interviews</td><td>Add language-preference questions to the interview guide (incl. Albanian)</td><td>Do parents recognise the problem?</td></tr>
+<tr><td>16–30</td><td>Landing page (language switch), wireframes, pricing tests</td><td>10–20 sample questions in MK and EN; glossary and style guide</td><td>Evidence to start engineering?</td></tr>
+<tr><td>31–45</td><td>Repos, CI, .NET monolith, Postgres, auth, family model, Flutter and Angular shells</td><td>i18n scaffolding in both frontends; translation tables in schema</td><td>—</td></tr>
+<tr><td>46–60</td><td>CMS workflow, discovery flow, quiz</td><td>First 50 reviewed questions in both languages</td><td>—</td></tr>
+<tr><td>61–75</td><td>Parent dashboard, profiles, favourites, progress, entitlement abstraction, payment decision</td><td>Language settings in parent zone; bilingual mode; Cyrillic font and search tests</td><td>—</td></tr>
+<tr><td>76–90</td><td>Beta with 20–30 families, Android, iOS and web tests, security review</td><td>Editorial review MK + EN; fallback and label tests</td><td><b>Go / no-go</b></td></tr>
+</table></div>
+</section>
+
+<section id="s11"><h2><i>11</i>Roadmap (stage-gated)</h2>
+<div class="phase"><div>Stage 0<small>Days 1–30</small></div><div class="card"><h4>Validate</h4><p>Interviews, competitor matrix, landing page, pricing tests. Continue only on evidence.</p></div></div>
+<div class="phase"><div>Stage 1<small>Days 31–90</small></div><div class="card"><h4>Build and beta</h4><p>MVP foundation as in section 10. Day-90 decision.</p></div></div>
+<div class="phase"><div>Stage 2<small>Months 4–9</small></div><div class="card"><h4>Launch in North Macedonia</h4><ul><li>Grow library toward ~500 questions; audio narration in MK and EN</li><li>Paid conversion and retention work; first 100 paying families</li><li>Referral mechanic (parent-to-parent)</li><li>Evaluate Albanian as the next language</li></ul></div></div>
+<div class="phase"><div>Stage 3<small>Months 10–15</small></div><div class="card"><h4>English-language test</h4><ul><li>Test one or two markets at a time; verify privacy, tax, store and payment rules per market</li><li>Library toward 1000; activities and experiments</li><li>Gate: regular returns, renewals, plausible CAC</li></ul></div></div>
+<div class="phase"><div>Stage 4<small>Year 2</small></div><div class="card"><h4>Schools and assistant</h4><ul><li>Teacher and school accounts</li><li>Retrieval-based assistant, only after the AI safety checklist passes</li><li>Third and fourth languages; content licensing partnerships</li></ul></div></div>
+</section>
+
+<section id="s12"><h2><i>12</i>Business model</h2>
+<div class="tw"><table>
+<tr><th>Plan</th><th>North Macedonia</th><th>International</th><th>Includes</th></tr>
+<tr><td>Free</td><td>0</td><td>€0</td><td>Selected questions in all categories, daily question, basic quizzes, 1 child profile, basic progress</td></tr>
+<tr><td>Premium</td><td>199 MKD/mo · 1,990 MKD/yr</td><td>€3.99/mo · €39.99/yr</td><td>Full library, all levels, unlimited quizzes, favourites, progress, audio and downloads as released</td></tr>
+<tr><td>Family</td><td>299 MKD/mo · 2,990 MKD/yr</td><td>€5.99/mo · €59.99/yr</td><td>Premium plus up to 4 profiles and family summary</td></tr>
+<tr><td>School (later)</td><td colspan="2">Per-seat or per-class licence</td><td>Classes, assignments, reports, school billing</td></tr>
+</table></div>
+<p>Future: school licences, educational partnerships, licensed content partnerships. No advertising in the MVP and none directed at children. Prices stay hypotheses until tested; test free-library size, monthly vs annual, Premium vs Family, and trial vs no trial.</p>
+<p><b>Go-to-market:</b> parent communities, Instagram/Facebook content for parents, short educational videos, teacher demos, SEO pages built from free questions, ~€100/month experiments (content €30, small paid tests €40, community €15, referral €15).</p>
+</section>
+
+<section id="s13"><h2><i>13</i>Sanity checks on your package</h2>
+<p>These are places where I think the plan needs a closer look before you spend. I recomputed what I could. They are observations, not corrections.</p>
+<div class="tw"><table>
+<tr><th>#</th><th>Observation</th><th>Why it matters / suggestion</th></tr>
+<tr><td>1</td><td><b>Break-even maths holds on your assumptions</b> (€300 ÷ (€3 × 0.90) ≈ 112 families).</td><td>But the 10% variable fee is likely light for in-app purchases. Apple and Google commonly take 15–30%, and there is VAT. At 15% fees contribution is €2.55 and break-even about 118 families; at 30% about 143. Add founder pay and it grows. Model fees per channel as your "Payment Fees" tab already plans.</td></tr>
+<tr><td>2</td><td><b>Funnel size vs the 500-family base scenario.</b></td><td>At your 3–5% free-to-paid target, 500 paying families needs roughly 10,000–17,000 activated free families. For a small home market, that is a large share of eligible households. Check the number of households with children 5–12 in North Macedonia, and consider bringing the English test (Stage 3) forward if the beta shows strong retention.</td></tr>
+<tr><td>3</td><td><b>Content budget.</b></td><td>€700–1,200 for 150–200 questions × 3 levels × 2 languages (about 900–1,200 explanation texts) plus review is roughly €4–8 per question. This works only if the founder and AI-assisted drafts do most of the writing and reviewers are paid per approval. Decision: no paid reviewers in the MVP. Machine drafts plus founder review (about 20 hours total) bring cash cost near zero; track "review minutes per text" and cap weekly review hours.</td></tr>
+<tr><td>4</td><td><b>Marketing budget vs CAC.</b></td><td>€100/month is for learning, not growth. At €3 ARPU and 3–5% conversion, a paid free-signup would need to cost about €0.5–1.5 to be sustainable. Expect organic and referral to carry early growth; set a stop-loss per channel.</td></tr>
+<tr><td>5</td><td><b>Two frontend stacks.</b></td><td>See section 6. It is the biggest solo-founder time risk. Decide early which surfaces really need Angular.</td></tr>
+<tr><td>6</td><td><b>"WHY?" is a very generic mark.</b></td><td>Trademark search may find conflicts or find it hard to protect. Keep the descriptor and mascot/visual identity as distinctive assets and run the check before buying domains or printing anything.</td></tr>
+<tr><td>7</td><td><b>Retention target.</b></td><td>D7 30%+ is ambitious for a learning app; define the cohort and window first (your validation doc already says so) and compare weekly active learning families, not just opens.</td></tr>
+<tr><td>8</td><td><b>Annual price discount.</b></td><td>199 MKD × 12 = 2,388 vs 1,990 annual (about 17% off); 299 × 12 = 3,588 vs 2,990 (about 17% off). Consistent, and fine. Confirm tax treatment per the pricing doc.</td></tr>
+</table></div>
+</section>
+
+<section id="s14"><h2><i>14</i>Decisions and next steps</h2>
+<h3>Decisions needed</h3>
+<ol>
+<li>Is Albanian (or another local language) worth testing in interviews as the third language?</li>
+<li>Will Flutter Web serve the parent portal in the MVP, with Angular limited to CMS and public pages?</li>
+<li>Which payment provider route is realistic for a North Macedonian entity?</li>
+<li>Who are your first two reviewers (subject accuracy, Macedonian language editing)?</li>
+</ol>
+<h3>Next two weeks</h3>
+<ul>
+<li>Run the trademark and domain check for WHY?; draft the one-page product brief.</li>
+<li>Start the 30 parent interviews with the language questions added.</li>
+<li>Write 10 sample questions (5 per language) at all three age levels; test with parents and children.</li>
+<li>Draft the language style guide and science glossary.</li>
+<li>Request quotes: reviewers, illustrator, lawyer, accountant.</li>
+</ul>
+<p>I can next turn this into an ADR set, a database schema, an OpenAPI draft, a financial-model spreadsheet, or a landing-page prototype.</p>
+</section>
+</main></div>
+</body>
+</html>
