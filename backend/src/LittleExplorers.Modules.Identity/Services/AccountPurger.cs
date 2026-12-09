@@ -1,0 +1,48 @@
+using LittleExplorers.Modules.Identity.Data;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Options;
+
+namespace LittleExplorers.Modules.Identity.Services;
+
+/// <summary>Hard-deletes accounts whose deletion grace period has elapsed (ADR-0003).</summary>
+public sealed class AccountPurger(IdentityDb db, IOptions<FamilyOptions> options)
+{
+    public async Task<int> PurgeAsync(DateTimeOffset now, CancellationToken ct = default)
+    {
+        var cutoff = now.AddDays(-options.Value.DeletionGraceDays);
+        // Only accounts with a pending deletion are loaded; the date comparison runs in memory (provider-independent).
+        var pending = await db.Users.Where(u => u.DeletionRequestedAt != null).ToListAsync(ct);
+        var due = pending.Where(u => u.DeletionRequestedAt <= cutoff).ToList();
+        if (due.Count == 0) return 0;
+        var ids = due.Select(u => u.Id).ToList();
+        // Delete dependants explicitly so this works regardless of provider cascade support.
+        db.ChildProfiles.RemoveRange(db.ChildProfiles.Where(p => ids.Contains(p.FamilyId)));
+        db.ConsentRecords.RemoveRange(db.ConsentRecords.Where(c => ids.Contains(c.FamilyId)));
+        db.Users.RemoveRange(due);
+        await db.SaveChangesAsync(ct);
+        return due.Count;
+    }
+}
+
+public sealed class AccountPurgeService(IServiceScopeFactory scopes, TimeProvider clock) : BackgroundService
+{
+    protected override async Task ExecuteAsync(CancellationToken stoppingToken)
+    {
+        using var timer = new PeriodicTimer(TimeSpan.FromHours(1));
+        do
+        {
+            try
+            {
+                using var scope = scopes.CreateScope();
+                await scope.ServiceProvider.GetRequiredService<AccountPurger>().PurgeAsync(clock.GetUtcNow(), stoppingToken);
+            }
+            catch (OperationCanceledException) { break; }
+#pragma warning disable CA1031 // a failed run must not stop the loop; the next tick retries
+            catch (Exception) { /* swallowed deliberately: retried next hour */ }
+#pragma warning restore CA1031
+        }
+        while (await timer.WaitForNextTickAsync(stoppingToken));
+    }
+}

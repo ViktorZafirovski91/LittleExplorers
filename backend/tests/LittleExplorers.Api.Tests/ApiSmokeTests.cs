@@ -5,7 +5,10 @@ namespace LittleExplorers.Api.Tests;
 
 public class ApiSmokeTests(WebApplicationFactory<Program> factory) : IClassFixture<WebApplicationFactory<Program>>
 {
-    private readonly HttpClient _client = factory.CreateClient();
+    // Npgsql connects lazily, so a placeholder connection string is enough for routes that don't touch the database.
+    private readonly HttpClient _client = factory
+        .WithWebHostBuilder(b => b.UseSetting("ConnectionStrings:Identity", "Host=localhost;Database=unused"))
+        .CreateClient();
 
     [Fact]
     public async Task Health_endpoint_reports_healthy()

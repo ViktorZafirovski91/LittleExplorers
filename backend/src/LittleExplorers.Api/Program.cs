@@ -11,7 +11,7 @@ builder.Services.AddSwaggerGen(o => o.SwaggerDoc("v1", new() { Title = "Little E
 builder.Services.AddHealthChecks();
 
 builder.Services
-    .AddIdentityModule()
+    .AddIdentityModule(builder.Configuration)
     .AddContentModule()
     .AddLearningModule()
     .AddBillingModule()
@@ -24,6 +24,10 @@ if (app.Environment.IsDevelopment())
     app.UseSwagger();
     app.UseSwaggerUI();
 }
+
+app.UseRateLimiter();
+app.UseAuthentication();
+app.UseAuthorization();
 
 app.MapHealthChecks("/health");
 
