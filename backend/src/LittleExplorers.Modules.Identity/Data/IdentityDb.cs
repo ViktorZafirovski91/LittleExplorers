@@ -1,11 +1,12 @@
 using LittleExplorers.Modules.Identity.Domain;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 
 namespace LittleExplorers.Modules.Identity.Data;
 
 public sealed class IdentityDb(DbContextOptions<IdentityDb> options)
-    : IdentityUserContext<FamilyAccount, Guid>(options)
+    : IdentityDbContext<FamilyAccount, IdentityRole<Guid>, Guid>(options)
 {
     public const string Schema = "identity";
 

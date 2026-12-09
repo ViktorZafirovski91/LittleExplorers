@@ -1,0 +1,95 @@
+using LittleExplorers.Modules.Content.Domain;
+using Microsoft.EntityFrameworkCore;
+
+namespace LittleExplorers.Modules.Content.Data;
+
+public sealed class ContentDb(DbContextOptions<ContentDb> options) : DbContext(options)
+{
+    public const string Schema = "content";
+
+    public DbSet<Category> Categories => Set<Category>();
+    public DbSet<CategoryTranslation> CategoryTranslations => Set<CategoryTranslation>();
+    public DbSet<Question> Questions => Set<Question>();
+    public DbSet<QuestionTranslation> QuestionTranslations => Set<QuestionTranslation>();
+    public DbSet<TranslationRevision> TranslationRevisions => Set<TranslationRevision>();
+    public DbSet<SourceReference> SourceReferences => Set<SourceReference>();
+    public DbSet<ContentRelease> ContentReleases => Set<ContentRelease>();
+
+    protected override void OnModelCreating(ModelBuilder modelBuilder)
+    {
+        ArgumentNullException.ThrowIfNull(modelBuilder);
+        modelBuilder.HasDefaultSchema(Schema);
+
+        modelBuilder.Entity<Category>(e =>
+        {
+            e.ToTable("category");
+            e.HasKey(x => x.Id);
+            e.Property(x => x.Slug).HasMaxLength(64);
+            e.HasIndex(x => x.Slug).IsUnique();
+        });
+        modelBuilder.Entity<CategoryTranslation>(e =>
+        {
+            e.ToTable("category_translation");
+            e.HasKey(x => new { x.CategoryId, x.Locale });
+            e.Property(x => x.Locale).HasMaxLength(8);
+            e.Property(x => x.Name).HasMaxLength(100);
+            e.HasOne<Category>().WithMany().HasForeignKey(x => x.CategoryId).OnDelete(DeleteBehavior.Cascade);
+        });
+        modelBuilder.Entity<Question>(e =>
+        {
+            e.ToTable("question");
+            e.HasKey(x => x.Id);
+            e.Property(x => x.Tags).HasMaxLength(400);
+            e.Property(x => x.AgeBands).HasMaxLength(32);
+            e.HasIndex(x => x.CategoryId);
+            e.HasOne<Category>().WithMany().HasForeignKey(x => x.CategoryId).OnDelete(DeleteBehavior.Restrict);
+        });
+        modelBuilder.Entity<QuestionTranslation>(e =>
+        {
+            e.ToTable("question_translation");
+            e.HasKey(x => x.Id);
+            e.Property(x => x.Locale).HasMaxLength(8);
+            e.Property(x => x.Title).HasMaxLength(200);
+            e.Property(x => x.ShortAnswer).HasMaxLength(500);
+            e.Property(x => x.Level5To7).HasMaxLength(2000);
+            e.Property(x => x.Level8To10).HasMaxLength(2000);
+            e.Property(x => x.Level11To12).HasMaxLength(2000);
+            e.Property(x => x.LearningObjective).HasMaxLength(500);
+            e.Property(x => x.Method).HasMaxLength(16);
+            e.Property(x => x.Engine).HasMaxLength(64);
+            e.Property(x => x.AuthorName).HasMaxLength(256);
+            e.Property(x => x.Status).HasConversion<string>().HasMaxLength(16).IsConcurrencyToken();
+            // A concurrent approve/check and edit cannot silently merge: the later writer gets a conflict.
+            e.Property(x => x.Revision).IsConcurrencyToken();
+            e.HasIndex(x => new { x.QuestionId, x.Locale }).IsUnique();
+            e.HasOne<Question>().WithMany().HasForeignKey(x => x.QuestionId).OnDelete(DeleteBehavior.Cascade);
+        });
+        modelBuilder.Entity<TranslationRevision>(e =>
+        {
+            e.ToTable("translation_revision");
+            e.HasKey(x => x.Id);
+            e.Property(x => x.Action).HasMaxLength(16);
+            e.Property(x => x.ActorName).HasMaxLength(256);
+            e.HasIndex(x => new { x.TranslationId, x.Revision });
+            e.HasOne<QuestionTranslation>().WithMany().HasForeignKey(x => x.TranslationId).OnDelete(DeleteBehavior.Cascade);
+        });
+        modelBuilder.Entity<SourceReference>(e =>
+        {
+            e.ToTable("source_reference");
+            e.HasKey(x => x.Id);
+            e.Property(x => x.Citation).HasMaxLength(500);
+            e.Property(x => x.Url).HasMaxLength(500);
+            e.HasIndex(x => x.QuestionId);
+            e.HasOne<Question>().WithMany().HasForeignKey(x => x.QuestionId).OnDelete(DeleteBehavior.Cascade);
+        });
+        modelBuilder.Entity<ContentRelease>(e =>
+        {
+            e.ToTable("content_release");
+            e.HasKey(x => x.Id);
+            e.Property(x => x.Language).HasMaxLength(8);
+            e.Property(x => x.Checksum).HasMaxLength(64);
+            e.Property(x => x.CreatedByName).HasMaxLength(256);
+            e.HasIndex(x => new { x.Language, x.Version }).IsUnique();
+        });
+    }
+}

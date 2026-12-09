@@ -4,6 +4,7 @@ using LittleExplorers.Modules.Identity.Domain;
 using LittleExplorers.Modules.Identity.Email;
 using LittleExplorers.Modules.Identity.Endpoints;
 using LittleExplorers.Modules.Identity.Services;
+using LittleExplorers.SharedKernel;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Identity;
@@ -54,6 +55,7 @@ public static class IdentityModule
                 o.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(15);
                 o.Lockout.AllowedForNewUsers = true;
             })
+            .AddRoles<IdentityRole<Guid>>()
             .AddEntityFrameworkStores<IdentityDb>()
             .AddSignInManager()
             .AddDefaultTokenProviders();
@@ -73,6 +75,8 @@ public static class IdentityModule
             : throw new InvalidOperationException("No email provider configured. Register an IEmailSender for this environment."));
         services.TryAddScoped<IProfileLimitProvider, ConfiguredProfileLimitProvider>();
         services.AddScoped<AccountPurger>();
+        services.AddScoped<IStaffDirectory, StaffDirectory>();
+        services.AddHostedService<StaffBootstrapper>();
         services.AddHostedService<AccountPurgeService>();
         return services;
     }
@@ -83,6 +87,7 @@ public static class IdentityModule
         AuthEndpoints.Map(routes);
         FamilyEndpoints.Map(routes);
         ProfileEndpoints.Map(routes);
+        AdminEndpoints.Map(routes);
         return routes;
     }
 }

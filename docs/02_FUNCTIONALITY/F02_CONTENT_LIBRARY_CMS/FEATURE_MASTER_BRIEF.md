@@ -67,12 +67,12 @@ F03 Language selection · F04 Discovery & learning · F07 Offline · ADR-0002.
 Status: Not started / In progress / Done. Code and Tests: paths. Updated by `reviewer` at the end of each change; `planner` checks it before writing a task.
 | Requirement | Status | Code | Tests |
 |---|---|---|---|
-| F02-R1 | Not started | – | – |
-| F02-R2 | Not started | – | – |
-| F02-R3 | Not started | – | – |
+| F02-R1 | In progress (backend done; CMS screens pending) | `backend/src/LittleExplorers.Modules.Content/`: Domain/Entities.cs (Category), CmsEndpoints.cs | `backend/tests/LittleExplorers.Content.Tests/F02Tests.cs` |
+| F02-R2 | In progress (backend done; CMS screens pending) | `backend/src/LittleExplorers.Modules.Content/`: Entities.cs (Question, QuestionTranslation) | `backend/tests/LittleExplorers.Content.Tests/F02Tests.cs` |
+| F02-R3 | In progress (backend done; CMS screens pending) | `backend/src/LittleExplorers.Modules.Content/`: Services/Workflow.cs | `backend/tests/LittleExplorers.Content.Tests/F02Tests.cs` |
 | F02-R4 | Not started | – | – |
-| F02-R5 | Not started | – | – |
+| F02-R5 | In progress (backend done; CMS screens pending) | `backend/src/LittleExplorers.Modules.Content/`: Workflow.cs (TranslationRevision), SourceReference | `backend/tests/LittleExplorers.Content.Tests/F02Tests.cs` |
 | F02-R6 | Not started | – | – |
-| F02-R7 | Not started | – | – |
+| F02-R7 | In progress (backend done; CMS screens pending) | `backend/src/LittleExplorers.Modules.Content/`: Services/ReleasePublisher.cs, Endpoints/PublicEndpoints.cs | `backend/tests/LittleExplorers.Content.Tests/F02Tests.cs` |
 | F02-R8 | Not started | – | – |
-| F02-R9 | Not started | – | – |
+| F02-R9 | In progress (backend done; CMS screens pending) | `backend/src/LittleExplorers.Modules.Content/`: Workflow.cs (QuizJson validation) | `backend/tests/LittleExplorers.Content.Tests/F02Tests.cs` |

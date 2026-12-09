@@ -11,7 +11,15 @@ Hand-maintained index of reusable code. **Check it before creating anything new;
 | `IEmailSender` (`FileEmailSender` dev only) | `LittleExplorers.Modules.Identity/Email/EmailSender.cs` | Email abstraction; real provider TBD |
 | `IProfileLimitProvider` | `LittleExplorers.Modules.Identity/Services/Policies.cs` | Plan limit on profiles; F06 will implement |
 | `AccountPurger` | `LittleExplorers.Modules.Identity/Services/AccountPurger.cs` | Hard-deletes accounts after the 30-day grace |
-| `Problems` | `LittleExplorers.Modules.Identity/Endpoints/Problems.cs` | Validation-problem helper |
+| `StaffRoles`, `IStaffDirectory` | `LittleExplorers.SharedKernel/Staff.cs` | Role names shared by Identity (issues) and Content (authorises); reviewer lookup port |
+| `StaffBootstrapper`, `AdminEndpoints` | `LittleExplorers.Modules.Identity/Services/Staff.cs`, `Endpoints/AdminEndpoints.cs` | First Admin from config; Admin creates staff accounts |
+| `ContentDb` | `LittleExplorers.Modules.Content/Data/ContentDb.cs` | Content tables + migrations (`Data/Migrations`) |
+| `TranslationWorkflow` | `LittleExplorers.Modules.Content/Services/Workflow.cs` | Save/check/approve rules, revisions, independence rule; `Outcome` result type |
+| `ReleasePublisher` | `LittleExplorers.Modules.Content/Services/ReleasePublisher.cs` | Builds immutable per-language releases from approved text |
+| CMS + public endpoints | `LittleExplorers.Modules.Content/Endpoints/` | `/api/v1/cms/...` (staff) and `/api/v1/content/releases/...` (anonymous) |
+| `ContentApiFactory` | `backend/tests/LittleExplorers.Content.Tests/` | Test host with bootstrapped Admin and staff helpers |
+| `Problems` | `LittleExplorers.SharedKernel/Problems.cs` | Validation-problem helper shared by all modules |
+| `DbErrors` | `LittleExplorers.Modules.Content/Data/DbErrors.cs` | Detects unique-constraint violations (Postgres/SQLite) |
 | `IdentityApiFactory` | `backend/tests/LittleExplorers.Identity.Tests/` | Test host (SQLite in memory, capturing email) |
 | `Program` | `LittleExplorers.Api/Program.cs` | Host: Swagger, `/health`, `/api/v1` group, wires modules |
 
