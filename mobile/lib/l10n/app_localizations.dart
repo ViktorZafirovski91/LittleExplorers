@@ -422,7 +422,7 @@ abstract class AppLocalizations {
   /// No description provided for @deleteAccountWarning.
   ///
   /// In en, this message translates to:
-  /// **'Your account and all profiles will be deleted after 30 days. You can cancel by signing in again within that time.'**
+  /// **'Your account and all profiles will be deleted after 30 days.'**
   String get deleteAccountWarning;
 
   /// No description provided for @deleteAccountConfirm.
@@ -442,6 +442,72 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Incorrect password.'**
   String get incorrectPassword;
+
+  /// No description provided for @rateLimited.
+  ///
+  /// In en, this message translates to:
+  /// **'Too many attempts. Please wait a minute and try again.'**
+  String get rateLimited;
+
+  /// No description provided for @emailInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a valid email address.'**
+  String get emailInvalid;
+
+  /// No description provided for @forgotPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Forgot password?'**
+  String get forgotPassword;
+
+  /// No description provided for @forgotPasswordHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter your email. If an account exists, we will send you a reset code.'**
+  String get forgotPasswordHelp;
+
+  /// No description provided for @sendResetCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Send reset code'**
+  String get sendResetCode;
+
+  /// No description provided for @resetCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset code (from the email)'**
+  String get resetCode;
+
+  /// No description provided for @newPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'New password'**
+  String get newPassword;
+
+  /// No description provided for @resetPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset password'**
+  String get resetPassword;
+
+  /// No description provided for @passwordResetDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Password changed. You can sign in now.'**
+  String get passwordResetDone;
+
+  /// No description provided for @resetFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'That code didn\'t work or the password is too weak.'**
+  String get resetFailed;
+
+  /// No description provided for @resetSent.
+  ///
+  /// In en, this message translates to:
+  /// **'If an account exists, we sent an email.'**
+  String get resetSent;
 }
 
 class _AppLocalizationsDelegate

@@ -38,7 +38,10 @@ class ProfilesScreen extends StatelessWidget {
                     leading: Text(avatarEmoji[p.avatar] ?? '🙂', style: const TextStyle(fontSize: 32)),
                     title: Text(p.displayName),
                     subtitle: Text('${p.ageBand} · ${languageName(t, p.learningLanguage)}'),
-                    onTap: () => controller.enterChildMode(p),
+                    onTap: () async {
+                      // First time in this run: make sure a PIN exists (or is verified) so the child can't set one later.
+                      if (controller.pinEnsured || await showParentGate(context, controller)) controller.enterChildMode(p);
+                    },
                     trailing: IconButton(
                       tooltip: t.editProfile,
                       icon: const Icon(Icons.edit),

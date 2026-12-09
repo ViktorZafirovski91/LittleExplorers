@@ -180,7 +180,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get deleteAccountWarning =>
-      'Your account and all profiles will be deleted after 30 days. You can cancel by signing in again within that time.';
+      'Your account and all profiles will be deleted after 30 days.';
 
   @override
   String get deleteAccountConfirm => 'Enter your password to confirm.';
@@ -190,4 +190,40 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get incorrectPassword => 'Incorrect password.';
+
+  @override
+  String get rateLimited =>
+      'Too many attempts. Please wait a minute and try again.';
+
+  @override
+  String get emailInvalid => 'Enter a valid email address.';
+
+  @override
+  String get forgotPassword => 'Forgot password?';
+
+  @override
+  String get forgotPasswordHelp =>
+      'Enter your email. If an account exists, we will send you a reset code.';
+
+  @override
+  String get sendResetCode => 'Send reset code';
+
+  @override
+  String get resetCode => 'Reset code (from the email)';
+
+  @override
+  String get newPassword => 'New password';
+
+  @override
+  String get resetPassword => 'Reset password';
+
+  @override
+  String get passwordResetDone => 'Password changed. You can sign in now.';
+
+  @override
+  String get resetFailed =>
+      'That code didn\'t work or the password is too weak.';
+
+  @override
+  String get resetSent => 'If an account exists, we sent an email.';
 }

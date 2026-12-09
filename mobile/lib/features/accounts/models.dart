@@ -57,12 +57,17 @@ class ProfileDraft {
 
 enum PinResult { ok, wrong, locked, notSet }
 
-enum ApiFailure { validation, limitReached, unauthorized, forbidden, network, unknown }
+enum ApiFailure { validation, limitReached, unauthorized, forbidden, rateLimited, network, unknown }
 
 class ApiException implements Exception {
-  const ApiException(this.failure, [this.detail]);
+  const ApiException(this.failure, {this.fields = const {}});
   final ApiFailure failure;
-  final String? detail;
+
+  /// Names of fields the server rejected (from its validation `errors` map), e.g. {'password'}.
+  final Set<String> fields;
   @override
   String toString() => 'ApiException($failure)';
 }
+
+/// Same rule as the server: exactly four digits.
+bool isValidPin(String pin) => RegExp(r'^\d{4}$').hasMatch(pin);

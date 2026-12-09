@@ -21,7 +21,7 @@ class ChildHomeScreen extends StatelessWidget {
           icon: const Icon(Icons.lock),
           label: Text(t.exitChildMode),
           onPressed: () async {
-            if (await showParentGate(context, controller)) controller.exitChildMode();
+            if (await showParentGate(context, controller, allowCreate: false)) controller.exitChildMode();
           },
         ),
       ]),

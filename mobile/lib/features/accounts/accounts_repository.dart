@@ -17,6 +17,8 @@ abstract class AccountsRepository {
   Future<PinResult> verifyPin(String pin);
   Future<void> setPin(String pin, {String? currentPin, String? currentPassword});
   Future<void> requestAccountDeletion(String password);
+  Future<void> forgotPassword(String email);
+  Future<void> resetPassword({required String email, required String code, required String newPassword});
 }
 
 class ApiAccountsRepository implements AccountsRepository {
@@ -36,13 +38,15 @@ class ApiAccountsRepository implements AccountsRepository {
   }
 
   ApiException _fail(ApiResponse r) {
-    final detail = r.body is Map ? ((r.body as Map)['detail'] ?? (r.body as Map)['title'])?.toString() : null;
+    final errors = r.body is Map ? (r.body as Map)['errors'] : null;
+    final fields = errors is Map ? errors.keys.map((k) => k.toString().toLowerCase()).toSet() : <String>{};
     return switch (r.status) {
-      400 => ApiException(ApiFailure.validation, detail),
-      401 => ApiException(ApiFailure.unauthorized, detail),
-      403 => ApiException(ApiFailure.forbidden, detail),
-      409 => ApiException(ApiFailure.limitReached, detail),
-      _ => ApiException(ApiFailure.unknown, detail),
+      400 => ApiException(ApiFailure.validation, fields: fields),
+      401 => const ApiException(ApiFailure.unauthorized),
+      403 => const ApiException(ApiFailure.forbidden),
+      409 => const ApiException(ApiFailure.limitReached),
+      429 => const ApiException(ApiFailure.rateLimited),
+      _ => const ApiException(ApiFailure.unknown),
     };
   }
 
@@ -129,6 +133,18 @@ class ApiAccountsRepository implements AccountsRepository {
   @override
   Future<void> requestAccountDeletion(String password) async {
     final r = await _call(() => _api.post('/family/delete', {'password': password}));
+    if (!r.ok) throw _fail(r);
+  }
+
+  @override
+  Future<void> forgotPassword(String email) async {
+    final r = await _call(() => _api.post('/auth/forgot-password', {'email': email}));
+    if (!r.ok) throw _fail(r);
+  }
+
+  @override
+  Future<void> resetPassword({required String email, required String code, required String newPassword}) async {
+    final r = await _call(() => _api.post('/auth/reset-password', {'email': email, 'code': code, 'newPassword': newPassword}));
     if (!r.ok) throw _fail(r);
   }
 }

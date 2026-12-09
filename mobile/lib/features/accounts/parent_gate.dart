@@ -7,18 +7,19 @@ import 'ui_helpers.dart';
 
 /// Parent gate (F01-R5): asks for the parent PIN, or helps create one if none exists.
 /// Returns true only if the PIN was verified (or newly created) by the server.
-Future<bool> showParentGate(BuildContext context, SessionController controller) async {
+Future<bool> showParentGate(BuildContext context, SessionController controller, {bool allowCreate = true}) async {
   final result = await showDialog<bool>(
     context: context,
     barrierDismissible: false,
-    builder: (_) => _PinDialog(controller: controller),
+    builder: (_) => _PinDialog(controller: controller, allowCreate: allowCreate),
   );
   return result ?? false;
 }
 
 class _PinDialog extends StatefulWidget {
-  const _PinDialog({required this.controller});
+  const _PinDialog({required this.controller, required this.allowCreate});
   final SessionController controller;
+  final bool allowCreate;
 
   @override
   State<_PinDialog> createState() => _PinDialogState();
@@ -36,7 +37,7 @@ class _PinDialogState extends State<_PinDialog> {
     super.dispose();
   }
 
-  bool get _valid => RegExp(r'^\d{4}$').hasMatch(_pin.text);
+  bool get _valid => isValidPin(_pin.text);
 
   Future<void> _submit() async {
     final t = AppLocalizations.of(context)!;
@@ -62,7 +63,12 @@ class _PinDialogState extends State<_PinDialog> {
         case PinResult.locked:
           setState(() => _error = t.pinLocked);
         case PinResult.notSet:
-          setState(() => _creating = true);
+          // In child mode a missing PIN must never let the child create one and leave.
+          if (widget.allowCreate) {
+            setState(() => _creating = true);
+          } else {
+            setState(() => _error = t.genericError);
+          }
       }
     } on ApiException catch (e) {
       if (mounted) setState(() => _error = errorText(t, e));

@@ -73,6 +73,11 @@ class _LoginScreenState extends State<LoginScreen> {
           onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => RegisterScreen(controller: widget.controller))),
           child: Text(t.createAccount),
         ),
+        TextButton(
+          key: const Key('forgot-password'),
+          onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => ForgotPasswordScreen(controller: widget.controller))),
+          child: Text(t.forgotPassword),
+        ),
       ]),
     );
   }
@@ -95,7 +100,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
   bool _registered = false;
   bool _busy = false;
   String? _error;
-  String? _info;
 
   @override
   void dispose() {
@@ -121,10 +125,17 @@ class _RegisterScreenState extends State<RegisterScreen> {
           .register(email: _email.text.trim(), password: _password.text, policyVersion: policyVersion);
       if (mounted) setState(() => _registered = true);
     } on ApiException catch (e) {
-      if (mounted) setState(() => _error = e.failure == ApiFailure.validation ? (e.detail ?? t.passwordHelp) : errorText(t, e));
+      if (mounted) setState(() => _error = e.failure == ApiFailure.validation ? _validationText(t, e) : errorText(t, e));
     } finally {
       if (mounted) setState(() => _busy = false);
     }
+  }
+
+  String _validationText(AppLocalizations t, ApiException e) {
+    if (e.fields.contains('password')) return t.passwordHelp;
+    if (e.fields.contains('email')) return t.emailInvalid;
+    if (e.fields.contains('acceptterms')) return t.consentRequired;
+    return t.genericError;
   }
 
   Future<void> _confirm() async {
@@ -171,9 +182,89 @@ class _RegisterScreenState extends State<RegisterScreen> {
           TextField(key: const Key('confirm-userid'), controller: _userId, decoration: InputDecoration(labelText: t.accountId)),
           TextField(key: const Key('confirm-code'), controller: _code, decoration: InputDecoration(labelText: t.confirmCode)),
           if (_error != null) Text(_error!, style: errorStyle),
-          if (_info != null) Text(_info!),
           const SizedBox(height: 12),
           FilledButton(key: const Key('confirm-submit'), onPressed: _busy ? null : _confirm, child: Text(t.confirm)),
+        ],
+      ]),
+    );
+  }
+}
+
+/// Two steps: request a code by email, then set a new password with it (F01-R2).
+class ForgotPasswordScreen extends StatefulWidget {
+  const ForgotPasswordScreen({super.key, required this.controller});
+  final SessionController controller;
+
+  @override
+  State<ForgotPasswordScreen> createState() => _ForgotPasswordScreenState();
+}
+
+class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
+  final _email = TextEditingController();
+  final _code = TextEditingController();
+  final _password = TextEditingController();
+  bool _sent = false;
+  bool _busy = false;
+  String? _error;
+
+  @override
+  void dispose() {
+    _email.dispose();
+    _code.dispose();
+    _password.dispose();
+    super.dispose();
+  }
+
+  Future<void> _run(Future<void> Function() action, AppLocalizations t, {String? failText}) async {
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      await action();
+    } on ApiException catch (e) {
+      if (mounted) setState(() => _error = failText ?? errorText(t, e));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final t = AppLocalizations.of(context)!;
+    final repo = widget.controller.repository;
+    return Scaffold(
+      appBar: AppBar(title: Text(t.forgotPassword)),
+      body: ListView(padding: const EdgeInsets.all(24), children: [
+        if (!_sent) ...[
+          Text(t.forgotPasswordHelp),
+          TextField(key: const Key('forgot-email'), controller: _email, keyboardType: TextInputType.emailAddress, decoration: InputDecoration(labelText: t.email)),
+          if (_error != null) Text(_error!, style: TextStyle(color: Theme.of(context).colorScheme.error)),
+          const SizedBox(height: 12),
+          FilledButton(
+            key: const Key('forgot-submit'),
+            onPressed: _busy ? null : () => _run(() async {
+                  await repo.forgotPassword(_email.text.trim());
+                  if (mounted) setState(() => _sent = true);
+                }, t),
+            child: Text(t.sendResetCode),
+          ),
+        ] else ...[
+          Text(t.resetSent),
+          TextField(key: const Key('reset-code'), controller: _code, decoration: InputDecoration(labelText: t.resetCode)),
+          TextField(key: const Key('reset-password'), controller: _password, obscureText: true, decoration: InputDecoration(labelText: t.newPassword, helperText: t.passwordHelp, helperMaxLines: 2)),
+          if (_error != null) Text(_error!, style: TextStyle(color: Theme.of(context).colorScheme.error)),
+          const SizedBox(height: 12),
+          FilledButton(
+            key: const Key('reset-submit'),
+            onPressed: _busy ? null : () => _run(() async {
+                  await repo.resetPassword(email: _email.text.trim(), code: _code.text.trim(), newPassword: _password.text);
+                  if (!mounted) return;
+                  ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(t.passwordResetDone)));
+                  Navigator.of(context).pop();
+                }, t, failText: t.resetFailed),
+            child: Text(t.resetPassword),
+          ),
         ],
       ]),
     );

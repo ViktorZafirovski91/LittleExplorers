@@ -13,11 +13,16 @@ class ApiResponse {
 
 /// Thin JSON client for the backend: adds the bearer token and refreshes it once on a 401.
 class ApiClient {
-  ApiClient({required this.baseUrl, required this.tokens, http.Client? client}) : _http = client ?? http.Client();
+  ApiClient({required this.baseUrl, required this.tokens, http.Client? client, this.onUnauthorized})
+      : _http = client ?? http.Client();
 
   final String baseUrl;
   final TokenStore tokens;
   final http.Client _http;
+
+  /// Called when the session can no longer be refreshed, so the app can return to sign-in.
+  void Function()? onUnauthorized;
+  Future<bool>? _refreshing;
 
   Future<ApiResponse> get(String path) => _send('GET', path);
   Future<ApiResponse> post(String path, [Object? body]) => _send('POST', path, body);
@@ -33,7 +38,10 @@ class ApiClient {
     final response = await http.Response.fromStream(await _http.send(request));
 
     if (response.statusCode == 401 && retry && stored != null && !path.startsWith('/auth/')) {
-      if (await _refresh(stored)) return _send(method, path, body, false);
+      // Concurrent 401s share one refresh call.
+      final refreshed = await (_refreshing ??= _refresh(stored).whenComplete(() => _refreshing = null));
+      if (refreshed) return _send(method, path, body, false);
+      onUnauthorized?.call();
     }
     return ApiResponse(response.statusCode, response.body.isEmpty ? null : _tryDecode(response.body));
   }
@@ -44,10 +52,11 @@ class ApiClient {
       headers: {'Content-Type': 'application/json'},
       body: jsonEncode({'refreshToken': stored.refresh}),
     );
-    if (response.statusCode != 200) {
-      await tokens.clear();
+    if (response.statusCode == 400 || response.statusCode == 401) {
+      await tokens.clear(); // the refresh token is no longer valid
       return false;
     }
+    if (response.statusCode != 200) return false; // server trouble: keep the session and let the caller fail
     final json = jsonDecode(response.body) as Map<String, dynamic>;
     await tokens.write(Tokens(access: json['accessToken'] as String, refresh: json['refreshToken'] as String));
     return true;

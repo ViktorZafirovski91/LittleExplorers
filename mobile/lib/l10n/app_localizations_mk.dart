@@ -181,7 +181,7 @@ class AppLocalizationsMk extends AppLocalizations {
 
   @override
   String get deleteAccountWarning =>
-      'Профилот и сите детски профили ќе се избришат по 30 дена. Можеш да откажеш со повторна најава во тој период.';
+      'Профилот и сите детски профили ќе се избришат по 30 дена.';
 
   @override
   String get deleteAccountConfirm => 'Внеси ја лозинката за потврда.';
@@ -191,4 +191,40 @@ class AppLocalizationsMk extends AppLocalizations {
 
   @override
   String get incorrectPassword => 'Погрешна лозинка.';
+
+  @override
+  String get rateLimited =>
+      'Премногу обиди. Почекај малку и обиди се повторно.';
+
+  @override
+  String get emailInvalid => 'Внеси валидна е-пошта.';
+
+  @override
+  String get forgotPassword => 'Ја заборави лозинката?';
+
+  @override
+  String get forgotPasswordHelp =>
+      'Внеси ја е-поштата. Ако профилот постои, ќе испратиме код за ресетирање.';
+
+  @override
+  String get sendResetCode => 'Испрати код';
+
+  @override
+  String get resetCode => 'Код за ресетирање (од е-пораката)';
+
+  @override
+  String get newPassword => 'Нова лозинка';
+
+  @override
+  String get resetPassword => 'Ресетирај лозинка';
+
+  @override
+  String get passwordResetDone =>
+      'Лозинката е променета. Сега можеш да се најавиш.';
+
+  @override
+  String get resetFailed => 'Кодот не е точен или лозинката е преслаба.';
+
+  @override
+  String get resetSent => 'Ако профилот постои, испративме е-порака.';
 }

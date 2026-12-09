@@ -32,7 +32,7 @@ class SettingsScreen extends StatelessWidget {
     if (current == null || !context.mounted) return;
     final next = await _ask(context, t.createPin, obscure: true, maxLength: 4, type: TextInputType.number);
     if (next == null || !context.mounted) return;
-    if (!RegExp(r'^\d{4}$').hasMatch(next)) {
+    if (!isValidPin(next)) {
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(t.pinInvalid)));
       return;
     }

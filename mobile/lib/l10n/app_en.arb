@@ -61,8 +61,19 @@
   "currentPin": "Current PIN",
   "pinChanged": "PIN saved.",
   "deleteAccount": "Delete account",
-  "deleteAccountWarning": "Your account and all profiles will be deleted after 30 days. You can cancel by signing in again within that time.",
+  "deleteAccountWarning": "Your account and all profiles will be deleted after 30 days.",
   "deleteAccountConfirm": "Enter your password to confirm.",
   "accountDeletionRequested": "Deletion requested.",
-  "incorrectPassword": "Incorrect password."
+  "incorrectPassword": "Incorrect password.",
+  "rateLimited": "Too many attempts. Please wait a minute and try again.",
+  "emailInvalid": "Enter a valid email address.",
+  "forgotPassword": "Forgot password?",
+  "forgotPasswordHelp": "Enter your email. If an account exists, we will send you a reset code.",
+  "sendResetCode": "Send reset code",
+  "resetCode": "Reset code (from the email)",
+  "newPassword": "New password",
+  "resetPassword": "Reset password",
+  "passwordResetDone": "Password changed. You can sign in now.",
+  "resetFailed": "That code didn't work or the password is too weak.",
+  "resetSent": "If an account exists, we sent an email."
 }

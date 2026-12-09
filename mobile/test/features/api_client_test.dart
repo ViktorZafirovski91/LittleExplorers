@@ -73,4 +73,51 @@ void main() {
     expect((await tokens.read())!.refresh, 'R');
     expect(await repo.hasSession(), isTrue);
   });
+
+  test('a server error during refresh keeps the session', () async {
+    final mock = MockClient((request) async =>
+        request.url.path.endsWith('/auth/refresh') ? http.Response('', 503) : http.Response('', 401));
+    final tokens = MemoryTokenStore()..write(const Tokens(access: 'a1', refresh: 'r1'));
+    var signedOutCalled = false;
+    final api = ApiClient(baseUrl: 'http://test', tokens: tokens, client: mock, onUnauthorized: () => signedOutCalled = true);
+    await api.get('/profiles');
+    expect(await tokens.read(), isNotNull);
+    expect(signedOutCalled, isTrue); // this call fails, but the stored session is not destroyed
+  });
+
+  test('concurrent 401s trigger a single refresh and a rejected refresh signs out', () async {
+    var refreshCalls = 0;
+    var signedOut = 0;
+    final mock = MockClient((request) async {
+      if (request.url.path.endsWith('/auth/refresh')) {
+        refreshCalls++;
+        await Future<void>.delayed(const Duration(milliseconds: 10));
+        return http.Response('', 401);
+      }
+      return http.Response('', 401);
+    });
+    final tokens = MemoryTokenStore()..write(const Tokens(access: 'a1', refresh: 'r1'));
+    final api = ApiClient(baseUrl: 'http://test', tokens: tokens, client: mock, onUnauthorized: () => signedOut++);
+    await Future.wait([api.get('/profiles'), api.get('/profiles'), api.get('/family/export')]);
+    expect(refreshCalls, 1);
+    expect(await tokens.read(), isNull);
+    expect(signedOut, 3);
+  });
+
+  test('the real validation-problem body maps to the rejected fields', () async {
+    final mock = MockClient((request) async => http.Response(
+        jsonEncode({'title': 'One or more validation errors occurred.', 'errors': {'password': ['too short']}}), 400));
+    final tokens = MemoryTokenStore();
+    final repo = ApiAccountsRepository(ApiClient(baseUrl: 'http://test', tokens: tokens, client: mock), tokens);
+    await expectLater(
+        repo.register(email: 'a@b.test', password: 'x', policyVersion: 'v'),
+        throwsA(isA<ApiException>().having((e) => e.fields, 'fields', {'password'})));
+  });
+
+  test('429 maps to rateLimited', () async {
+    final tokens = MemoryTokenStore();
+    final repo = ApiAccountsRepository(
+        ApiClient(baseUrl: 'http://test', tokens: tokens, client: MockClient((r) async => http.Response('', 429))), tokens);
+    await expectLater(repo.signIn(email: 'a', password: 'b'), throwsA(isA<ApiException>().having((e) => e.failure, 'f', ApiFailure.rateLimited)));
+  });
 }

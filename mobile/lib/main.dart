@@ -15,8 +15,10 @@ const apiBaseUrl = String.fromEnvironment('API_BASE_URL', defaultValue: 'http://
 
 void main() {
   final tokens = SecureTokenStore();
-  final repository = ApiAccountsRepository(ApiClient(baseUrl: apiBaseUrl, tokens: tokens), tokens);
-  runApp(WhyApp(controller: SessionController(repository)..start()));
+  final api = ApiClient(baseUrl: apiBaseUrl, tokens: tokens);
+  final controller = SessionController(ApiAccountsRepository(api, tokens), modeStore: SecureModeStore());
+  api.onUnauthorized = controller.handleUnauthorized;
+  runApp(WhyApp(controller: controller..start()));
 }
 
 class WhyApp extends StatelessWidget {

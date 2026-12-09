@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:little_explorers/core/token_store.dart';
 import 'package:little_explorers/features/accounts/models.dart';
 import 'package:little_explorers/features/accounts/session_controller.dart';
 import 'package:little_explorers/main.dart';
@@ -113,6 +114,7 @@ void main() {
 
     await tester.tap(find.byKey(const Key('profile-Sunny')));
     await tester.pumpAndSettle();
+    await enterPin(tester, '4821'); // first time in this run: the PIN is verified up front
     expect(find.text('Hello, Sunny!'), findsOneWidget);
 
     await tester.tap(find.byKey(const Key('exit-child-mode')));
@@ -132,6 +134,7 @@ void main() {
     await addProfile(tester, 'Sunny');
     await tester.tap(find.byKey(const Key('profile-Sunny')));
     await tester.pumpAndSettle();
+    await enterPin(tester, '4821');
     await tester.tap(find.byKey(const Key('exit-child-mode')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('pin-cancel')));
@@ -194,6 +197,163 @@ void main() {
     await tester.tap(find.byKey(const Key('delete-account-confirm')));
     await tester.pumpAndSettle();
     expect(repo.deleted, isTrue);
+    expect(find.byKey(const Key('login-submit')), findsOneWidget);
+  });
+
+  testWidgets('a child cannot create a PIN from child mode to get out (no PIN set)', (tester) async {
+    final repo = FakeAccountsRepository();
+    final controller = SessionController(repo);
+    repo.signedIn = true;
+    repo.profiles.add(const ChildProfile(id: 'p1', displayName: 'Sunny', avatar: 'fox', ageBand: '5-7', appLanguage: 'mk', learningLanguage: 'mk'));
+    await controller.start();
+    controller.pinEnsured = true; // simulate a legacy/edge state: child mode but the server has no PIN
+    controller.enterChildMode(controller.profiles.first);
+    await tester.pumpWidget(WhyApp(controller: controller, locale: const Locale('en')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('exit-child-mode')));
+    await tester.pumpAndSettle();
+    await enterPin(tester, '1234');
+    expect(find.text('Create a 4-digit parent PIN'), findsNothing);
+    expect(repo.pin, isNull);
+    expect(find.byKey(const Key('pin-field')), findsOneWidget); // still gated
+  });
+
+  testWidgets('entering child mode first makes the parent create a PIN if none exists', (tester) async {
+    final repo = FakeAccountsRepository();
+    await pump(tester, repo);
+    await signIn(tester);
+    await addProfile(tester, 'Sunny');
+    await tester.tap(find.byKey(const Key('profile-Sunny')));
+    await tester.pumpAndSettle();
+    await enterPin(tester, '1234'); // not set -> create mode
+    await enterPin(tester, '1234');
+    expect(repo.pin, '1234');
+    expect(find.text('Hello, Sunny!'), findsOneWidget);
+  });
+
+  testWidgets('child mode survives an app restart', (tester) async {
+    final repo = FakeAccountsRepository(pin: '4821', signedIn: true);
+    repo.profiles.add(const ChildProfile(id: 'p1', displayName: 'Sunny', avatar: 'fox', ageBand: '5-7', appLanguage: 'mk', learningLanguage: 'mk'));
+    final store = MemoryModeStore();
+    final first = SessionController(repo, modeStore: store);
+    await first.start();
+    first.pinEnsured = true;
+    first.enterChildMode(first.profiles.first);
+
+    final restarted = SessionController(repo, modeStore: store); // new process, same storage
+    await restarted.start();
+    await tester.pumpWidget(WhyApp(controller: restarted, locale: const Locale('en')));
+    await tester.pumpAndSettle();
+    expect(find.text('Hello, Sunny!'), findsOneWidget);
+    expect(find.text('Who is playing?'), findsNothing);
+  });
+
+  testWidgets('an expired session returns to sign-in', (tester) async {
+    final repo = FakeAccountsRepository(pin: '4821');
+    final controller = SessionController(repo);
+    await controller.start();
+    await tester.pumpWidget(WhyApp(controller: controller, locale: const Locale('en')));
+    await signIn(tester);
+    controller.handleUnauthorized();
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('login-submit')), findsOneWidget);
+  });
+
+  testWidgets('profiles can be edited and deleted', (tester) async {
+    final repo = FakeAccountsRepository();
+    await pump(tester, repo);
+    await signIn(tester);
+    await addProfile(tester, 'Sunny');
+    await tester.tap(find.byIcon(Icons.edit));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('profile-name')), 'Moon');
+    await tester.tap(find.byKey(const Key('profile-save')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('profile-Moon')), findsOneWidget);
+
+    await tester.tap(find.byIcon(Icons.edit));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byIcon(Icons.delete));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('confirm-delete-profile')));
+    await tester.pumpAndSettle();
+    expect(repo.profiles, isEmpty);
+  });
+
+  testWidgets('settings: change PIN and sign out', (tester) async {
+    final repo = FakeAccountsRepository(pin: '4821');
+    await pump(tester, repo);
+    await signIn(tester);
+    await tester.tap(find.byKey(const Key('open-settings')));
+    await tester.pumpAndSettle();
+    await enterPin(tester, '4821');
+    await tester.tap(find.byKey(const Key('change-pin')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('ask-field')), '4821');
+    await tester.tap(find.byKey(const Key('ask-ok')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('ask-field')), '9999');
+    await tester.tap(find.byKey(const Key('ask-ok')));
+    await tester.pumpAndSettle();
+    expect(repo.pin, '9999');
+
+    await tester.tap(find.byKey(const Key('sign-out')));
+    await tester.pumpAndSettle();
+    expect(repo.signedIn, isFalse);
+    expect(find.byKey(const Key('login-submit')), findsOneWidget);
+  });
+
+  testWidgets('forgot password: request a code, then set a new password', (tester) async {
+    final repo = FakeAccountsRepository();
+    await pump(tester, repo);
+    await tester.tap(find.byKey(const Key('forgot-password')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('forgot-email')), 'parent@example.test');
+    await tester.tap(find.byKey(const Key('forgot-submit')));
+    await tester.pumpAndSettle();
+    expect(repo.resetCodes, hasLength(1));
+
+    await tester.enterText(find.byKey(const Key('reset-code')), 'bad');
+    await tester.enterText(find.byKey(const Key('reset-password')), 'A-brand-new-passphrase1');
+    await tester.tap(find.byKey(const Key('reset-submit')));
+    await tester.pumpAndSettle();
+    expect(find.textContaining("That code didn't work"), findsOneWidget);
+
+    await tester.enterText(find.byKey(const Key('reset-code')), 'good-reset');
+    await tester.tap(find.byKey(const Key('reset-submit')));
+    await tester.pumpAndSettle();
+    expect(find.text('Password changed. You can sign in now.'), findsOneWidget);
+  });
+
+  testWidgets('a rejected password shows the localised password rules, in Macedonian too', (tester) async {
+    await pump(tester, FakeAccountsRepository(), locale: const Locale('mk'));
+    await tester.tap(find.byType(TextButton).first);
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('reg-email')), 'parent@example.test');
+    await tester.enterText(find.byKey(const Key('reg-password')), 'short');
+    await tester.tap(find.byKey(const Key('reg-terms')));
+    await tester.tap(find.byKey(const Key('reg-submit')));
+    await tester.pumpAndSettle();
+    expect(find.text('Најмалку 10 знаци со големи и мали букви и број.'), findsWidgets);
+  });
+
+  testWidgets('confirm email: wrong code shows an error, right code returns to sign-in', (tester) async {
+    await pump(tester, FakeAccountsRepository());
+    await tester.tap(find.text('Create account'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('reg-email')), 'parent@example.test');
+    await tester.enterText(find.byKey(const Key('reg-password')), 'Correct-Horse-9');
+    await tester.tap(find.byKey(const Key('reg-terms')));
+    await tester.tap(find.byKey(const Key('reg-submit')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('confirm-userid')), 'u1');
+    await tester.enterText(find.byKey(const Key('confirm-code')), 'bad');
+    await tester.tap(find.byKey(const Key('confirm-submit')));
+    await tester.pumpAndSettle();
+    expect(find.text("That code didn't work."), findsOneWidget);
+    await tester.enterText(find.byKey(const Key('confirm-code')), 'good');
+    await tester.tap(find.byKey(const Key('confirm-submit')));
+    await tester.pumpAndSettle();
     expect(find.byKey(const Key('login-submit')), findsOneWidget);
   });
 

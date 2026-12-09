@@ -46,3 +46,28 @@ class SecureTokenStore implements TokenStore {
     await _storage.delete(key: 'refresh');
   }
 }
+
+/// Remembers which child profile is active so child mode survives an app restart (not sensitive).
+abstract class ModeStore {
+  Future<String?> readActiveProfile();
+  Future<void> writeActiveProfile(String? profileId);
+}
+
+class MemoryModeStore implements ModeStore {
+  String? _id;
+  @override
+  Future<String?> readActiveProfile() async => _id;
+  @override
+  Future<void> writeActiveProfile(String? profileId) async => _id = profileId;
+}
+
+class SecureModeStore implements ModeStore {
+  SecureModeStore([FlutterSecureStorage? storage]) : _storage = storage ?? const FlutterSecureStorage();
+  final FlutterSecureStorage _storage;
+  @override
+  Future<String?> readActiveProfile() => _storage.read(key: 'active_profile');
+  @override
+  Future<void> writeActiveProfile(String? profileId) => profileId == null
+      ? _storage.delete(key: 'active_profile')
+      : _storage.write(key: 'active_profile', value: profileId);
+}

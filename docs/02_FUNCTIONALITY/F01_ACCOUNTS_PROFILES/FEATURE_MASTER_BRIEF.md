@@ -56,6 +56,11 @@ F03 Language selection · F05 Parent dashboard · F06 Subscriptions · `../../05
 - Email: sent through an interface; local fake sender in development; provider and sender domain still to choose.
 - Retention: 30-day grace period after a deletion request, then hard delete. Design: `../../01_ARCHITECTURE/ARCHITECTURE_DECISIONS/ADR-0003-f01-identity-and-family-model.md`.
 
+## Known gaps after mobile UI (2026-12-09)
+- Email confirmation on mobile asks the parent to paste the account ID and code from the email; replace with a deep link / returned token before release.
+- Web portal UI for F01 not built; parent-portal stack still undecided.
+- Data export and cancel-deletion have no mobile UI yet (see R6).
+
 ## Open questions
 - Verifiable parental consent method per market (North Macedonia, EU, US) — needs legal advice.
 - Email provider and sender domain (before production).
@@ -69,5 +74,5 @@ Status: Not started / In progress / Done. Code and Tests: paths. Updated by `rev
 | F01-R3 | In progress (backend + mobile UI done; web portal UI pending) | `backend/src/LittleExplorers.Modules.Identity/`: ProfileEndpoints.cs, IProfileLimitProvider (default limit; F06 pending) ; `mobile/lib/features/accounts/` | `backend/tests/LittleExplorers.Identity.Tests/F01Tests.cs` ; `mobile/test/features/` |
 | F01-R4 | In progress (backend + mobile UI done; web portal UI pending) | `backend/src/LittleExplorers.Modules.Identity/`: ProfileEndpoints.cs, Contracts.cs (strict JSON) ; `mobile/lib/features/accounts/` | `backend/tests/LittleExplorers.Identity.Tests/F01Tests.cs` ; `mobile/test/features/` |
 | F01-R5 | In progress (backend + mobile UI done; web portal UI pending) | `backend/src/LittleExplorers.Modules.Identity/`: FamilyEndpoints.cs (PIN set/verify); `mobile/lib/features/accounts/` | `backend/tests/LittleExplorers.Identity.Tests/F01Tests.cs` ; `mobile/test/features/` |
-| F01-R6 | In progress (backend + mobile UI done; web portal UI pending) | `backend/src/LittleExplorers.Modules.Identity/`: FamilyEndpoints.cs (export, delete), AccountPurger.cs ; `mobile/lib/features/accounts/` | `backend/tests/LittleExplorers.Identity.Tests/F01Tests.cs` ; `mobile/test/features/` |
+| F01-R6 | In progress (backend done; mobile: delete-account request done, **data export and cancel-deletion UI pending** — needs an account-status endpoint and a file-save/share decision) | `backend/src/LittleExplorers.Modules.Identity/`: FamilyEndpoints.cs (export, delete), AccountPurger.cs ; `mobile/lib/features/accounts/` | `backend/tests/LittleExplorers.Identity.Tests/F01Tests.cs` ; `mobile/test/features/` |
 | F01-R7 | In progress (backend + mobile UI done; web portal UI pending) | `backend/src/LittleExplorers.Modules.Identity/`: AuthEndpoints.cs, ConsentRecord ; `mobile/lib/features/accounts/` | `backend/tests/LittleExplorers.Identity.Tests/F01Tests.cs` ; `mobile/test/features/` |

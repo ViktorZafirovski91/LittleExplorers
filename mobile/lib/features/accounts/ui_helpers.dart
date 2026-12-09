@@ -8,6 +8,7 @@ String errorText(AppLocalizations t, Object error) {
     return switch (error.failure) {
       ApiFailure.limitReached => t.limitReached,
       ApiFailure.network => t.networkError,
+      ApiFailure.rateLimited => t.rateLimited,
       _ => t.genericError,
     };
   }

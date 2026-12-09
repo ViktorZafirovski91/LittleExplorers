@@ -12,6 +12,7 @@ class FakeAccountsRepository implements AccountsRepository {
   final List<ChildProfile> profiles = [];
   final registered = <String>[];
   bool deleted = false;
+  final resetCodes = <String>[];
   int _next = 1;
 
   @override
@@ -19,7 +20,7 @@ class FakeAccountsRepository implements AccountsRepository {
 
   @override
   Future<void> register({required String email, required String password, required String policyVersion}) async {
-    if (password.length < 10) throw const ApiException(ApiFailure.validation, 'Password too short');
+    if (password.length < 10) throw const ApiException(ApiFailure.validation, fields: {'password'});
     registered.add('$email|$policyVersion');
   }
 
@@ -80,5 +81,13 @@ class FakeAccountsRepository implements AccountsRepository {
   Future<void> requestAccountDeletion(String password) async {
     if (password != 'Correct-Horse-9') throw const ApiException(ApiFailure.forbidden);
     deleted = true;
+  }
+
+  @override
+  Future<void> forgotPassword(String email) async => resetCodes.add('good-reset');
+
+  @override
+  Future<void> resetPassword({required String email, required String code, required String newPassword}) async {
+    if (code != 'good-reset' || newPassword.length < 10) throw const ApiException(ApiFailure.validation, fields: {'password'});
   }
 }
