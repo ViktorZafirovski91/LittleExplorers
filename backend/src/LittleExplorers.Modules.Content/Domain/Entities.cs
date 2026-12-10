@@ -102,3 +102,57 @@ public sealed class ContentRelease
     public string CreatedByName { get; set; } = string.Empty;
     public DateTimeOffset CreatedAt { get; set; }
 }
+
+public static class ReportReasons
+{
+    public const string Inappropriate = "inappropriate";
+    public static readonly IReadOnlyList<string> All = ["wrong_fact", "unclear", "typo_translation", "quiz_wrong", Inappropriate, "other"];
+}
+
+public static class ReportStatus
+{
+    public const string Open = "open";
+    public const string Triaged = "triaged";
+    public const string Resolved = "resolved";
+    public const string Rejected = "rejected";
+    public static readonly IReadOnlyList<string> All = [Open, Triaged, Resolved, Rejected];
+}
+
+/// <summary>
+/// A reader's error report on one translation (F02-R8, ADR-0005). Deliberately has no reporter identity,
+/// device or IP: the only free text is the optional <see cref="Note"/>, which needs a signed-in parent.
+/// </summary>
+public sealed class ContentReport
+{
+    public Guid Id { get; set; }
+    public Guid QuestionId { get; set; }
+    public string Locale { get; set; } = string.Empty;
+    public Guid TranslationId { get; set; }
+    public int RevisionAtReport { get; set; }
+    public string ReasonCode { get; set; } = string.Empty;
+    public string? Note { get; set; }
+    public int ReportCount { get; set; } = 1;
+    public string Status { get; set; } = ReportStatus.Open;
+    public DateTimeOffset CreatedAt { get; set; }
+    public DateTimeOffset LastReportedAt { get; set; }
+    public Guid? TriagedBy { get; set; }
+    public DateTimeOffset? TriagedAt { get; set; }
+    /// <summary>Staff member who closed the report (resolved or rejected).</summary>
+    public Guid? ResolvedBy { get; set; }
+    public string? ResolvedByName { get; set; }
+    public DateTimeOffset? ResolvedAt { get; set; }
+    public string? ResolutionNote { get; set; }
+    public int? ResolutionRevision { get; set; }
+}
+
+/// <summary>Append-only triage history of a report (staff actions only).</summary>
+public sealed class ContentReportEvent
+{
+    public Guid Id { get; set; }
+    public Guid ReportId { get; set; }
+    public string Action { get; set; } = string.Empty; // triaged | resolved | rejected
+    public Guid ActorId { get; set; }
+    public string ActorName { get; set; } = string.Empty;
+    public string? Note { get; set; }
+    public DateTimeOffset At { get; set; }
+}

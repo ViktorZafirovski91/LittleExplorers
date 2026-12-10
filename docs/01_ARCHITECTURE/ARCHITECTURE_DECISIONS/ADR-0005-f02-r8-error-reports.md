@@ -50,5 +50,16 @@ Would change if: spam proves unmanageable (set `RequireSignedIn=true`), or repor
 2. Retention: resolved and rejected reports keep their notes for 12 months, then the notes are deleted and the counts kept. (A purge job is part of the implementation or a tracked follow-up.)
 3. `inappropriate` reports do not hide the question; they go to Reviewer/Admin and follow the normal workflow.
 
+## Implementation notes (backend, 2026-12-10)
+- Config: `Content:Reports:RequireSignedIn` (default false; true makes anonymous requests 401), `PerMinute` (5), `PerDay` (30). One in-memory limiter per IP holds both windows (`ReportRateLimiter`); 429 on either.
+- "Signed in" = any valid bearer token (the Content module cannot tell parents from staff without Identity). A note without one is a 400; a whitespace-only note counts as no note. Control characters are removed, length is checked after cleaning (max 280). The note is never logged.
+- Body is read by hand and capped at 1024 bytes (413); unknown JSON fields are a 400. Success is always `202` with an empty body, also when collapsed or dropped by the cap.
+- Collapse: only noteless reports collapse, enforced by a partial unique index (open + no note) on (question, locale, reason); the count is incremented with one atomic UPDATE and a lost insert race falls back to it. Noted reports never collapse; the 6th open noted report for a translation is accepted (202) but not stored.
+- `revision_at_report` uses the revision the reader sent only if it is between 1 and the current revision, otherwise the current revision.
+- Status carries an EF concurrency token, so two editors cannot both close a report (loser gets 409). The `inappropriate` guard returns 403 to Author for triage, resolve and reject. Closed reports and a second triage are 409. Staff notes are capped at 1000 characters. Resolve/reject store the closing editor in `resolved_by`/`resolved_by_name`.
+- `GET /cms/reports` filters (status, locale, reason) run in SQL; ordering by `last_reported_at` and a 500-row cap are applied in memory (SQLite cannot ORDER BY DateTimeOffset). `GET /cms/reports/{id}` adds events and the translation's current revision, status and whether the question is archived.
+- Table and column names follow the module convention (PascalCase columns), not the snake_case sketch above.
+- Not built, tracked as follow-ups in the F02 brief: CMS inbox UI, 12-month note retention purge job.
+
 ## Related
 F02 brief (R8, acceptance 6) · ADR-0001, ADR-0003, ADR-0004 · F01 brief (R4, privacy) · F03, F04

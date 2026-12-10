@@ -22,6 +22,12 @@ public sealed class ContentApiFactory : WebApplicationFactory<Program>
     public const string AdminEmail = "admin@example.test";
 
     private readonly SqliteConnection _connection = new("DataSource=:memory:");
+    private readonly Dictionary<string, string> _settings;
+
+    public ContentApiFactory() : this([]) { }
+
+    /// <summary>Extra configuration, e.g. <c>Content:Reports:RequireSignedIn</c>.</summary>
+    public ContentApiFactory(Dictionary<string, string> settings) => _settings = settings;
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
@@ -30,6 +36,9 @@ public sealed class ContentApiFactory : WebApplicationFactory<Program>
         builder.UseSetting("Identity:AuthRequestsPerMinute", "100000");
         builder.UseSetting("Identity:BootstrapAdmin:Email", AdminEmail);
         builder.UseSetting("Identity:BootstrapAdmin:Password", Password);
+        builder.UseSetting("Content:Reports:PerMinute", "100000");
+        builder.UseSetting("Content:Reports:PerDay", "100000");
+        foreach (var (key, value) in _settings) builder.UseSetting(key, value);
         builder.ConfigureServices(services =>
         {
             services.RemoveAll<DbContextOptions<IdentityDb>>();

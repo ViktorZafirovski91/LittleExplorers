@@ -45,7 +45,7 @@ internal static class CmsEndpoints
         read.MapGet("/releases", ListReleases);
     }
 
-    private static Actor ActorOf(ClaimsPrincipal p) => new(
+    internal static Actor ActorOf(ClaimsPrincipal p) => new(
         Guid.Parse(p.FindFirstValue(ClaimTypes.NameIdentifier)!),
         p.FindFirstValue(ClaimTypes.Name) ?? p.FindFirstValue(ClaimTypes.Email) ?? "unknown",
         p.IsInRole(StaffRoles.Reviewer) || p.IsInRole(StaffRoles.Admin));
