@@ -20,6 +20,12 @@ export interface Capabilities {
   admin: boolean;
 }
 
+/** Answer of GET /auth/me. */
+export interface Me {
+  email: string | null;
+  roles: string[];
+}
+
 export interface TokenResponse {
   tokenType: string;
   accessToken: string;

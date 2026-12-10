@@ -21,7 +21,7 @@ export class AppComponent {
     });
   }
 
-  /** Human-readable summary of what this account can do (from the access probes, see ApiClient.probe). */
+  /** Human-readable summary of what this account can do (from GET /auth/me, see ApiClient.me). */
   access(): string {
     const c = this.session.caps();
     const parts = [c.write && 'edit content', c.review && 'review and approve', c.publish && 'publish', c.admin && 'manage staff'].filter(Boolean);

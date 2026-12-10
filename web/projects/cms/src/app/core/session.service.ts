@@ -1,10 +1,20 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
-import { Observable, finalize, forkJoin, map, shareReplay, switchMap, tap, throwError, catchError, of } from 'rxjs';
+import { Observable, finalize, map, shareReplay, switchMap, tap, throwError, catchError, of } from 'rxjs';
 import { Capabilities, TokenResponse } from '../models';
 import { ApiClient } from './api-client';
 
 export const STORAGE_KEY = 'cms.session';
+export function capabilitiesOf(roles: readonly string[]): Capabilities {
+  const has = (...names: string[]) => names.some((n) => roles.includes(n));
+  return {
+    write: has('Author', 'Reviewer', 'Admin'),
+    review: has('Reviewer', 'Admin'),
+    publish: has('Publisher', 'Admin'),
+    admin: has('Admin'),
+  };
+}
+
 export const NO_ACCESS: Capabilities = { write: false, review: false, publish: false, admin: false };
 
 interface Stored {
@@ -87,13 +97,9 @@ export class SessionService {
     void this.router.navigate(['/sign-in'], returnUrl && !returnUrl.startsWith('/sign-in') ? { queryParams: { returnUrl } } : {});
   }
 
+  /** Mirrors the API policies: write = Author/Reviewer/Admin, review = Reviewer/Admin, publish = Publisher/Admin, admin = Admin. */
   private discoverCapabilities(): Observable<Capabilities> {
-    return forkJoin({
-      write: this.api.probe('POST', '/cms/questions'),
-      review: this.api.probe('POST', '/cms/categories'),
-      publish: this.api.probe('POST', '/cms/releases/zz'),
-      admin: this.api.probe('POST', '/admin/staff'),
-    });
+    return this.api.me().pipe(map(({ roles }) => capabilitiesOf(roles)));
   }
 
   private set(s: Stored): void {

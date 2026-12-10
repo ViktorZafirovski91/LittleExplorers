@@ -31,7 +31,7 @@ internal static class CmsEndpoints
         read.MapGet("/questions/{id:guid}", GetQuestion);
         write.MapPost("/questions", CreateQuestion);
         write.MapPut("/questions/{id:guid}", UpdateQuestion);
-        write.MapPost("/questions/{id:guid}/archive", Archive);
+        review.MapPost("/questions/{id:guid}/archive", Archive);
 
         write.MapPut("/questions/{id:guid}/translations/{locale}", SaveTranslation);
         review.MapPost("/questions/{id:guid}/translations/{locale}/check", Check);
@@ -121,11 +121,13 @@ internal static class CmsEndpoints
     private static IResult? ValidateQuestion(QuestionRequest r)
     {
         var tags = r.Tags ?? [];
+        if (tags.Distinct(StringComparer.OrdinalIgnoreCase).Count() != tags.Length)
+            return Problems.Validation("tags", "Tags must not repeat.");
         if (tags.Length > 10 || tags.Any(t => string.IsNullOrWhiteSpace(t) || t.Length > 32 || t.Contains(',', StringComparison.Ordinal)))
             return Problems.Validation("tags", "At most 10 tags, each 1-32 characters without commas.");
         var bands = r.AgeBands ?? [];
-        if (bands.Length == 0 || bands.Any(b => !AgeBandValues.Contains(b)))
-            return Problems.Validation("ageBands", "Age bands must be a non-empty subset of 5-7, 8-10, 11-12.");
+        if (bands.Length == 0 || bands.Any(b => !AgeBandValues.Contains(b)) || bands.Distinct().Count() != bands.Length)
+            return Problems.Validation("ageBands", "Age bands must be a non-empty subset of 5-7, 8-10, 11-12, each at most once.");
         return null;
     }
 
@@ -161,13 +163,10 @@ internal static class CmsEndpoints
         return Results.NoContent();
     }
 
-    private static async Task<IResult> Archive(Guid id, ContentDb db)
+    private static async Task<IResult> Archive(Guid id, ClaimsPrincipal user, TranslationWorkflow wf)
     {
-        var q = await db.Questions.FirstOrDefaultAsync(x => x.Id == id);
-        if (q is null) return Results.NotFound();
-        q.Archived = true; // archived, never deleted: progress records may refer to it
-        await db.SaveChangesAsync();
-        return Results.NoContent();
+        var o = await wf.ArchiveAsync(id, ActorOf(user));
+        return o.Ok ? Results.NoContent() : Map(o, _ => null!);
     }
 
     private static async Task<IResult> ListQuestions(ContentDb db, string? locale, string? status, bool? includeArchived)

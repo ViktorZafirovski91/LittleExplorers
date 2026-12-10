@@ -66,26 +66,22 @@ describe('ApiClient', () => {
     expect(http.expectOne('/api/v1/admin/staff').request.body).toEqual({ email: 'e@x.test', password: 'pw', roles: ['Author'] });
   });
 
-  it('probe: 400 means allowed, 401/403 mean not allowed', () => {
-    const got: boolean[] = [];
-    for (const [path, status] of [['/cms/categories', 400], ['/admin/staff', 403], ['/cms/questions', 401]] as const) {
-      api.probe('POST', path).subscribe((v) => got.push(v));
-      http.expectOne(`/api/v1${path}`).flush({}, { status, statusText: 'x' });
-    }
-    expect(got).toEqual([true, false, false]);
+  it('me: reads the roles with a GET and sends nothing else', () => {
+    let got: unknown;
+    api.me().subscribe((m) => (got = m));
+    const r = http.expectOne('/api/v1/auth/me');
+    expect(r.request.method).toBe('GET');
+    r.flush({ email: 'a@x.test', roles: ['Reviewer'] });
+    expect(got).toEqual({ email: 'a@x.test', roles: ['Reviewer'] });
   });
 
-  it('probe: any other outcome is an error, never "no access"', () => {
-    for (const status of [0, 429, 500, 503, 404]) {
+  it('me: every failure is a retryable ProbeError, never "no access"', () => {
+    for (const status of [0, 401, 403, 429, 500, 503, 404]) {
       let err: unknown;
-      api.probe('POST', '/cms/categories').subscribe({ error: (e) => (err = e) });
-      http.expectOne('/api/v1/cms/categories').flush({}, { status, statusText: 'x' });
+      api.me().subscribe({ error: (e) => (err = e) });
+      http.expectOne('/api/v1/auth/me').flush({}, { status, statusText: 'x' });
       expect(err instanceof ProbeError).withContext(String(status)).toBeTrue();
     }
-    let ok2xx: unknown;
-    api.probe('POST', '/cms/categories').subscribe({ error: (e) => (ok2xx = e) });
-    http.expectOne('/api/v1/cms/categories').flush({});
-    expect(ok2xx instanceof ProbeError).toBeTrue();
   });
 
   it('lists reports with only the filters that are set, and reads one by id', () => {

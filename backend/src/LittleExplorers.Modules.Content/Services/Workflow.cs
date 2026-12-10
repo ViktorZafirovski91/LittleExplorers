@@ -97,6 +97,30 @@ public sealed class TranslationWorkflow(ContentDb db, IStaffDirectory staff, IOp
         {
             return false;
         }
+        catch (DbUpdateException ex) when (DbErrors.IsUniqueViolation(ex))
+        {
+            // Two first saves of the same question + language raced: the loser hits the unique index.
+            return false;
+        }
+    }
+
+    /// <summary>
+    /// Takes a question out of future releases. Archiving removes approved content from the library without a new
+    /// review, so it is a Reviewer/Admin action and every translation gets a history entry (who and when).
+    /// </summary>
+    public async Task<Outcome<bool>> ArchiveAsync(Guid questionId, Actor actor, CancellationToken ct = default)
+    {
+        if (!actor.CanReview) return Outcome.Fail<bool>(Failure.Forbidden, "Only a Reviewer or Admin can archive a question.");
+        var q = await db.Questions.FirstOrDefaultAsync(x => x.Id == questionId, ct);
+        if (q is null) return Outcome.Fail<bool>(Failure.NotFound, "Question not found.");
+        if (q.Archived) return Outcome.Success(true); // already archived: nothing to record again
+        q.Archived = true; // archived, never deleted: progress records may refer to it
+        foreach (var t in await db.QuestionTranslations.Where(x => x.QuestionId == questionId).ToListAsync(ct))
+        {
+            Record(t, "archived", actor); // status and revision stay as they were; only the history gains an entry
+        }
+        if (!await TrySaveAsync(ct)) return Outcome.Fail<bool>(Failure.Conflict, "The question was changed by someone else. Reload and try again.");
+        return Outcome.Success(true);
     }
 
     /// <summary>
