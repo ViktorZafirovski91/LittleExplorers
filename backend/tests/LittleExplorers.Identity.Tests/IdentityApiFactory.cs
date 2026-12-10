@@ -5,10 +5,13 @@ using System.Text.RegularExpressions;
 using LittleExplorers.Modules.Identity.Data;
 using LittleExplorers.Modules.Identity.Email;
 using LittleExplorers.Modules.Identity.Services;
+using LittleExplorers.Modules.Learning.Data;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.EntityFrameworkCore.Storage;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 
@@ -41,10 +44,15 @@ public sealed class IdentityApiFactory : WebApplicationFactory<Program>
             services.RemoveAll<DbContextOptions<IdentityDb>>();
             services.RemoveAll<IdentityDb>();
             services.AddDbContext<IdentityDb>(o => o.UseSqlite(_connection));
+            // Profile deletion and the account purge also erase Learning data, so Learning shares the test database.
+            services.RemoveAll<DbContextOptions<LearningDb>>();
+            services.RemoveAll<LearningDb>();
+            services.AddDbContext<LearningDb>(o => o.UseSqlite(_connection));
             services.RemoveAll<IEmailSender>();
             services.AddSingleton<IEmailSender>(Emails);
             using var scope = services.BuildServiceProvider().CreateScope();
             scope.ServiceProvider.GetRequiredService<IdentityDb>().Database.EnsureCreated();
+            scope.ServiceProvider.GetRequiredService<LearningDb>().GetService<IRelationalDatabaseCreator>().CreateTables();
         });
     }
 

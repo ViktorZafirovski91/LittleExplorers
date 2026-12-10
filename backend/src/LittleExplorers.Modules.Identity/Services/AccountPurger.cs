@@ -1,4 +1,5 @@
 using LittleExplorers.Modules.Identity.Data;
+using LittleExplorers.SharedKernel;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
@@ -7,7 +8,7 @@ using Microsoft.Extensions.Options;
 namespace LittleExplorers.Modules.Identity.Services;
 
 /// <summary>Hard-deletes accounts whose deletion grace period has elapsed (ADR-0003).</summary>
-public sealed class AccountPurger(IdentityDb db, IOptions<FamilyOptions> options)
+public sealed class AccountPurger(IdentityDb db, IOptions<FamilyOptions> options, IEnumerable<IProfileDataEraser> erasers)
 {
     public async Task<int> PurgeAsync(DateTimeOffset now, CancellationToken ct = default)
     {
@@ -17,8 +18,13 @@ public sealed class AccountPurger(IdentityDb db, IOptions<FamilyOptions> options
         var due = pending.Where(u => u.DeletionRequestedAt <= cutoff).ToList();
         if (due.Count == 0) return 0;
         var ids = due.Select(u => u.Id).ToList();
+        var profiles = await db.ChildProfiles.Where(p => ids.Contains(p.FamilyId)).ToListAsync(ct);
+        // Other modules' child data goes first: if one fails the account stays and the next run retries (nothing is orphaned).
+        var profileIds = profiles.Select(p => p.Id).ToList();
+        if (profileIds.Count > 0)
+            foreach (var eraser in erasers) await eraser.EraseAsync(profileIds, ct);
         // Delete dependants explicitly so this works regardless of provider cascade support.
-        db.ChildProfiles.RemoveRange(await db.ChildProfiles.Where(p => ids.Contains(p.FamilyId)).ToListAsync(ct));
+        db.ChildProfiles.RemoveRange(profiles);
         db.ConsentRecords.RemoveRange(await db.ConsentRecords.Where(c => ids.Contains(c.FamilyId)).ToListAsync(ct));
         db.Users.RemoveRange(due);
         await db.SaveChangesAsync(ct);

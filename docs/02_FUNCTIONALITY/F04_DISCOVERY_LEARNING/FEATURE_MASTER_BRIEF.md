@@ -71,9 +71,9 @@ Status: Not started / In progress / Done. Code and Tests: paths. Updated by `rev
 | F04-R2 | Not started | – | – |
 | F04-R3 | Not started | – | – |
 | F04-R4 | Not started | – | – |
-| F04-R5 | Not started | – | – |
-| F04-R6 | Not started | – | – |
-| F04-R7 | Not started | – | – |
+| F04-R5 | In progress (backend half, slice S3; mobile screens not built; tests written, not executed locally, CI is the verification; assumptions listed in ADR-0007 S3 notes): quiz result storage and aggregates | `backend/src/LittleExplorers.Modules.Learning/` (Domain, Data/Migrations, Services/ProgressRecorder.cs, Endpoints); contract: `LEARNING_API.md` | `backend/tests/LittleExplorers.Learning.Tests/LearningTests.cs` |
+| F04-R6 | In progress (backend half, slice S3; mobile screens not built; tests written, not executed locally, CI is the verification; assumptions listed in ADR-0007 S3 notes): favourites endpoints | `backend/src/LittleExplorers.Modules.Learning/` (Domain, Data/Migrations, Services/ProgressRecorder.cs, Endpoints); contract: `LEARNING_API.md` | `backend/tests/LittleExplorers.Learning.Tests/LearningTests.cs` |
+| F04-R7 | In progress (backend half, slice S3; mobile screens not built; tests written, not executed locally, CI is the verification; assumptions listed in ADR-0007 S3 notes): progress endpoint, meaningfully viewed flag (15 s / scrolled to end / quiz started); categories explored not served yet | `backend/src/LittleExplorers.Modules.Learning/` (Domain, Data/Migrations, Services/ProgressRecorder.cs, Endpoints); contract: `LEARNING_API.md` | `backend/tests/LittleExplorers.Learning.Tests/LearningTests.cs` |
 | F04-R8 | Not started | – | – |
 | F04-R9 | In progress (server side only, slice S1: public catalog shows locked questions by title; full release needs login and entitlement via the stub `IEntitlementReader`; F06 and the mobile locked-item UI are not built; tests written, not executed locally, CI is the verification) | `backend/src/LittleExplorers.Modules.Content/`: Services/ReleaseCatalog.cs, Services/ReleasePublisher.cs, Endpoints/PublicEndpoints.cs, Data/Migrations/*AddReleaseCatalog*; `LittleExplorers.SharedKernel/Entitlements.cs` | `backend/tests/LittleExplorers.Content.Tests/PremiumGateTests.cs` |
-| F04-R10 | Not started | – | – |
+| F04-R10 | In progress (backend half, slice S3; mobile screens not built; tests written, not executed locally, CI is the verification; assumptions listed in ADR-0007 S3 notes): closed-schema events, 13-month raw retention, erased with the profile | `backend/src/LittleExplorers.Modules.Learning/` (Domain, Data/Migrations, Services/ProgressRecorder.cs, Endpoints); contract: `LEARNING_API.md`; `LittleExplorers.SharedKernel/Profiles.cs` | `LearningTests.cs`, `SchemaTests.cs` |

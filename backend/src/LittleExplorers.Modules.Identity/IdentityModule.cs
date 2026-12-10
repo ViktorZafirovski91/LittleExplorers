@@ -76,6 +76,7 @@ public static class IdentityModule
         services.TryAddScoped<IProfileLimitProvider, ConfiguredProfileLimitProvider>();
         services.AddScoped<AccountPurger>();
         services.AddScoped<IStaffDirectory, StaffDirectory>();
+        services.AddScoped<IProfileDirectory, ProfileDirectory>();
         services.AddHostedService<StaffBootstrapper>();
         services.AddHostedService<AccountPurgeService>();
         return services;

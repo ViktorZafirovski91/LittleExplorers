@@ -5,6 +5,7 @@ using LittleExplorers.Modules.Identity.Domain;
 using LittleExplorers.Modules.Identity.Services;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
@@ -89,11 +90,14 @@ internal static class ProfileEndpoints
         return Results.Ok(ToResponse(p));
     }
 
-    private static async Task<IResult> Delete(Guid id, ClaimsPrincipal principal, IdentityDb db)
+    private static async Task<IResult> Delete(
+        Guid id, ClaimsPrincipal principal, IdentityDb db, [FromServices] IEnumerable<IProfileDataEraser> erasers)
     {
         var familyId = FamilyEndpoints.FamilyId(principal);
         var p = await db.ChildProfiles.FirstOrDefaultAsync(x => x.Id == id && x.FamilyId == familyId);
         if (p is null) return Results.NotFound();
+        // Child data held by other modules (progress, favourites) is removed with the profile (F01-R6, F04-R10).
+        foreach (var eraser in erasers) await eraser.EraseAsync([id]);
         db.ChildProfiles.Remove(p);
         await db.SaveChangesAsync();
         return Results.NoContent();
