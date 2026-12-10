@@ -186,7 +186,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get deleteAccountConfirm => 'Enter your password to confirm.';
 
   @override
-  String get accountDeletionRequested => 'Deletion requested.';
+  String get accountDeletionRequested =>
+      'Deletion requested. Your account is kept for 30 days. Sign in again and choose \"Cancel account deletion\" in Settings to keep it.';
 
   @override
   String get incorrectPassword => 'Incorrect password.';
@@ -235,4 +236,33 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get notInYourLanguage => 'Not in your language yet';
+
+  @override
+  String get exportData => 'Export family data';
+
+  @override
+  String get exportDataHelp =>
+      'Get a readable copy of your account, child profiles and consent records.';
+
+  @override
+  String get exportDataPrepare => 'Prepare export';
+
+  @override
+  String get exportDataCopy => 'Copy to clipboard';
+
+  @override
+  String get exportDataCopied => 'Copied.';
+
+  @override
+  String get exportDataRetry => 'Try again';
+
+  @override
+  String get cancelDeletion => 'Cancel account deletion';
+
+  @override
+  String get cancelDeletionHelp =>
+      'Changed your mind? Keep your account if you asked to delete it in the last 30 days.';
+
+  @override
+  String get cancelDeletionDone => 'Done. Your account will not be deleted.';
 }

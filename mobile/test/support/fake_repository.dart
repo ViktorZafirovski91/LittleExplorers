@@ -12,6 +12,10 @@ class FakeAccountsRepository implements AccountsRepository {
   final List<ChildProfile> profiles = [];
   final registered = <String>[];
   bool deleted = false;
+  int cancelCount = 0;
+  int exportCount = 0;
+  ApiException? exportError;
+  ApiException? cancelError;
   final resetCodes = <String>[];
   int _next = 1;
 
@@ -81,6 +85,20 @@ class FakeAccountsRepository implements AccountsRepository {
   Future<void> requestAccountDeletion(String password) async {
     if (password != 'Correct-Horse-9') throw const ApiException(ApiFailure.forbidden);
     deleted = true;
+  }
+
+  @override
+  Future<void> cancelAccountDeletion() async {
+    if (cancelError != null) throw cancelError!;
+    cancelCount++;
+    deleted = false;
+  }
+
+  @override
+  Future<String> exportFamilyData() async {
+    if (exportError != null) throw exportError!;
+    exportCount++;
+    return '{\n  "account": {\n    "email": "parent@example.test"\n  },\n  "profiles": [${profiles.map((p) => '"${p.displayName}"').join(', ')}]\n}';
   }
 
   @override

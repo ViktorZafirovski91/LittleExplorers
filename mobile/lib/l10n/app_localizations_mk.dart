@@ -187,7 +187,8 @@ class AppLocalizationsMk extends AppLocalizations {
   String get deleteAccountConfirm => 'Внеси ја лозинката за потврда.';
 
   @override
-  String get accountDeletionRequested => 'Бришењето е побарано.';
+  String get accountDeletionRequested =>
+      'Бришењето е побарано. Профилот се чува 30 дена. Најави се повторно и избери „Откажи го бришењето на профилот“ во Поставки за да го задржиш.';
 
   @override
   String get incorrectPassword => 'Погрешна лозинка.';
@@ -236,4 +237,33 @@ class AppLocalizationsMk extends AppLocalizations {
 
   @override
   String get notInYourLanguage => 'Уште не е на твојот јазик';
+
+  @override
+  String get exportData => 'Извези ги податоците на семејството';
+
+  @override
+  String get exportDataHelp =>
+      'Добиј читлива копија од профилот, детските профили и согласностите.';
+
+  @override
+  String get exportDataPrepare => 'Подготви извоз';
+
+  @override
+  String get exportDataCopy => 'Копирај';
+
+  @override
+  String get exportDataCopied => 'Копирано.';
+
+  @override
+  String get exportDataRetry => 'Обиди се повторно';
+
+  @override
+  String get cancelDeletion => 'Откажи го бришењето на профилот';
+
+  @override
+  String get cancelDeletionHelp =>
+      'Се премисли? Задржи го профилот ако си побарал бришење во последните 30 дена.';
+
+  @override
+  String get cancelDeletionDone => 'Готово. Профилот нема да биде избришан.';
 }

@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 
 import '../../core/api_client.dart';
@@ -17,6 +18,10 @@ abstract class AccountsRepository {
   Future<PinResult> verifyPin(String pin);
   Future<void> setPin(String pin, {String? currentPin, String? currentPassword});
   Future<void> requestAccountDeletion(String password);
+  Future<void> cancelAccountDeletion();
+
+  /// The family's data as readable, pretty-printed JSON (F01-R6).
+  Future<String> exportFamilyData();
   Future<void> forgotPassword(String email);
   Future<void> resetPassword({required String email, required String code, required String newPassword});
 }
@@ -134,6 +139,20 @@ class ApiAccountsRepository implements AccountsRepository {
   Future<void> requestAccountDeletion(String password) async {
     final r = await _call(() => _api.post('/family/delete', {'password': password}));
     if (!r.ok) throw _fail(r);
+  }
+
+  @override
+  Future<void> cancelAccountDeletion() async {
+    final r = await _call(() => _api.post('/family/delete/cancel'));
+    if (!r.ok) throw _fail(r);
+  }
+
+  @override
+  Future<String> exportFamilyData() async {
+    final r = await _call(() => _api.get('/family/export'));
+    if (!r.ok) throw _fail(r);
+    if (r.body == null) throw const ApiException(ApiFailure.unknown);
+    return const JsonEncoder.withIndent('  ').convert(r.body);
   }
 
   @override

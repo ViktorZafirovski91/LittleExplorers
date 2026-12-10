@@ -63,7 +63,7 @@
   "deleteAccount": "Delete account",
   "deleteAccountWarning": "Your account and all profiles will be deleted after 30 days.",
   "deleteAccountConfirm": "Enter your password to confirm.",
-  "accountDeletionRequested": "Deletion requested.",
+  "accountDeletionRequested": "Deletion requested. Your account is kept for 30 days. Sign in again and choose \"Cancel account deletion\" in Settings to keep it.",
   "incorrectPassword": "Incorrect password.",
   "rateLimited": "Too many attempts. Please wait a minute and try again.",
   "emailInvalid": "Enter a valid email address.",
@@ -78,5 +78,14 @@
   "resetSent": "If an account exists, we sent an email.",
   "chooseLanguageTitle": "Choose your language",
   "continueLabel": "Continue",
-  "notInYourLanguage": "Not in your language yet"
+  "notInYourLanguage": "Not in your language yet",
+  "exportData": "Export family data",
+  "exportDataHelp": "Get a readable copy of your account, child profiles and consent records.",
+  "exportDataPrepare": "Prepare export",
+  "exportDataCopy": "Copy to clipboard",
+  "exportDataCopied": "Copied.",
+  "exportDataRetry": "Try again",
+  "cancelDeletion": "Cancel account deletion",
+  "cancelDeletionHelp": "Changed your mind? Keep your account if you asked to delete it in the last 30 days.",
+  "cancelDeletionDone": "Done. If a deletion was pending, it is cancelled and your account stays."
 }

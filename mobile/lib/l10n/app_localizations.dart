@@ -434,7 +434,7 @@ abstract class AppLocalizations {
   /// No description provided for @accountDeletionRequested.
   ///
   /// In en, this message translates to:
-  /// **'Deletion requested.'**
+  /// **'Deletion requested. Your account is kept for 30 days. Sign in again and choose \"Cancel account deletion\" in Settings to keep it.'**
   String get accountDeletionRequested;
 
   /// No description provided for @incorrectPassword.
@@ -526,6 +526,60 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Not in your language yet'**
   String get notInYourLanguage;
+
+  /// No description provided for @exportData.
+  ///
+  /// In en, this message translates to:
+  /// **'Export family data'**
+  String get exportData;
+
+  /// No description provided for @exportDataHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Get a readable copy of your account, child profiles and consent records.'**
+  String get exportDataHelp;
+
+  /// No description provided for @exportDataPrepare.
+  ///
+  /// In en, this message translates to:
+  /// **'Prepare export'**
+  String get exportDataPrepare;
+
+  /// No description provided for @exportDataCopy.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy to clipboard'**
+  String get exportDataCopy;
+
+  /// No description provided for @exportDataCopied.
+  ///
+  /// In en, this message translates to:
+  /// **'Copied.'**
+  String get exportDataCopied;
+
+  /// No description provided for @exportDataRetry.
+  ///
+  /// In en, this message translates to:
+  /// **'Try again'**
+  String get exportDataRetry;
+
+  /// No description provided for @cancelDeletion.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel account deletion'**
+  String get cancelDeletion;
+
+  /// No description provided for @cancelDeletionHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Changed your mind? Keep your account if you asked to delete it in the last 30 days.'**
+  String get cancelDeletionHelp;
+
+  /// No description provided for @cancelDeletionDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Done. Your account will not be deleted.'**
+  String get cancelDeletionDone;
 }
 
 class _AppLocalizationsDelegate
