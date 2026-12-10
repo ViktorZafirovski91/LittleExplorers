@@ -1,0 +1,134 @@
+import 'package:material_ui/material_ui.dart';
+
+import '../../l10n/app_localizations.dart';
+import 'activity_controller.dart';
+import 'library.dart';
+import 'models.dart';
+
+/// Quiz for one question (F04-R5). Multiple choice and true/false, one item at a time, instant feedback, and no pass or fail:
+/// the end shows "x of y" and the child may retake as often as they like. Feedback is computed here from the release.
+class QuizScreen extends StatefulWidget {
+  const QuizScreen({super.key, required this.item, required this.activity});
+  final LibraryQuestion item;
+  final ActivityController activity;
+
+  @override
+  State<QuizScreen> createState() => _QuizScreenState();
+}
+
+class _QuizScreenState extends State<QuizScreen> {
+  late final List<QuizItem> _items = widget.item.question.quiz;
+  int _index = 0;
+  int _correct = 0;
+  int? _chosen; // option picked for the current item; locks the item and shows feedback
+  bool _finished = false;
+
+  @override
+  void initState() {
+    super.initState();
+    widget.activity.recordQuizStarted(widget.item.question.id, widget.item.language);
+  }
+
+  void _choose(int option) {
+    if (_chosen != null) return;
+    setState(() {
+      _chosen = option;
+      if (option == _items[_index].correctIndex) _correct++;
+    });
+  }
+
+  void _next() {
+    if (_index + 1 < _items.length) {
+      setState(() {
+        _index++;
+        _chosen = null;
+      });
+      return;
+    }
+    setState(() => _finished = true);
+    // Every completed run is recorded, retakes included.
+    widget.activity.recordQuizCompleted(widget.item.question.id, widget.item.language, correct: _correct, total: _items.length);
+  }
+
+  void _retake() => setState(() {
+        _index = 0;
+        _correct = 0;
+        _chosen = null;
+        _finished = false;
+      });
+
+  @override
+  Widget build(BuildContext context) {
+    final t = AppLocalizations.of(context)!;
+    return Scaffold(
+      appBar: AppBar(title: Text(t.quizTitle)),
+      body: _finished ? _result(t) : _itemView(t),
+    );
+  }
+
+  Widget _itemView(AppLocalizations t) {
+    final theme = Theme.of(context);
+    final item = _items[_index];
+    final chosen = _chosen;
+    final last = _index + 1 == _items.length;
+    return ListView(padding: const EdgeInsets.all(16), children: [
+      Text(t.quizProgress(_index + 1, _items.length), key: const Key('quiz-progress'), style: theme.textTheme.labelLarge),
+      const SizedBox(height: 8),
+      Text(item.prompt, key: const Key('quiz-prompt'), style: theme.textTheme.titleLarge),
+      const SizedBox(height: 16),
+      for (var i = 0; i < item.options.length; i++) _option(item, i, chosen),
+      if (chosen != null) ...[
+        const SizedBox(height: 8),
+        Semantics(
+          liveRegion: true,
+          child: Text(
+            chosen == item.correctIndex ? t.quizCorrect : t.quizWrong(item.options[item.correctIndex]),
+            key: const Key('quiz-feedback'),
+            style: theme.textTheme.titleMedium,
+          ),
+        ),
+        const SizedBox(height: 16),
+        FilledButton(key: const Key('quiz-next'), onPressed: _next, child: Text(last ? t.quizFinish : t.quizNext)),
+      ],
+    ]);
+  }
+
+  Widget _option(QuizItem item, int i, int? chosen) {
+    final isCorrect = i == item.correctIndex;
+    final picked = chosen == i;
+    // After answering, show the right answer and the child's pick; wrong picks are marked gently, no red alarm.
+    final icon = chosen == null
+        ? null
+        : isCorrect
+            ? const Icon(Icons.check_circle, color: Colors.green)
+            : picked
+                ? const Icon(Icons.cancel_outlined)
+                : null;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: OutlinedButton(
+        key: Key('quiz-option-$i'),
+        style: OutlinedButton.styleFrom(
+          alignment: Alignment.centerLeft,
+          minimumSize: const Size.fromHeight(56),
+          side: BorderSide(width: picked || (chosen != null && isCorrect) ? 2 : 1, color: Theme.of(context).colorScheme.outline),
+        ),
+        onPressed: chosen == null ? () => _choose(i) : null,
+        child: Row(children: [Expanded(child: Text(item.options[i])), ?icon]),
+      ),
+    );
+  }
+
+  Widget _result(AppLocalizations t) {
+    final theme = Theme.of(context);
+    return ListView(padding: const EdgeInsets.all(24), children: [
+      Text(t.quizResult(_correct, _items.length), key: const Key('quiz-result'), style: theme.textTheme.headlineMedium, textAlign: TextAlign.center),
+      const SizedBox(height: 8),
+      Text(t.quizResultNote, textAlign: TextAlign.center),
+      const SizedBox(height: 24),
+      FilledButton(key: const Key('quiz-retake'), onPressed: _retake, child: Text(t.quizTryAgain)),
+      const SizedBox(height: 8),
+      OutlinedButton(key: const Key('quiz-back'), onPressed: () => Navigator.of(context).pop(), child: Text(t.quizBack)),
+    ]);
+  }
+}

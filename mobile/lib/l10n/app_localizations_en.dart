@@ -327,4 +327,110 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get closeLabel => 'OK';
+
+  @override
+  String get dailyTitle => 'Question of the day';
+
+  @override
+  String get favoritesTitle => 'My favourites';
+
+  @override
+  String get progressTitle => 'My progress';
+
+  @override
+  String get addFavorite => 'Add to favourites';
+
+  @override
+  String get removeFavorite => 'Remove from favourites';
+
+  @override
+  String get favoriteLimit =>
+      'You have a lot of favourites already. Remove one to add another.';
+
+  @override
+  String get saveFailed =>
+      'That didn\'t work. Check your internet and try again.';
+
+  @override
+  String get noFavorites =>
+      'No favourites yet. Tap the heart on a question to keep it here.';
+
+  @override
+  String get favoritesLoadFailed =>
+      'Your favourites could not be loaded right now.';
+
+  @override
+  String get startQuiz => 'Try a quiz';
+
+  @override
+  String get quizTitle => 'Quiz';
+
+  @override
+  String quizProgress(int current, int total) {
+    return 'Question $current of $total';
+  }
+
+  @override
+  String get quizCorrect => 'That\'s right!';
+
+  @override
+  String quizWrong(String answer) {
+    return 'Not quite. The right answer is: $answer';
+  }
+
+  @override
+  String get quizNext => 'Next';
+
+  @override
+  String get quizFinish => 'See how I did';
+
+  @override
+  String quizResult(int correct, int total) {
+    return 'You got $correct of $total right.';
+  }
+
+  @override
+  String get quizResultNote => 'You can try as many times as you like.';
+
+  @override
+  String get quizTryAgain => 'Try again';
+
+  @override
+  String get quizBack => 'Back to the question';
+
+  @override
+  String get progressExplored => 'Questions explored';
+
+  @override
+  String get progressQuizzes => 'Quizzes finished';
+
+  @override
+  String get progressCategories => 'Categories explored';
+
+  @override
+  String get progressFavorites => 'Favourites';
+
+  @override
+  String get progressByCategory => 'By category';
+
+  @override
+  String categoryProgress(int done, int total) {
+    return '$done of $total';
+  }
+
+  @override
+  String get progressQuizSection => 'My quiz scores';
+
+  @override
+  String quizBestLast(int best, int latest, int total) {
+    return 'Best: $best of $total · Last: $latest of $total';
+  }
+
+  @override
+  String get progressEmpty =>
+      'Nothing here yet. Open a question to start exploring!';
+
+  @override
+  String get progressLoadFailed =>
+      'Your progress could not be loaded right now.';
 }

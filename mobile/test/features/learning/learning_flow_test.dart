@@ -2,12 +2,14 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:little_explorers/core/locale_store.dart';
 import 'package:little_explorers/features/accounts/models.dart';
 import 'package:little_explorers/features/accounts/session_controller.dart';
+import 'package:little_explorers/features/learning/activity_controller.dart';
 import 'package:little_explorers/features/learning/content_repository.dart';
 import 'package:little_explorers/features/learning/learning_controller.dart';
 import 'package:little_explorers/main.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../support/content_fixtures.dart';
+import '../../support/fake_learning.dart';
 import '../../support/fake_repository.dart';
 
 Future<FakeContentRepository> openChildHome(
@@ -16,6 +18,8 @@ Future<FakeContentRepository> openChildHome(
   String ageBand = '5-7',
   String learning = 'mk',
   Locale locale = const Locale('en'),
+  FakeLearningRepository? learningApi,
+  DateTime Function()? now,
 }) async {
   final repo = FakeAccountsRepository(pin: '4821', signedIn: true);
   repo.profiles.add(ChildProfile(id: 'p1', displayName: 'Sunny', avatar: 'fox', ageBand: ageBand, appLanguage: 'mk', learningLanguage: learning));
@@ -23,7 +27,7 @@ Future<FakeContentRepository> openChildHome(
   await session.start();
   session.pinEnsured = true;
   session.enterChildMode(session.profiles.first);
-  await tester.pumpWidget(WhyApp(controller: session, learning: LearningController(content), locale: locale));
+  await tester.pumpWidget(WhyApp(controller: session, learning: LearningController(content, now: now), activity: ActivityController(learningApi ?? FakeLearningRepository()), locale: locale));
   await tester.pumpAndSettle();
   return content;
 }

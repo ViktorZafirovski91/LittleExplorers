@@ -1,4 +1,4 @@
-/// Parsed release (ADR-0004 payload, ADR-0007 catalog view). Quiz data is ignored until slice S3.
+/// Parsed release (ADR-0004 payload, ADR-0007 catalog view).
 class Release {
   const Release({required this.language, required this.version, required this.categories, required this.questions});
 
@@ -43,6 +43,29 @@ class Source {
   final String? url;
 }
 
+/// One quiz item (F02-R9): multiple choice (2-4 options) or true/false (2 options). Feedback is computed on the device.
+class QuizItem {
+  const QuizItem({required this.kind, required this.prompt, required this.options, required this.correctIndex});
+  final String kind;
+  final String prompt;
+  final List<String> options;
+  final int correctIndex;
+
+  /// Null when the item is malformed (so one bad item never breaks the whole release).
+  static QuizItem? tryParse(Object? json) {
+    if (json is! Map<String, dynamic>) return null;
+    final options = json['options'];
+    final index = json['correctIndex'];
+    final prompt = json['prompt'];
+    if (options is! List || options.length < 2 || options.any((o) => o is! String) || index is! int || prompt is! String) return null;
+    if (index < 0 || index >= options.length) return null;
+    return QuizItem(kind: json['kind'] as String? ?? 'multiple_choice', prompt: prompt, options: options.cast<String>(), correctIndex: index);
+  }
+}
+
+/// The server accepts at most 50 items per `quiz_completed` (`total <= 50`).
+const maxQuizItems = 50;
+
 class Question {
   const Question({
     required this.id,
@@ -55,6 +78,7 @@ class Question {
     this.levels,
     this.learningObjective,
     this.sources = const [],
+    this.quiz = const [],
   });
 
   factory Question.fromJson(Map<String, dynamic> json) {
@@ -80,6 +104,10 @@ class Question {
         for (final s in (json['sources'] as List? ?? const []))
           Source(citation: (s as Map<String, dynamic>)['citation'] as String, url: s['url'] as String?),
       ],
+      quiz: [
+        for (final item in (json['quiz'] as List? ?? const []))
+          ?QuizItem.tryParse(item),
+      ].take(maxQuizItems).toList(),
     );
   }
 
@@ -93,6 +121,9 @@ class Question {
   final Levels? levels;
   final String? learningObjective;
   final List<Source> sources;
+
+  /// Empty for locked questions and for questions without a quiz (the quiz step is then skipped).
+  final List<QuizItem> quiz;
 
   /// True when this device holds the text. A premium question in the public catalog has a title only (F04-R9).
   bool get hasText => levels != null;

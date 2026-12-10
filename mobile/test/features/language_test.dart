@@ -1,3 +1,4 @@
+import 'package:little_explorers/features/learning/activity_controller.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:little_explorers/core/locale_store.dart';
@@ -11,11 +12,12 @@ import 'package:little_explorers/main.dart';
 
 import '../support/content_fixtures.dart';
 import '../support/fake_repository.dart';
+import '../support/fake_learning.dart';
 
 Future<SessionController> launch(WidgetTester tester, {String? device, LocaleStore? store, FakeAccountsRepository? repo}) async {
   final controller = SessionController(repo ?? FakeAccountsRepository(), localeStore: store, deviceLocale: device);
   await controller.start();
-  await tester.pumpWidget(WhyApp(controller: controller, learning: LearningController(FakeContentRepository())));
+  await tester.pumpWidget(WhyApp(controller: controller, learning: LearningController(FakeContentRepository()), activity: ActivityController(FakeLearningRepository())));
   await tester.pumpAndSettle();
   return controller;
 }

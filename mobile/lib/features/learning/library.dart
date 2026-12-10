@@ -1,3 +1,5 @@
+import 'package:crypto/crypto.dart';
+
 import '../accounts/models.dart';
 import '../language/locale_resolution.dart';
 import 'models.dart';
@@ -44,6 +46,24 @@ class ContentLibrary {
   LibraryQuestion? byId(String id) => _byId[id];
 
   List<LibraryQuestion> inCategory(String categoryId) => [for (final q in _byId.values) if (q.question.categoryId == categoryId) q];
+
+  /// F04-R1 daily question (ADR-0007 section 1): the free question with text whose hash of (date, id) is lowest, so it is the
+  /// same for everyone on a date, works offline and rarely changes when questions are added. The date is the device's local
+  /// calendar day. Null when no free question exists.
+  LibraryQuestion? dailyQuestion(DateTime date) {
+    final day = '${date.year.toString().padLeft(4, '0')}-${date.month.toString().padLeft(2, '0')}-${date.day.toString().padLeft(2, '0')}';
+    LibraryQuestion? best;
+    String? bestHash;
+    for (final q in _byId.values) {
+      if (!q.question.isFree || !q.question.hasText) continue;
+      final hash = sha256.convert('$day|${q.question.id}'.codeUnits).toString();
+      if (bestHash == null || hash.compareTo(bestHash) < 0) {
+        best = q;
+        bestHash = hash;
+      }
+    }
+    return best;
+  }
 
   /// F04-R4: questions sharing tags first (most shared first), then the same category; stable by id; at most [limit].
   List<LibraryQuestion> related(String id, {int limit = 5}) {

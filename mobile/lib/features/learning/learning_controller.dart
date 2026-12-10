@@ -10,8 +10,11 @@ enum LearningStatus { idle, loading, ready, offline, error }
 /// State for the browse and read screens. A release is pinned for the running session (ADR-0007): it is loaded once per
 /// language and changes only on [load] with `refresh: true` (pull-to-refresh) or on the next app launch.
 class LearningController extends ChangeNotifier {
-  LearningController(this.repository);
+  LearningController(this.repository, {DateTime Function()? now}) : now = now ?? DateTime.now;
   final ContentRepository repository;
+
+  /// Clock for the daily question (replaceable in tests).
+  final DateTime Function() now;
 
   LearningStatus status = LearningStatus.idle;
   ContentLibrary? library;

@@ -2,15 +2,19 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../l10n/app_localizations.dart';
 import '../accounts/ui_helpers.dart';
+import 'activity_controller.dart';
+import 'favorites_screen.dart';
 import 'learning_controller.dart';
 import 'library.dart';
 import 'models.dart';
+import 'progress_screen.dart';
 import 'question_screen.dart';
 
 /// Child home body: the categories (F04-R1, first part). Pull down to apply a newer release.
 class CategoriesView extends StatefulWidget {
-  const CategoriesView({super.key, required this.learning, required this.language, required this.ageBand});
+  const CategoriesView({super.key, required this.learning, required this.activity, required this.language, required this.ageBand});
   final LearningController learning;
+  final ActivityController activity;
   final String language;
   final String ageBand;
 
@@ -54,6 +58,7 @@ class _CategoriesViewState extends State<CategoriesView> {
             ),
           );
         }
+        final daily = library.dailyQuestion(learning.now());
         return RefreshIndicator(
           onRefresh: () async {
             await learning.load(widget.language, signedIn: true, refresh: true);
@@ -65,6 +70,31 @@ class _CategoriesViewState extends State<CategoriesView> {
             physics: const AlwaysScrollableScrollPhysics(),
             padding: const EdgeInsets.all(16),
             children: [
+              if (daily != null) _DailyCard(item: daily, onTap: () => openQuestion(context, library, daily, widget.ageBand, widget.activity)),
+              Row(children: [
+                Expanded(
+                  child: OutlinedButton.icon(
+                    key: const Key('open-favorites'),
+                    icon: const Icon(Icons.favorite_border),
+                    label: Text(t.favoritesTitle),
+                    onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(
+                      builder: (_) => FavoritesScreen(library: library, activity: widget.activity, ageBand: widget.ageBand),
+                    )),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: OutlinedButton.icon(
+                    key: const Key('open-progress'),
+                    icon: const Icon(Icons.emoji_nature_outlined),
+                    label: Text(t.progressTitle),
+                    onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(
+                      builder: (_) => ProgressScreen(library: library, activity: widget.activity),
+                    )),
+                  ),
+                ),
+              ]),
+              const SizedBox(height: 16),
               Text(t.exploreTitle, style: Theme.of(context).textTheme.titleLarge),
               const SizedBox(height: 12),
               for (final category in library.categories)
@@ -73,13 +103,37 @@ class _CategoriesViewState extends State<CategoriesView> {
                   count: library.inCategory(category.id).length,
                   onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
                     builder: (_) => QuestionListScreen(
-                        learning: learning, category: category, ageBand: widget.ageBand),
+                        learning: learning, activity: widget.activity, category: category, ageBand: widget.ageBand),
                   )),
                 ),
             ],
           ),
         );
       },
+    );
+  }
+}
+
+/// F04-R1: the question of the day. Free questions only, the same for everyone on a date (ADR-0007 section 1).
+class _DailyCard extends StatelessWidget {
+  const _DailyCard({required this.item, required this.onTap});
+  final LibraryQuestion item;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = AppLocalizations.of(context)!;
+    final theme = Theme.of(context);
+    return Card(
+      color: theme.colorScheme.secondaryContainer,
+      child: ListTile(
+        key: const Key('daily-question'),
+        leading: const Icon(Icons.wb_sunny_outlined),
+        title: Text(t.dailyTitle, style: theme.textTheme.labelLarge),
+        subtitle: Text(item.question.title, style: theme.textTheme.titleMedium),
+        trailing: const Icon(Icons.chevron_right),
+        onTap: onTap,
+      ),
     );
   }
 }
@@ -107,8 +161,9 @@ class _CategoryCard extends StatelessWidget {
 
 /// Questions of one category. Locked premium questions show their title only (F04-R9).
 class QuestionListScreen extends StatelessWidget {
-  const QuestionListScreen({super.key, required this.learning, required this.category, required this.ageBand});
+  const QuestionListScreen({super.key, required this.learning, required this.activity, required this.category, required this.ageBand});
   final LearningController learning;
+  final ActivityController activity;
   final Category category;
   final String ageBand;
 
@@ -125,7 +180,7 @@ class QuestionListScreen extends StatelessWidget {
               itemCount: questions.length,
               itemBuilder: (context, i) => QuestionTile(
                 item: questions[i],
-                onOpen: () => openQuestion(context, library, questions[i], ageBand),
+                onOpen: () => openQuestion(context, library, questions[i], ageBand, activity),
               ),
             ),
     );
@@ -134,9 +189,12 @@ class QuestionListScreen extends StatelessWidget {
 
 /// One row in a question list; also used for related questions.
 class QuestionTile extends StatelessWidget {
-  const QuestionTile({super.key, required this.item, required this.onOpen});
+  const QuestionTile({super.key, required this.item, required this.onOpen, this.action});
   final LibraryQuestion item;
   final VoidCallback onOpen;
+
+  /// Optional extra button before the chevron or lock (the favourites list uses it to remove an item).
+  final Widget? action;
 
   @override
   Widget build(BuildContext context) {
@@ -151,7 +209,9 @@ class QuestionTile extends StatelessWidget {
         key: Key('question-${item.question.id}'),
         title: Text(item.question.title),
         subtitle: item.isFallback ? Text(languageName(t, item.language)) : null,
-        trailing: Icon(locked ? Icons.lock_outline : Icons.chevron_right),
+        trailing: action == null
+            ? Icon(locked ? Icons.lock_outline : Icons.chevron_right)
+            : Row(mainAxisSize: MainAxisSize.min, children: [action!, Icon(locked ? Icons.lock_outline : Icons.chevron_right)]),
         onTap: locked ? () => showLockedPrompt(context) : onOpen,
       ),
     );
