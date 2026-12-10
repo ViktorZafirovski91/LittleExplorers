@@ -60,6 +60,13 @@ Hand-maintained index of reusable code. **Check it before creating anything new;
 | `LocaleStore` (`SecureLocaleStore`, `MemoryLocaleStore`) | `core/locale_store.dart` | Remembers the first-launch language (F03-R1) |
 | `resolveLanguage`, `chooseContentLanguage`, `matchSupportedLanguage` | `features/language/locale_resolution.dart` | F03-R3 resolution order; F03-R6 fallback choice (use these, never re-implement) |
 | `LanguagePickerScreen`, `showLanguageDialog`, `NotInYourLanguageLabel` | `features/language/language_ui.dart` | First-launch picker, later language change, fallback label |
+| `RawResponse`, `ApiClient.getRaw` | `core/api_client.dart` | Undecoded GET (bytes + headers) for the content cache; `auth: false` for the anonymous catalog |
+| `ContentRepository` / `ApiContentRepository` | `features/learning/content_repository.dart` | Loads a language release: cache first, conditional GET, checksum over raw bytes vs ETag, catalog or entitled `/full`, replay guard (ADR-0007 S2); faked in tests |
+| `ReleaseCache` (`FileReleaseCache`, `MemoryReleaseCache`) | `features/learning/release_cache.dart` | On-device release store per language and tier (catalog / full); F07 swaps it for SQLite |
+| `Release`, `Question`, `Levels`, `Category` | `features/learning/models.dart` | Parsed release; `Question.hasText` false = locked premium (title only) |
+| `ContentLibrary`, `defaultBand` | `features/learning/library.dart` | Merges releases by question id with F03-R6 fallback; related questions (F04-R4); default level (F04-R2) |
+| `LearningController` | `features/learning/learning_controller.dart` | Loading state, release pinned per session, pull-to-refresh |
+| `CategoriesView`, `QuestionListScreen`, `QuestionTile`, `showLockedPrompt`, `QuestionScreen` | `features/learning/learning_screens.dart`, `question_screen.dart` | Browse and read screens; locked-item placeholder prompt (no purchase action) |
 | ARB files | `l10n/app_en.arb`, `app_mk.arb` | UI strings (single source for strings) |
 
 ## Shared contracts

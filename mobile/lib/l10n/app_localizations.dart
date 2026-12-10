@@ -329,12 +329,6 @@ abstract class AppLocalizations {
   /// **'Hello, {name}!'**
   String childHello(String name);
 
-  /// No description provided for @childHomePlaceholder.
-  ///
-  /// In en, this message translates to:
-  /// **'Questions will appear here.'**
-  String get childHomePlaceholder;
-
   /// No description provided for @exitChildMode.
   ///
   /// In en, this message translates to:
@@ -580,6 +574,102 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Done. If a deletion was pending, it is cancelled and your account stays.'**
   String get cancelDeletionDone;
+
+  /// No description provided for @exploreTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'What do you want to explore?'**
+  String get exploreTitle;
+
+  /// No description provided for @questionCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 question} other{{count} questions}}'**
+  String questionCount(int count);
+
+  /// No description provided for @noQuestionsInCategory.
+  ///
+  /// In en, this message translates to:
+  /// **'No questions here yet.'**
+  String get noQuestionsInCategory;
+
+  /// No description provided for @needsFirstLoad.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect to the internet once so the questions can load.'**
+  String get needsFirstLoad;
+
+  /// No description provided for @loadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The questions could not be loaded right now.'**
+  String get loadFailed;
+
+  /// No description provided for @tryAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Try again'**
+  String get tryAgain;
+
+  /// No description provided for @levelAges.
+  ///
+  /// In en, this message translates to:
+  /// **'Ages {band}'**
+  String levelAges(String band);
+
+  /// No description provided for @levelPickerLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Explanation level'**
+  String get levelPickerLabel;
+
+  /// No description provided for @learningGoal.
+  ///
+  /// In en, this message translates to:
+  /// **'What you will learn'**
+  String get learningGoal;
+
+  /// No description provided for @sourcesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Where this comes from'**
+  String get sourcesTitle;
+
+  /// No description provided for @relatedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'More to explore'**
+  String get relatedTitle;
+
+  /// No description provided for @fallbackLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Shown in {language}.'**
+  String fallbackLabel(String language);
+
+  /// No description provided for @lockedSemantics.
+  ///
+  /// In en, this message translates to:
+  /// **'{title}, locked'**
+  String lockedSemantics(String title);
+
+  /// No description provided for @lockedDialogTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Premium question'**
+  String get lockedDialogTitle;
+
+  /// No description provided for @lockedDialogBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This question is part of Premium. Ask a grown-up to take a look in the parent area.'**
+  String get lockedDialogBody;
+
+  /// No description provided for @closeLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'OK'**
+  String get closeLabel;
 }
 
 class _AppLocalizationsDelegate

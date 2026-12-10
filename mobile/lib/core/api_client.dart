@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:http/http.dart' as http;
 
@@ -9,6 +10,16 @@ class ApiResponse {
   final int status;
   final Object? body;
   bool get ok => status >= 200 && status < 300;
+}
+
+/// Undecoded response: the content cache needs the exact bytes (checksum) and the headers (ETag, signature).
+class RawResponse {
+  const RawResponse(this.status, this.bytes, this.headers);
+  final int status;
+  final Uint8List bytes;
+
+  /// Header names are lower-case.
+  final Map<String, String> headers;
 }
 
 /// Thin JSON client for the backend: adds the bearer token and refreshes it once on a 401.
@@ -29,10 +40,23 @@ class ApiClient {
   Future<ApiResponse> put(String path, Object? body) => _send('PUT', path, body);
   Future<ApiResponse> delete(String path) => _send('DELETE', path);
 
-  Future<ApiResponse> _send(String method, String path, [Object? body, bool retry = true]) async {
-    final stored = await tokens.read();
+  /// GET without decoding. [auth] false sends no bearer token (anonymous catalog); a 401 then never triggers a refresh.
+  Future<RawResponse> getRaw(String path, {bool auth = true, Map<String, String> headers = const {}}) async {
+    final response = await _sendHttp('GET', path, extraHeaders: headers, auth: auth);
+    return RawResponse(response.statusCode, response.bodyBytes, response.headers);
+  }
+
+  Future<ApiResponse> _send(String method, String path, [Object? body]) async {
+    final response = await _sendHttp(method, path, body: body);
+    return ApiResponse(response.statusCode, response.body.isEmpty ? null : _tryDecode(response.body));
+  }
+
+  Future<http.Response> _sendHttp(String method, String path,
+      {Object? body, bool retry = true, bool auth = true, Map<String, String> extraHeaders = const {}}) async {
+    final stored = auth ? await tokens.read() : null;
     final request = http.Request(method, Uri.parse('$baseUrl/api/v1$path'))
-      ..headers['Content-Type'] = 'application/json';
+      ..headers['Content-Type'] = 'application/json'
+      ..headers.addAll(extraHeaders);
     if (stored != null) request.headers['Authorization'] = 'Bearer ${stored.access}';
     if (body != null) request.body = jsonEncode(body);
     final response = await http.Response.fromStream(await _http.send(request));
@@ -40,10 +64,12 @@ class ApiClient {
     if (response.statusCode == 401 && retry && stored != null && !path.startsWith('/auth/')) {
       // Concurrent 401s share one refresh call.
       final refreshed = await (_refreshing ??= _refresh(stored).whenComplete(() => _refreshing = null));
-      if (refreshed) return _send(method, path, body, false);
+      if (refreshed) {
+        return _sendHttp(method, path, body: body, retry: false, auth: auth, extraHeaders: extraHeaders);
+      }
       onUnauthorized?.call();
     }
-    return ApiResponse(response.statusCode, response.body.isEmpty ? null : _tryDecode(response.body));
+    return response;
   }
 
   Future<bool> _refresh(Tokens stored) async {

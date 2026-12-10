@@ -6,14 +6,16 @@ import 'package:little_explorers/features/accounts/session_controller.dart';
 import 'package:little_explorers/features/language/language_ui.dart';
 import 'package:little_explorers/features/language/locale_resolution.dart';
 import 'package:little_explorers/l10n/app_localizations.dart';
+import 'package:little_explorers/features/learning/learning_controller.dart';
 import 'package:little_explorers/main.dart';
 
+import '../support/content_fixtures.dart';
 import '../support/fake_repository.dart';
 
 Future<SessionController> launch(WidgetTester tester, {String? device, LocaleStore? store, FakeAccountsRepository? repo}) async {
   final controller = SessionController(repo ?? FakeAccountsRepository(), localeStore: store, deviceLocale: device);
   await controller.start();
-  await tester.pumpWidget(WhyApp(controller: controller));
+  await tester.pumpWidget(WhyApp(controller: controller, learning: LearningController(FakeContentRepository())));
   await tester.pumpAndSettle();
   return controller;
 }
