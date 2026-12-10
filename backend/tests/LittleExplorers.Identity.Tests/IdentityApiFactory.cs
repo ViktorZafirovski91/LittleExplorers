@@ -52,7 +52,9 @@ public sealed class IdentityApiFactory : WebApplicationFactory<Program>
             services.AddSingleton<IEmailSender>(Emails);
             using var scope = services.BuildServiceProvider().CreateScope();
             scope.ServiceProvider.GetRequiredService<IdentityDb>().Database.EnsureCreated();
-            scope.ServiceProvider.GetRequiredService<LearningDb>().GetService<IRelationalDatabaseCreator>().CreateTables();
+            // WithWebHostBuilder re-runs this on the same connection, so the Learning tables may already exist.
+            try { scope.ServiceProvider.GetRequiredService<LearningDb>().GetService<IRelationalDatabaseCreator>().CreateTables(); }
+            catch (SqliteException e) when (e.Message.Contains("already exists", StringComparison.Ordinal)) { /* created by the first host */ }
         });
     }
 
