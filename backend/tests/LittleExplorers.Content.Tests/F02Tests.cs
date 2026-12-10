@@ -348,6 +348,21 @@ public sealed class F02Tests
     }
 
 
+    // The CMS web app discovers a signed-in user's roles by POSTing an empty body to one endpoint per policy and reading
+    // 400 (allowed) vs 403 (denied). That is only safe while validation rejects the empty body before anything is written.
+    [Fact]
+    public async Task Empty_posts_from_an_admin_are_rejected_with_400_and_create_nothing()
+    {
+        using var f = new ContentApiFactory();
+        var admin = await f.AdminAsync();
+        foreach (var path in new[] { "/cms/questions", "/cms/categories", "/cms/releases/zz", "/admin/staff" })
+            Assert.Equal(HttpStatusCode.BadRequest, (await admin.PostAsJsonAsync($"{Base}{path}", new { })).StatusCode);
+
+        Assert.Equal("[]", (await (await admin.GetAsync($"{Base}/cms/questions")).Content.ReadAsStringAsync()).Trim());
+        Assert.Equal("[]", (await (await admin.GetAsync($"{Base}/cms/categories")).Content.ReadAsStringAsync()).Trim());
+        Assert.Equal("[]", (await (await admin.GetAsync($"{Base}/cms/releases")).Content.ReadAsStringAsync()).Trim());
+    }
+
     [Fact] // a family account is not staff
     public async Task A_parent_account_cannot_reach_the_cms_or_admin_and_anonymous_cannot_write()
     {

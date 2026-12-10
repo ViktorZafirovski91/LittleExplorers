@@ -1,0 +1,90 @@
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { TestBed } from '@angular/core/testing';
+import { ApiClient, ProbeError } from './api-client';
+
+describe('ApiClient', () => {
+  let api: ApiClient;
+  let http: HttpTestingController;
+  beforeEach(() => {
+    TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting()] });
+    api = TestBed.inject(ApiClient);
+    http = TestBed.inject(HttpTestingController);
+  });
+  afterEach(() => http.verify());
+
+  it('logs in and refreshes with the documented bodies', () => {
+    api.login('a@x.test', 'pw').subscribe();
+    const l = http.expectOne('/api/v1/auth/login');
+    expect(l.request.method).toBe('POST');
+    expect(l.request.body).toEqual({ email: 'a@x.test', password: 'pw' });
+    api.refresh('rt').subscribe();
+    expect(http.expectOne('/api/v1/auth/refresh').request.body).toEqual({ refreshToken: 'rt' });
+  });
+
+  it('lists questions with locale and status query parameters only when set', () => {
+    api.questions({ locale: 'mk', status: 'approved' }).subscribe();
+    const r = http.expectOne((x) => x.url === '/api/v1/cms/questions');
+    expect(r.request.params.get('locale')).toBe('mk');
+    expect(r.request.params.get('status')).toBe('approved');
+    api.questions().subscribe();
+    expect(http.expectOne('/api/v1/cms/questions').request.params.keys().length).toBe(0);
+  });
+
+  it('uses the translation, workflow, source and release URLs', () => {
+    api.saveTranslation('q1', 'en', { title: 't', shortAnswer: 's', level5To7: 'a', level8To10: 'b', level11To12: 'c',
+      learningObjective: 'o', method: 'machine', engine: null, quiz: [] }).subscribe();
+    expect(http.expectOne('/api/v1/cms/questions/q1/translations/en').request.method).toBe('PUT');
+    api.checkTranslation('q1', 'mk').subscribe();
+    expect(http.expectOne('/api/v1/cms/questions/q1/translations/mk/check').request.method).toBe('POST');
+    api.approveTranslation('q1', 'mk').subscribe();
+    expect(http.expectOne('/api/v1/cms/questions/q1/translations/mk/approve').request.method).toBe('POST');
+    api.revisions('q1', 'mk').subscribe();
+    expect(http.expectOne('/api/v1/cms/questions/q1/translations/mk/revisions').request.method).toBe('GET');
+    api.addSource('q1', { citation: 'c', url: null, dateChecked: '2026-12-09' }).subscribe();
+    expect(http.expectOne('/api/v1/cms/questions/q1/sources').request.body).toEqual({ citation: 'c', url: null, dateChecked: '2026-12-09' });
+    api.removeSource('q1', 's1').subscribe();
+    expect(http.expectOne('/api/v1/cms/questions/q1/sources/s1').request.method).toBe('DELETE');
+    api.publish('mk').subscribe();
+    expect(http.expectOne('/api/v1/cms/releases/mk').request.method).toBe('POST');
+    api.releases().subscribe();
+    http.expectOne('/api/v1/cms/releases');
+  });
+
+  it('uses the category, question and admin URLs and shapes', () => {
+    api.createCategory({ slug: 'space', sortOrder: 1 }).subscribe();
+    expect(http.expectOne('/api/v1/cms/categories').request.body).toEqual({ slug: 'space', sortOrder: 1 });
+    api.setCategoryName('c1', 'mk', 'Вселена').subscribe();
+    const n = http.expectOne('/api/v1/cms/categories/c1/translations/mk');
+    expect(n.request.method).toBe('PUT');
+    expect(n.request.body).toEqual({ name: 'Вселена' });
+    api.createQuestion({ categoryId: 'c1', tags: [], ageBands: ['5-7'], isFree: true }).subscribe();
+    expect(http.expectOne('/api/v1/cms/questions').request.method).toBe('POST');
+    api.updateQuestion('q1', { categoryId: 'c1', tags: [], ageBands: ['5-7'], isFree: false }).subscribe();
+    expect(http.expectOne('/api/v1/cms/questions/q1').request.method).toBe('PUT');
+    api.createStaff({ email: 'e@x.test', password: 'pw', roles: ['Author'] }).subscribe();
+    expect(http.expectOne('/api/v1/admin/staff').request.body).toEqual({ email: 'e@x.test', password: 'pw', roles: ['Author'] });
+  });
+
+  it('probe: 400 means allowed, 401/403 mean not allowed', () => {
+    const got: boolean[] = [];
+    for (const [path, status] of [['/cms/categories', 400], ['/admin/staff', 403], ['/cms/questions', 401]] as const) {
+      api.probe('POST', path).subscribe((v) => got.push(v));
+      http.expectOne(`/api/v1${path}`).flush({}, { status, statusText: 'x' });
+    }
+    expect(got).toEqual([true, false, false]);
+  });
+
+  it('probe: any other outcome is an error, never "no access"', () => {
+    for (const status of [0, 429, 500, 503, 404]) {
+      let err: unknown;
+      api.probe('POST', '/cms/categories').subscribe({ error: (e) => (err = e) });
+      http.expectOne('/api/v1/cms/categories').flush({}, { status, statusText: 'x' });
+      expect(err instanceof ProbeError).withContext(String(status)).toBeTrue();
+    }
+    let ok2xx: unknown;
+    api.probe('POST', '/cms/categories').subscribe({ error: (e) => (ok2xx = e) });
+    http.expectOne('/api/v1/cms/categories').flush({});
+    expect(ok2xx instanceof ProbeError).toBeTrue();
+  });
+});

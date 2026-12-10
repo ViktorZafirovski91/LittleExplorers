@@ -1,5 +1,18 @@
-<main>
-  <h1>WHY? Content Studio</h1>
-  <p>Little Explorers CMS (scaffold).</p>
+<a class="skip" href="#main">Skip to content</a>
+<header>
+  <strong>WHY? Content Studio</strong>
+  @if (session.signedIn()) {
+    <nav aria-label="Main">
+      <a routerLink="/questions" routerLinkActive="active">Questions</a>
+      <a routerLink="/review" routerLinkActive="active">Review queue</a>
+      <a routerLink="/categories" routerLinkActive="active">Categories</a>
+      <a routerLink="/releases" routerLinkActive="active">Releases</a>
+      @if (session.caps().admin) { <a routerLink="/admin" routerLinkActive="active">Staff</a> }
+    </nav>
+    <span class="who">{{ session.email() }} <small>({{ access() }})</small>
+      <button type="button" (click)="session.signOut()">Sign out</button></span>
+  }
+</header>
+<main id="main" tabindex="-1">
+  <router-outlet />
 </main>
-<router-outlet />
