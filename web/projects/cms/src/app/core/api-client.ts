@@ -2,8 +2,8 @@ import { HttpClient, HttpErrorResponse, HttpParams } from '@angular/common/http'
 import { Injectable, inject } from '@angular/core';
 import { Observable, catchError, map, of, throwError } from 'rxjs';
 import {
-  Category, CategoryRequest, CreatedStaff, CreateStaffRequest, Locale, Question, QuestionFilter, QuestionRequest,
-  QuestionSummary, Release, Revision, Source, SourceRequest, TokenResponse, Translation, TranslationRequest,
+  Category, CategoryRequest, CreateStaffRequest, CreatedStaff, Locale, Question, QuestionFilter, QuestionRequest, QuestionSummary, Release,
+  ReportAction, ReportDetail, ReportFilter, ReportSummary, Revision, Source, SourceRequest, TokenResponse, Translation, TranslationRequest,
 } from '../models';
 
 export const API = '/api/v1';
@@ -97,6 +97,21 @@ export class ApiClient {
   }
   removeSource(id: string, sourceId: string): Observable<void> {
     return this.http.delete<void>(`${API}/cms/questions/${id}/sources/${sourceId}`);
+  }
+
+  // ---- error reports (F02-R8)
+  reports(filter: ReportFilter = {}): Observable<ReportSummary[]> {
+    let params = new HttpParams();
+    if (filter.status) params = params.set('status', filter.status);
+    if (filter.locale) params = params.set('locale', filter.locale);
+    if (filter.reason) params = params.set('reason', filter.reason);
+    return this.http.get<ReportSummary[]>(`${API}/cms/reports`, { params });
+  }
+  report(id: string): Observable<ReportDetail> {
+    return this.http.get<ReportDetail>(`${API}/cms/reports/${id}`);
+  }
+  actOnReport(id: string, action: ReportAction, note: string | null): Observable<void> {
+    return this.http.post<void>(`${API}/cms/reports/${id}/${action}`, { note });
   }
 
   // ---- releases and admin

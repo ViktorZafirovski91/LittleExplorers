@@ -10,13 +10,22 @@ export class AsyncState<T> {
 
   private current: Subscription | null = null;
 
+  /** Cancels any in-flight run and forgets data, error and loading state. */
+  clear(): void {
+    this.current?.unsubscribe();
+    this.current = null;
+    this.loading.set(false);
+    this.error.set(null);
+    this.data.set(null);
+  }
+
   /** Starting a new run cancels the previous one, so a slow earlier response cannot overwrite a newer result. */
-  run(source: Observable<T>): void {
+  run(source: Observable<T>, onData?: (v: T) => void): void {
     this.current?.unsubscribe();
     this.loading.set(true);
     this.error.set(null);
     this.current = source.subscribe({
-      next: (v) => { this.data.set(v); this.loading.set(false); },
+      next: (v) => { this.data.set(v); this.loading.set(false); onData?.(v); },
       error: (e: unknown) => { this.error.set(errorMessage(e)); this.loading.set(false); },
     });
   }
