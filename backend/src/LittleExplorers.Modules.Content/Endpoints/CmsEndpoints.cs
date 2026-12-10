@@ -273,12 +273,12 @@ internal static class CmsEndpoints
     {
         if (!options.Value.Languages.Contains(language)) return Problems.Validation("language", "Unsupported language.");
         return Map(await publisher.PublishAsync(language, ActorOf(user)),
-            r => new { r.Id, r.Language, r.Version, r.Checksum, r.CreatedAt, r.CreatedByName });
+            r => new { r.Id, r.Language, r.Version, r.Checksum, Signed = r.Signature != null, r.SignatureKeyId, r.CreatedAt, r.CreatedByName });
     }
 
     private static async Task<IResult> ListReleases(ContentDb db)
     {
-        var rows = await db.ContentReleases.AsNoTracking().Select(r => new { r.Language, r.Version, r.Checksum, r.CreatedAt, r.CreatedByName }).ToListAsync();
+        var rows = await db.ContentReleases.AsNoTracking().Select(r => new { r.Language, r.Version, r.Checksum, Signed = r.Signature != null, r.SignatureKeyId, r.CreatedAt, r.CreatedByName }).ToListAsync();
         return Results.Ok(rows.OrderBy(r => r.Language).ThenBy(r => r.Version));
     }
 }

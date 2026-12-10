@@ -8,7 +8,7 @@ using Microsoft.EntityFrameworkCore;
 namespace LittleExplorers.Modules.Content.Services;
 
 /// <summary>Builds immutable per-language releases from approved content only (F02-R7).</summary>
-public sealed class ReleasePublisher(ContentDb db, TimeProvider clock)
+public sealed class ReleasePublisher(ContentDb db, TimeProvider clock, ReleaseSigner signer)
 {
     public async Task<Outcome<ContentRelease>> PublishAsync(string language, Actor actor, CancellationToken ct = default)
     {
@@ -59,10 +59,13 @@ public sealed class ReleasePublisher(ContentDb db, TimeProvider clock)
             }),
         };
         var json = JsonSerializer.Serialize(payload, TranslationWorkflow.Json);
+        // The signature covers the exact stored bytes, so it also binds language and version (both are in the payload).
+        var signature = signer.Sign(json);
         var release = new ContentRelease
         {
             Id = Guid.NewGuid(), Language = language, Version = version, PayloadJson = json,
             Checksum = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(json))).ToLowerInvariant(),
+            Signature = signature?.Signature, SignatureKeyId = signature?.KeyId,
             CreatedBy = actor.Id, CreatedByName = actor.Name, CreatedAt = now,
         };
         db.ContentReleases.Add(release);

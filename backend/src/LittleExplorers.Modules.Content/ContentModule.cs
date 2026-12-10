@@ -60,6 +60,8 @@ public static class ContentModule
         services.AddScoped<ReportService>();
         services.AddScoped<ReportNotePurger>();
         if (!string.IsNullOrEmpty(connection)) services.AddHostedService<ReportNotePurgeService>();
+        // Fails at startup (not at first publish) when the key is missing but required, or not a P-256 PEM.
+        services.AddSingleton(new ReleaseSigner(config.GetSection("Content:Signing").Get<SigningOptions>() ?? new SigningOptions()));
         services.AddScoped<ReleasePublisher>();
         return services;
     }
