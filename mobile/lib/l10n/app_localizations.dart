@@ -850,6 +850,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Your progress could not be loaded right now.'**
   String get progressLoadFailed;
+
+  /// No description provided for @searchHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Search questions'**
+  String get searchHint;
+
+  /// No description provided for @searchClear.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear'**
+  String get searchClear;
+
+  /// No description provided for @searchPrompt.
+  ///
+  /// In en, this message translates to:
+  /// **'Type a word to find questions. Latin or Cyrillic letters both work.'**
+  String get searchPrompt;
+
+  /// No description provided for @searchNoResults.
+  ///
+  /// In en, this message translates to:
+  /// **'No questions found. Try another word.'**
+  String get searchNoResults;
 }
 
 class _AppLocalizationsDelegate
