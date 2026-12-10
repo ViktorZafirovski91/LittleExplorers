@@ -1,5 +1,5 @@
 # ADR-0003: Identity and family model for F01
-Status: Proposed · Date: 2026-12-09 · Deciders: Founder (approval pending)
+Status: Accepted (implemented; merged in PRs 10-12) · Date: 2026-12-09 · Deciders: Founder
 
 ## Context
 F01 (`../../02_FUNCTIONALITY/F01_ACCOUNTS_PROFILES/FEATURE_MASTER_BRIEF.md`) needs parent accounts, child profiles, a parent gate, consent records, deletion and export. Children's data is minimised (F01-R4). Backend is the Identity module of the modular monolith (ADR-0001). Founder decisions 2026-12-09: email+password only; parent PIN gate; email behind an interface with a local fake sender; deleted accounts have a 30-day grace period.

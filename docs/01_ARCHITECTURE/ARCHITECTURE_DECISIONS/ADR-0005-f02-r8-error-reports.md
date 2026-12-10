@@ -1,5 +1,5 @@
 # ADR-0005: Reader error reports and CMS triage (F02-R8)
-Status: Proposed · Date: 2026-12-10 · Deciders: Founder (design questions answered 2026-12-10; ADR approval pending merge)
+Status: Accepted (approved by merge of PR 16; implemented in PRs 17-18) · Date: 2026-12-10 · Deciders: Founder
 
 ## Context
 F02-R8: readers report an error on a question; reports are triaged in the CMS with resolution history. Acceptance 6: a reported error appears in the CMS and can be resolved with a recorded note, producing a new revision (`../../02_FUNCTIONALITY/F02_CONTENT_LIBRARY_CMS/FEATURE_MASTER_BRIEF.md`). Brief says the Content module owns `content_report`.

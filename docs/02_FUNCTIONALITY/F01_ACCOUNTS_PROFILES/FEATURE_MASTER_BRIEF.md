@@ -66,7 +66,7 @@ F03 Language selection · F05 Parent dashboard · F06 Subscriptions · `../../05
 - Email provider and sender domain (before production).
 
 ## Traceability
-Status: Not started / In progress / Done. Code and Tests: paths. Updated by `reviewer` at the end of each change; `planner` checks it before writing a task.
+Status: Not started / In progress / Done. F01 backend and mobile had an independent review (findings addressed, PRs 10-11); mobile UI has not been run on a device or emulator. Code and Tests: paths. Updated by `reviewer` at the end of each change; `planner` checks it before writing a task.
 | Requirement | Status | Code | Tests |
 |---|---|---|---|
 | F01-R1 | In progress (backend + mobile UI done; web portal UI pending) | `backend/src/LittleExplorers.Modules.Identity/`: AuthEndpoints.cs (register, confirm-email) ; `mobile/lib/features/accounts/` | `backend/tests/LittleExplorers.Identity.Tests/F01Tests.cs` ; `mobile/test/features/` |

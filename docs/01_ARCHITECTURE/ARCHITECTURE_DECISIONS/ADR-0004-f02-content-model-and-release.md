@@ -1,5 +1,5 @@
 # ADR-0004: Content model, review workflow and releases for F02 (slice 1)
-Status: Proposed · Date: 2026-12-09 · Deciders: Founder (approval pending)
+Status: Accepted (implemented; merged in PRs 13-15) · Date: 2026-12-09 · Deciders: Founder
 
 ## Context
 F02 (`../../02_FUNCTIONALITY/F02_CONTENT_LIBRARY_CMS/FEATURE_MASTER_BRIEF.md`) needs a question library with three explanation levels, per-language translations, a review workflow (ADR-0002), and immutable releases the apps download. Founder decisions 2026-12-09: build **slice 1 = R1, R2, R3, R5, R7, R9** (media rights R6, automatic translation checks R4 and error reports R8 are later slices); editors use the **same account system with staff roles**; the **source language is Macedonian** (English is the machine-translated language). Modules may not reference each other (ADR-0001).
