@@ -39,13 +39,16 @@ Search before reading; read line ranges, not whole files; don't re-read unchange
 Requirements approved → architecture reviewed (if applicable) → implemented in scope → tests executed → independent review → docs/status updated → acceptance criteria verified. Waive a gate only with explicit user approval.
 
 ## Git and safety
-Inspect `git status` before editing; never discard user changes; keep diffs focused. Do not commit, push, merge or release unless the user asked (exception: the PR-when-done rule below). No secrets in files, logs or reports. Child data: minimise; no real names, no free-text child input in analytics/logs.
+Inspect `git status` before editing; never discard user changes; keep diffs focused. Do not commit, push, merge or release unless the user asked (exceptions: the PR-when-done and merge rules below). No secrets in files, logs or reports. Child data: minimise; no real names, no free-text child input in analytics/logs.
 
 ## One task, one session
 Start every new task (a new feature, slice, or unrelated change) in a **new chat/session**; do not continue one long conversation across tasks. A new session starts from the repository, not from chat history: read `CURRENT_STATUS.md`, the feature brief, relevant ADRs, `CODE_MAP.md` and `git status`. Before ending a task, update `CURRENT_STATUS.md` (done / active / next / open decisions) and make sure work is committed, pushed and merged or clearly recorded, so the next session can start cold. Follow-ups within the same task (review fixes, small corrections) stay in the same session.
 
 ## Pull request when a task is done
-When a task is finished (all gates met), open a pull request for it without asking again: push the work branch, open the PR **unmerged**, assign it to Viktor and request his review, and link it from `CURRENT_STATUS.md`. Never merge without Viktor's explicit say-so.
+When a task is finished (all gates met), open a pull request for it without asking again: push the work branch, open the PR, assign it to Viktor and request his review, and link it from `CURRENT_STATUS.md`.
+
+### Merging
+The agent may merge its PR only when **all** hold: the `reviewer` (code-review) agent has reviewed the PR with no unresolved blocking findings, and CI is green. **Never** merge if review is missing, findings are open, CI is red or unrun, or the change settles a decision that is Viktor's (open ADR questions, payments, portal stack, offline, font, signature verification). Otherwise leave the PR open for Viktor's explicit say-so.
 
 ## Recovery after interruption
 Re-derive state from `CURRENT_STATUS.md`, the task file/brief, and `git status`/`git diff` — never assume a previous agent finished.
