@@ -14,7 +14,7 @@ public class SchemaTests
     private static readonly HashSet<Type> AllowedKinds =
         [typeof(Guid), typeof(Guid?), typeof(string), typeof(DateTime), typeof(DateTimeOffset?), typeof(int?), typeof(bool?)];
 
-    private static IEnumerable<PropertyInfo> Properties(Type t) => t.GetProperties(BindingFlags.Public | BindingFlags.Instance);
+    private static PropertyInfo[] Properties(Type t) => t.GetProperties(BindingFlags.Public | BindingFlags.Instance);
 
     [Fact]
     public void Event_request_has_no_free_text_field()
