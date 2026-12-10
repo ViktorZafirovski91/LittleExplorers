@@ -61,11 +61,16 @@ public sealed class ReleasePublisher(ContentDb db, TimeProvider clock, ReleaseSi
         var json = JsonSerializer.Serialize(payload, TranslationWorkflow.Json);
         // The signature covers the exact stored bytes, so it also binds language and version (both are in the payload).
         var signature = signer.Sign(json);
+        // The anonymous view is built and signed here, once, in the same transaction as the full payload (ADR-0007 section 2).
+        var catalog = ReleaseCatalog.Build(json);
+        var catalogSignature = signer.Sign(catalog);
         var release = new ContentRelease
         {
             Id = Guid.NewGuid(), Language = language, Version = version, PayloadJson = json,
             Checksum = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(json))).ToLowerInvariant(),
             Signature = signature?.Signature, SignatureKeyId = signature?.KeyId,
+            CatalogJson = catalog, CatalogChecksum = ReleaseCatalog.ChecksumOf(catalog),
+            CatalogSignature = catalogSignature?.Signature, CatalogSignatureKeyId = catalogSignature?.KeyId,
             CreatedBy = actor.Id, CreatedByName = actor.Name, CreatedAt = now,
         };
         db.ContentReleases.Add(release);

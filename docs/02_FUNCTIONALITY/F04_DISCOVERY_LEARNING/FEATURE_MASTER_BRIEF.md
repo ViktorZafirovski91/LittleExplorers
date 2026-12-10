@@ -61,6 +61,8 @@ F01 · F02 · F03 · F05 Dashboard · F06 Subscriptions · F07 Offline.
 - Related-question logic: tags only, or manual curation?
 - Non-pressuring reward design (badges?) — whether to include in MVP.
 
+Acceptance 5 (free tier cannot retrieve premium full content): server side covered by `PremiumGateTests` (anonymous 401, free and staff 403, catalog without premium text); the mobile client still has to switch to the catalog and `/full` (ADR-0007 S2).
+
 ## Traceability
 Status: Not started / In progress / Done. Code and Tests: paths. Updated by `reviewer` at the end of each change; `planner` checks it before writing a task.
 | Requirement | Status | Code | Tests |
@@ -73,5 +75,5 @@ Status: Not started / In progress / Done. Code and Tests: paths. Updated by `rev
 | F04-R6 | Not started | – | – |
 | F04-R7 | Not started | – | – |
 | F04-R8 | Not started | – | – |
-| F04-R9 | Not started | – | – |
+| F04-R9 | In progress (server side only, slice S1: public catalog shows locked questions by title; full release needs login and entitlement via the stub `IEntitlementReader`; F06 and the mobile locked-item UI are not built; tests written, not executed locally, CI is the verification) | `backend/src/LittleExplorers.Modules.Content/`: Services/ReleaseCatalog.cs, Services/ReleasePublisher.cs, Endpoints/PublicEndpoints.cs, Data/Migrations/*AddReleaseCatalog*; `LittleExplorers.SharedKernel/Entitlements.cs` | `backend/tests/LittleExplorers.Content.Tests/PremiumGateTests.cs` |
 | F04-R10 | Not started | – | – |

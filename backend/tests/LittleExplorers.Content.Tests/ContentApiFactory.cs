@@ -102,13 +102,13 @@ public sealed class ContentApiFactory : WebApplicationFactory<Program>
     }
 
     /// <summary>Creates a confirmed parent (non-staff) account directly and returns a signed-in client.</summary>
-    public async Task<HttpClient> ParentAsync(string name = "parent")
+    public async Task<HttpClient> ParentAsync(string name = "parent", Guid? familyId = null)
     {
         var email = $"{name}@example.test";
         using (var scope = Services.CreateScope())
         {
             var users = scope.ServiceProvider.GetRequiredService<UserManager<FamilyAccount>>();
-            var account = new FamilyAccount { Id = Guid.NewGuid(), UserName = email, Email = email, EmailConfirmed = true, CreatedAt = DateTimeOffset.UtcNow };
+            var account = new FamilyAccount { Id = familyId ?? Guid.NewGuid(), UserName = email, Email = email, EmailConfirmed = true, CreatedAt = DateTimeOffset.UtcNow };
             Assert.True((await users.CreateAsync(account, Password)).Succeeded);
         }
         return await LoginAsync(email);

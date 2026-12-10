@@ -71,3 +71,6 @@ Would change if: a second reviewer joins (the independence rule becomes strict a
 
 ## Related
 F02 brief · ADR-0001, ADR-0002, ADR-0003 · F03, F04, F07
+
+## Amendment note (2026-12-10)
+ADR-0007 section 2 (slice S1) changes what the anonymous release endpoints serve: a catalog with premium questions reduced to titles; the full payload moved to `/full` behind login and entitlement. Checksums and signatures described above now exist twice (catalog and full). See ADR-0007 "Slice S1 implementation notes".

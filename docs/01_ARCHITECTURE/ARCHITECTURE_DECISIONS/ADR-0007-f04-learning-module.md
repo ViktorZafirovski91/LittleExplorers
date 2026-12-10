@@ -87,5 +87,15 @@ Would change if: the library grows past what one file holds (move to packs, F07)
 8. **Raw event retention.** Suggest 13 months, then aggregate and delete. Needs a decision and a privacy-policy line.
 9. **Daily question scope.** Free questions only (recommended) or any question the profile can open.
 
+## Slice S1 implementation notes (2026-12-10, PR pending review; the ADR itself stays Proposed)
+Built: catalog columns on `content_release` (migration `AddReleaseCatalog`), `ReleaseCatalog.Build`, anonymous `latest` and `{version}` now serve the catalog, new `latest/full` and `{version}/full` (bearer, entitlement, `Cache-Control: private`, `Vary: Authorization`), `IEntitlementReader` in SharedKernel with `StubEntitlementReader`.
+- **Deviation from section 2, back-fill:** not done in the SQL migration. The migration only adds nullable columns; the application computes, signs and stores the catalog of an old release on its first read (`ReleaseCatalog.EnsureAsync`, also from the version list). Reason: the rules live in C# and the catalog must be signed with the configured key. The full payload is never modified.
+- **Signing (PR 31 kept):** the catalog and the full payload each have their own checksum and ES256 signature over the exact bytes served. `X-Release-*` headers on the anonymous URLs now describe the catalog; on `/full` they describe the full payload. The version list shows the catalog checksum and signature. The CMS release list and publish response show both checksums.
+- **Allow-list, fail-safe:** a locked question keeps only `id, categoryId, tags, ageBands, isFree, title`. A question without `isFree: true` counts as locked.
+- **Stub provider:** `StubEntitlementReader` answers "not premium" unless `Learning:AllPremiumOpen=true` (dev only) or the family id is in `Entitlements:Stub:PremiumFamilyIds`. No payment provider; F06 replaces it with `services.Replace`. Staff accounts get no special access.
+- **Assumptions taken from the ADR's recommended answers (open questions 2, 3, 9; not yet decided by the founder):** a locked question shows its title only (no teaser); free-tier size stays data (`isFree` per question); daily question scope is not touched in S1.
+- Known limits: a catalog back-filled while no signing key is set stays unsigned; first read of an old release writes to the database once.
+- Existing clients that read premium text from the anonymous release will stop seeing it. None ship yet (mobile S2 is not built).
+
 ## Related
 F04 brief · F02 brief, ADR-0004 (amended by section 2 once accepted) · F03 brief · ADR-0003 (profiles, purge) · ADR-0001 · F05, F06, F07 briefs
