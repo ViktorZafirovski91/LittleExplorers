@@ -16,6 +16,7 @@ Hand-maintained index of reusable code. **Check it before creating anything new;
 | `ContentDb` | `LittleExplorers.Modules.Content/Data/ContentDb.cs` | Content tables + migrations (`Data/Migrations`) |
 | `TranslationWorkflow` | `LittleExplorers.Modules.Content/Services/Workflow.cs` | Save/check/approve rules, revisions, independence rule; `Outcome` result type |
 | `ReleasePublisher` | `LittleExplorers.Modules.Content/Services/ReleasePublisher.cs` | Builds immutable per-language releases from approved text |
+| `ReportService`, `ReportEndpoints`, `ReportRateLimiter` | `LittleExplorers.Modules.Content/Services/ReportService.cs`, `Endpoints/ReportEndpoints.cs`, `Services/ReportRateLimit.cs` | F02-R8 error reports: public intake (`content-report` limiter, optional bearer), staff inbox/triage (`/cms/reports`) |
 | CMS + public endpoints | `LittleExplorers.Modules.Content/Endpoints/` | `/api/v1/cms/...` (staff) and `/api/v1/content/releases/...` (anonymous) |
 | `ContentApiFactory` | `backend/tests/LittleExplorers.Content.Tests/` | Test host with bootstrapped Admin and staff helpers |
 | `Problems` | `LittleExplorers.SharedKernel/Problems.cs` | Validation-problem helper shared by all modules |

@@ -19,3 +19,9 @@ public sealed record TranslationRequest(
 
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record SourceRequest(string Citation, string? Url, DateOnly DateChecked);
+
+[JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
+public sealed record ReportRequest(string? ReasonCode, string? Locale, int? Revision, string? Note);
+
+[JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
+public sealed record ReportActionRequest(string? Note);

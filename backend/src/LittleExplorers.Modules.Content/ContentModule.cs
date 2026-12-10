@@ -2,6 +2,10 @@ using LittleExplorers.Modules.Content.Data;
 using LittleExplorers.Modules.Content.Endpoints;
 using LittleExplorers.Modules.Content.Services;
 using LittleExplorers.SharedKernel;
+using System.Threading.RateLimiting;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
@@ -19,6 +23,8 @@ public static class ContentModule
     internal const string WritePolicy = "content.write";
     internal const string ReviewPolicy = "content.review";
     internal const string PublishPolicy = "content.publish";
+
+    internal const string ReportRateLimitPolicy = "content-report";
 
     public static IServiceCollection AddContentModule(this IServiceCollection services, IConfiguration config)
     {
@@ -39,7 +45,19 @@ public static class ContentModule
             .AddPolicy(ReviewPolicy, p => p.RequireRole(StaffRoles.Reviewer, StaffRoles.Admin))
             .AddPolicy(PublishPolicy, p => p.RequireRole(StaffRoles.Publisher, StaffRoles.Admin));
 
+        services.Configure<ReportOptions>(config.GetSection("Content:Reports"));
+        var reports = config.GetSection("Content:Reports").Get<ReportOptions>() ?? new ReportOptions();
+        var partitionKeys = new ReportPartitionKeys();
+        services.AddRateLimiter(o =>
+        {
+            o.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+            o.AddPolicy(ReportRateLimitPolicy, ctx => RateLimitPartition.Get(
+                partitionKeys.Resolve(ctx.Connection.RemoteIpAddress?.ToString() ?? "unknown"),
+                _ => new ReportRateLimiter(reports.PerMinute, reports.PerDay)));
+        });
+
         services.AddScoped<TranslationWorkflow>();
+        services.AddScoped<ReportService>();
         services.AddScoped<ReleasePublisher>();
         return services;
     }
@@ -49,6 +67,7 @@ public static class ContentModule
         ArgumentNullException.ThrowIfNull(routes);
         CmsEndpoints.Map(routes);
         PublicEndpoints.Map(routes);
+        ReportEndpoints.Map(routes);
         return routes;
     }
 }

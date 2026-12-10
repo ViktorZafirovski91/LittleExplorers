@@ -14,6 +14,8 @@ public sealed class ContentDb(DbContextOptions<ContentDb> options) : DbContext(o
     public DbSet<TranslationRevision> TranslationRevisions => Set<TranslationRevision>();
     public DbSet<SourceReference> SourceReferences => Set<SourceReference>();
     public DbSet<ContentRelease> ContentReleases => Set<ContentRelease>();
+    public DbSet<ContentReport> ContentReports => Set<ContentReport>();
+    public DbSet<ContentReportEvent> ContentReportEvents => Set<ContentReportEvent>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -90,6 +92,34 @@ public sealed class ContentDb(DbContextOptions<ContentDb> options) : DbContext(o
             e.Property(x => x.Checksum).HasMaxLength(64);
             e.Property(x => x.CreatedByName).HasMaxLength(256);
             e.HasIndex(x => new { x.Language, x.Version }).IsUnique();
+        });
+        modelBuilder.Entity<ContentReport>(e =>
+        {
+            e.ToTable("content_report");
+            e.HasKey(x => x.Id);
+            e.Property(x => x.Locale).HasMaxLength(8);
+            e.Property(x => x.ReasonCode).HasMaxLength(24);
+            e.Property(x => x.Note).HasMaxLength(280);
+            // Two editors cannot both close (or triage) the same report: the later writer gets a conflict.
+            e.Property(x => x.Status).HasMaxLength(16).IsConcurrencyToken();
+            e.Property(x => x.ResolvedByName).HasMaxLength(256);
+            e.Property(x => x.ResolutionNote).HasMaxLength(1000);
+            e.HasIndex(x => new { x.Status, x.LastReportedAt });
+            // Collapse key: at most one open noteless report per (question, locale, reason), also under races.
+            e.HasIndex(x => new { x.QuestionId, x.Locale, x.ReasonCode }).IsUnique()
+                .HasFilter("\"Status\" = 'open' AND \"Note\" IS NULL");
+            e.HasOne<Question>().WithMany().HasForeignKey(x => x.QuestionId).OnDelete(DeleteBehavior.Restrict);
+            e.HasOne<QuestionTranslation>().WithMany().HasForeignKey(x => x.TranslationId).OnDelete(DeleteBehavior.Restrict);
+        });
+        modelBuilder.Entity<ContentReportEvent>(e =>
+        {
+            e.ToTable("content_report_event");
+            e.HasKey(x => x.Id);
+            e.Property(x => x.Action).HasMaxLength(16);
+            e.Property(x => x.ActorName).HasMaxLength(256);
+            e.Property(x => x.Note).HasMaxLength(1000);
+            e.HasIndex(x => x.ReportId);
+            e.HasOne<ContentReport>().WithMany().HasForeignKey(x => x.ReportId).OnDelete(DeleteBehavior.Cascade);
         });
     }
 }
