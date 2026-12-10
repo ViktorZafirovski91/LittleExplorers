@@ -1,6 +1,7 @@
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using LittleExplorers.Modules.Content.Data;
 using LittleExplorers.Modules.Content.Domain;
 using Microsoft.EntityFrameworkCore;
@@ -59,6 +60,15 @@ public sealed class ReleasePublisher(ContentDb db, TimeProvider clock, ReleaseSi
             }),
         };
         var json = JsonSerializer.Serialize(payload, TranslationWorkflow.Json);
+        // Publishing with nothing new would only mint an identical version (D5): compare with the latest release, ignoring
+        // the two fields that differ by construction.
+        if (last > 0)
+        {
+            var previous = await db.ContentReleases.AsNoTracking().Where(r => r.Language == language && r.Version == last)
+                .Select(r => r.PayloadJson).FirstOrDefaultAsync(ct);
+            if (previous is not null && SameContent(previous, json))
+                return Outcome.Fail<ContentRelease>(Failure.Conflict, $"Nothing has changed since version {last}; there is nothing new to publish.");
+        }
         // The signature covers the exact stored bytes, so it also binds language and version (both are in the payload).
         var signature = signer.Sign(json);
         // The anonymous view is built and signed here, once, in the same transaction as the full payload (ADR-0007 section 2).
@@ -83,5 +93,16 @@ public sealed class ReleasePublisher(ContentDb db, TimeProvider clock, ReleaseSi
             return Outcome.Fail<ContentRelease>(Failure.Conflict, "Another release was published at the same time. Try again.");
         }
         return Outcome.Success(release);
+    }
+
+    private static bool SameContent(string previousJson, string newJson)
+    {
+        static JsonNode? Strip(string json)
+        {
+            var node = JsonNode.Parse(json);
+            if (node is JsonObject o) { o.Remove("version"); o.Remove("createdAt"); }
+            return node;
+        }
+        return JsonNode.DeepEquals(Strip(previousJson), Strip(newJson));
     }
 }

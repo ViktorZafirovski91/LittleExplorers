@@ -152,6 +152,28 @@ public sealed class F02Tests
         Assert.Equal(HttpStatusCode.OK, (await Approve(admin, q, "mk")).StatusCode);            // someone else may
     }
 
+    [Fact] // D4: independence covers source and metadata changes, not only the text author
+    public async Task Whoever_last_changed_the_sources_or_metadata_cannot_approve_while_another_reviewer_exists()
+    {
+        using var f = new ContentApiFactory();
+        var admin = await f.AdminAsync();
+        var reviewer = await f.StaffAsync("reviewer", "Reviewer");
+        var cat = await NewCategoryAsync(admin);
+        var q = await NewQuestionAsync(admin, cat);
+        await Save(admin, q, "mk", Translation());
+        Assert.Equal(HttpStatusCode.OK, (await Check(admin, q, "mk")).StatusCode);
+
+        // the reviewer changes the metadata: the text goes back to review, and the reviewer is now a contributor
+        var meta = new { categoryId = cat, tags = new[] { "sky" }, ageBands = new[] { "11-12" }, isFree = true };
+        Assert.Equal(HttpStatusCode.NoContent, (await reviewer.PutAsJsonAsync($"{Base}/cms/questions/{q}", meta)).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await Check(admin, q, "mk")).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await Approve(reviewer, q, "mk")).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await Approve(admin, q, "mk")).StatusCode); // admin wrote the text
+        // a third person, neither author nor changer, is allowed
+        var other = await f.StaffAsync("other", "Reviewer");
+        Assert.Equal(HttpStatusCode.OK, (await Approve(other, q, "mk")).StatusCode);
+    }
+
     [Fact] // the sole-reviewer waiver is recorded
     public async Task A_sole_reviewer_may_self_approve_and_it_is_recorded_as_such()
     {
@@ -206,6 +228,24 @@ public sealed class F02Tests
         Assert.Equal("machine_draft", t.GetProperty("status").GetString());
         Assert.Equal(2, t.GetProperty("revision").GetInt32());
         Assert.Equal(HttpStatusCode.Conflict, (await Publish(admin, "mk")).StatusCode); // nothing approved any more
+    }
+
+    [Fact] // D5: no identical releases
+    public async Task Publishing_with_nothing_new_is_refused_instead_of_minting_an_identical_version()
+    {
+        using var f = new ContentApiFactory();
+        var admin = await f.AdminAsync();
+        var cat = await NewCategoryAsync(admin);
+        var q = await NewQuestionAsync(admin, cat);
+        await ApproveFullyAsync(admin, admin, q, "mk", Translation());
+        Assert.Equal(HttpStatusCode.OK, (await Publish(admin, "mk")).StatusCode);
+        Assert.Equal(HttpStatusCode.Conflict, (await Publish(admin, "mk")).StatusCode);
+        var list = await admin.GetFromJsonAsync<JsonElement[]>($"{Base}/cms/releases");
+        Assert.Single(list!);
+
+        // a real change publishes again
+        await ApproveFullyAsync(admin, admin, q, "mk", Translation(title: "Зошто небото е сино?"));
+        Assert.Equal(HttpStatusCode.OK, (await Publish(admin, "mk")).StatusCode);
     }
 
     [Fact] // acceptance 2 with a fixture + acceptance 5
