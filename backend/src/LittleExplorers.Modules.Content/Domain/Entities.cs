@@ -74,7 +74,7 @@ public sealed class TranslationRevision
     public Guid Id { get; set; }
     public Guid TranslationId { get; set; }
     public int Revision { get; set; }
-    public string Action { get; set; } = string.Empty; // created | edited | checked | approved | self_approved
+    public string Action { get; set; } = string.Empty; // created | edited | checked | approved | self_approved | archived | restored | (reset reasons)
     public string SnapshotJson { get; set; } = string.Empty;
     public Guid ActorId { get; set; }
     public string ActorName { get; set; } = string.Empty;
@@ -98,6 +98,9 @@ public sealed class ContentRelease
     public int Version { get; set; }
     public string PayloadJson { get; set; } = string.Empty;
     public string Checksum { get; set; } = string.Empty;
+    /// <summary>ES256 signature (Base64) over the UTF-8 payload bytes; null for releases published before signing or without a key.</summary>
+    public string? Signature { get; set; }
+    public string? SignatureKeyId { get; set; }
     public Guid CreatedBy { get; set; }
     public string CreatedByName { get; set; } = string.Empty;
     public DateTimeOffset CreatedAt { get; set; }

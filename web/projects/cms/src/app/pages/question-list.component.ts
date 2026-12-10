@@ -30,6 +30,7 @@ interface ListData { questions: QuestionSummary[]; categories: Category[] }
           <option value="founder_checked">Checked</option>
           <option value="approved">Approved</option>
         </select></label>
+      <label class="inline"><input type="checkbox" (change)="setIncludeArchived($any($event.target).checked)"> Show archived</label>
     </div>
     @if (state.loading()) { <p aria-live="polite">Loading…</p> }
     @if (state.error()) { <p class="error" role="alert">{{ state.error() }}</p> }
@@ -42,7 +43,7 @@ interface ListData { questions: QuestionSummary[]; categories: Category[] }
           <tbody>
           @for (q of d.questions; track q.id) {
             <tr>
-              <td><a [routerLink]="['/questions', q.id]">{{ titleOf(q) }}</a>@if (q.isFree) { <span class="tag">free</span> }</td>
+              <td><a [routerLink]="['/questions', q.id]">{{ titleOf(q) }}</a>@if (q.isFree) { <span class="tag">free</span> }@if (q.archived) { <span class="tag">archived</span> }</td>
               <td>{{ categoryName(d.categories, q.categoryId) }}</td>
               <td>{{ q.ageBands.join(', ') }}</td>
               <td>@for (t of q.translations; track t.locale) { <app-status-badge [status]="t.status" [locale]="t.locale" /> }
@@ -61,10 +62,12 @@ export class QuestionListComponent implements OnInit {
   readonly state = new AsyncState<ListData>();
   private readonly locale = signal<Locale | ''>('');
   private readonly status = signal<TranslationStatus | ''>('');
-  readonly filter = computed(() => ({ locale: this.locale(), status: this.status() }));
+  private readonly includeArchived = signal(false);
+  readonly filter = computed(() => ({ locale: this.locale(), status: this.status(), includeArchived: this.includeArchived() }));
 
   ngOnInit(): void { this.load(); }
   setLocale(v: Locale | ''): void { this.locale.set(v); this.load(); }
+  setIncludeArchived(v: boolean): void { this.includeArchived.set(v); this.load(); }
   setStatus(v: TranslationStatus | ''): void { this.status.set(v); this.load(); }
 
   private load(): void {

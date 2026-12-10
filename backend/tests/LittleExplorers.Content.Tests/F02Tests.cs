@@ -325,6 +325,51 @@ public sealed class F02Tests
         Assert.Equal("reviewer", rows!.Last().GetProperty("actorName").GetString()!.Split('@')[0]);
     }
 
+    [Fact] // restore: same rights as archive, back into releases, recorded in the history
+    public async Task Restoring_needs_reviewer_rights_returns_the_question_to_releases_and_is_recorded()
+    {
+        using var f = new ContentApiFactory();
+        var admin = await f.AdminAsync();
+        var author = await f.StaffAsync("author", "Author");
+        var publisher = await f.StaffAsync("publisher", "Publisher");
+        var reviewer = await f.StaffAsync("reviewer", "Reviewer");
+        var cat = await NewCategoryAsync(admin);
+        var q = await NewQuestionAsync(author, cat);
+        await ApproveFullyAsync(author, reviewer, q, "mk", Translation(title: "ВРАТЕНО"));
+        Assert.Equal(HttpStatusCode.NoContent, (await reviewer.PostAsync($"{Base}/cms/questions/{q}/archive", null)).StatusCode);
+
+        Assert.Equal(HttpStatusCode.Forbidden, (await author.PostAsync($"{Base}/cms/questions/{q}/restore", null)).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await publisher.PostAsync($"{Base}/cms/questions/{q}/restore", null)).StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await f.CreateClient().PostAsync($"{Base}/cms/questions/{q}/restore", null)).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await reviewer.PostAsync($"{Base}/cms/questions/{Guid.NewGuid()}/restore", null)).StatusCode);
+        Assert.True((await admin.GetFromJsonAsync<JsonElement>($"{Base}/cms/questions/{q}")).GetProperty("archived").GetBoolean());
+
+        Assert.Equal(HttpStatusCode.NoContent, (await reviewer.PostAsync($"{Base}/cms/questions/{q}/restore", null)).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, (await reviewer.PostAsync($"{Base}/cms/questions/{q}/restore", null)).StatusCode); // repeat adds nothing
+        var detail = await admin.GetFromJsonAsync<JsonElement>($"{Base}/cms/questions/{q}");
+        Assert.False(detail.GetProperty("archived").GetBoolean());
+        Assert.Equal("approved", detail.GetProperty("translations")[0].GetProperty("status").GetString()); // status kept
+        var rows = await admin.GetFromJsonAsync<JsonElement[]>($"{Base}/cms/questions/{q}/translations/mk/revisions");
+        Assert.Equal(["created", "checked", "approved", "archived", "restored"], rows!.Select(r => r.GetProperty("action").GetString()).ToArray());
+        Assert.Equal("reviewer", rows!.Last().GetProperty("actorName").GetString()!.Split('@')[0]);
+
+        Assert.Equal(HttpStatusCode.OK, (await Save(author, q, "mk", Translation(title: "ВРАТЕНО 2"))).StatusCode); // editable again
+        await Publish(admin, "mk");
+    }
+
+    [Fact] // restoring does not change an unarchived question's history
+    public async Task Restoring_a_question_that_is_not_archived_changes_nothing()
+    {
+        using var f = new ContentApiFactory();
+        var admin = await f.AdminAsync();
+        var cat = await NewCategoryAsync(admin);
+        var q = await NewQuestionAsync(admin, cat);
+        await ApproveFullyAsync(admin, admin, q, "mk", Translation());
+        Assert.Equal(HttpStatusCode.NoContent, (await admin.PostAsync($"{Base}/cms/questions/{q}/restore", null)).StatusCode);
+        var rows = await admin.GetFromJsonAsync<JsonElement[]>($"{Base}/cms/questions/{q}/translations/mk/revisions");
+        Assert.DoesNotContain(rows!, r => r.GetProperty("action").GetString() == "restored");
+    }
+
     [Fact] // D1: simultaneous first saves of the same translation must lose with 409, never 500
     public async Task Simultaneous_first_saves_of_a_translation_never_return_500()
     {

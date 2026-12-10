@@ -131,7 +131,7 @@ export interface Release {
 export interface CreateStaffRequest { email: string; password: string; roles: StaffRole[] }
 export interface CreatedStaff { id: string; email: string; roles: StaffRole[] }
 
-export interface QuestionFilter { locale?: Locale | ''; status?: TranslationStatus | '' }
+export interface QuestionFilter { locale?: Locale | ''; status?: TranslationStatus | ''; includeArchived?: boolean }
 
 // ---- error reports (F02-R8, ADR-0005)
 export type ReportReason = 'wrong_fact' | 'unclear' | 'typo_translation' | 'quiz_wrong' | 'inappropriate' | 'other';

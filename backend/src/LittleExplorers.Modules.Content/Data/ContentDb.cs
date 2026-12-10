@@ -90,6 +90,8 @@ public sealed class ContentDb(DbContextOptions<ContentDb> options) : DbContext(o
             e.HasKey(x => x.Id);
             e.Property(x => x.Language).HasMaxLength(8);
             e.Property(x => x.Checksum).HasMaxLength(64);
+            e.Property(x => x.Signature).HasMaxLength(128);
+            e.Property(x => x.SignatureKeyId).HasMaxLength(32);
             e.Property(x => x.CreatedByName).HasMaxLength(256);
             e.HasIndex(x => new { x.Language, x.Version }).IsUnique();
         });

@@ -32,6 +32,7 @@ internal static class CmsEndpoints
         write.MapPost("/questions", CreateQuestion);
         write.MapPut("/questions/{id:guid}", UpdateQuestion);
         review.MapPost("/questions/{id:guid}/archive", Archive);
+        review.MapPost("/questions/{id:guid}/restore", Restore);
 
         write.MapPut("/questions/{id:guid}/translations/{locale}", SaveTranslation);
         review.MapPost("/questions/{id:guid}/translations/{locale}/check", Check);
@@ -169,6 +170,12 @@ internal static class CmsEndpoints
         return o.Ok ? Results.NoContent() : Map(o, _ => null!);
     }
 
+    private static async Task<IResult> Restore(Guid id, ClaimsPrincipal user, TranslationWorkflow wf)
+    {
+        var o = await wf.RestoreAsync(id, ActorOf(user));
+        return o.Ok ? Results.NoContent() : Map(o, _ => null!);
+    }
+
     private static async Task<IResult> ListQuestions(ContentDb db, string? locale, string? status, bool? includeArchived)
     {
         TranslationStatus? wanted = null;
@@ -273,12 +280,12 @@ internal static class CmsEndpoints
     {
         if (!options.Value.Languages.Contains(language)) return Problems.Validation("language", "Unsupported language.");
         return Map(await publisher.PublishAsync(language, ActorOf(user)),
-            r => new { r.Id, r.Language, r.Version, r.Checksum, r.CreatedAt, r.CreatedByName });
+            r => new { r.Id, r.Language, r.Version, r.Checksum, Signed = r.Signature != null, r.SignatureKeyId, r.CreatedAt, r.CreatedByName });
     }
 
     private static async Task<IResult> ListReleases(ContentDb db)
     {
-        var rows = await db.ContentReleases.AsNoTracking().Select(r => new { r.Language, r.Version, r.Checksum, r.CreatedAt, r.CreatedByName }).ToListAsync();
+        var rows = await db.ContentReleases.AsNoTracking().Select(r => new { r.Language, r.Version, r.Checksum, Signed = r.Signature != null, r.SignatureKeyId, r.CreatedAt, r.CreatedByName }).ToListAsync();
         return Results.Ok(rows.OrderBy(r => r.Language).ThenBy(r => r.Version));
     }
 }

@@ -57,7 +57,14 @@ export class ApiClient {
     let params = new HttpParams();
     if (filter.locale) params = params.set('locale', filter.locale);
     if (filter.status) params = params.set('status', filter.status);
+    if (filter.includeArchived) params = params.set('includeArchived', 'true');
     return this.http.get<QuestionSummary[]>(`${API}/cms/questions`, { params });
+  }
+  archiveQuestion(id: string): Observable<void> {
+    return this.http.post<void>(`${API}/cms/questions/${id}/archive`, null);
+  }
+  restoreQuestion(id: string): Observable<void> {
+    return this.http.post<void>(`${API}/cms/questions/${id}/restore`, null);
   }
   question(id: string): Observable<Question> {
     return this.http.get<Question>(`${API}/cms/questions/${id}`);
