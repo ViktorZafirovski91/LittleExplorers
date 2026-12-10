@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../l10n/app_localizations.dart';
+import '../language/language_ui.dart';
 import 'models.dart';
 import 'session_controller.dart';
 import 'ui_helpers.dart';
@@ -48,7 +49,14 @@ class _LoginScreenState extends State<LoginScreen> {
   Widget build(BuildContext context) {
     final t = AppLocalizations.of(context)!;
     return Scaffold(
-      appBar: AppBar(title: Text(t.appTitle)),
+      appBar: AppBar(title: Text(t.appTitle), actions: [
+        IconButton(
+          key: const Key('login-language'),
+          tooltip: t.appLanguage,
+          icon: const Icon(Icons.language),
+          onPressed: () => showLanguageDialog(context, widget.controller),
+        ),
+      ]),
       body: ListView(padding: const EdgeInsets.all(24), children: [
         Text(t.tagline, style: Theme.of(context).textTheme.titleMedium),
         const SizedBox(height: 24),

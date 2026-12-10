@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../l10n/app_localizations.dart';
+import '../language/language_ui.dart';
 import 'models.dart';
 import 'session_controller.dart';
 import 'ui_helpers.dart';
@@ -83,6 +84,16 @@ class SettingsScreen extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(title: Text(t.settings)),
       body: ListView(children: [
+        ListenableBuilder(
+          listenable: controller,
+          builder: (context, _) => ListTile(
+            key: const Key('change-language'),
+            leading: const Icon(Icons.language),
+            title: Text(t.appLanguage),
+            subtitle: Text(languageName(t, controller.uiLanguage)),
+            onTap: () => showLanguageDialog(context, controller),
+          ),
+        ),
         ListTile(key: const Key('change-pin'), leading: const Icon(Icons.pin), title: Text(t.changePin), onTap: () => _changePin(context)),
         ListTile(
           key: const Key('sign-out'),

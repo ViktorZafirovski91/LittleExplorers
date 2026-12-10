@@ -226,4 +226,13 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get resetSent => 'If an account exists, we sent an email.';
+
+  @override
+  String get chooseLanguageTitle => 'Choose your language';
+
+  @override
+  String get continueLabel => 'Continue';
+
+  @override
+  String get notInYourLanguage => 'Not in your language yet';
 }

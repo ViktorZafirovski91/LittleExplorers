@@ -64,13 +64,13 @@ F01 Accounts/profiles · F02 Content library · F04 Discovery.
 Status: Not started / In progress / Done. Code and Tests: paths. Updated by `reviewer` at the end of each change; `planner` checks it before writing a task.
 | Requirement | Status | Code | Tests |
 |---|---|---|---|
-| F03-R1 | Not started | – | – |
-| F03-R2 | Not started | – | – |
-| F03-R3 | Not started | – | – |
+| F03-R1 | In progress (mobile done; web not started) | `mobile/lib/features/language/language_ui.dart`, `mobile/lib/core/locale_store.dart`, `SessionController.chooseLanguage/setAppLanguage` | `mobile/test/features/language_test.dart` |
+| F03-R2 | In progress (mobile form existed from F01, defaults now follow chosen language; backend fields exist) | `mobile/lib/features/accounts/profile_screens.dart` | `language_test.dart` (defaults, content language per profile) |
+| F03-R3 | In progress (mobile done; web/backend n/a) | `mobile/lib/features/language/locale_resolution.dart` (`resolveLanguage`), `SessionController.contentLanguage` | `language_test.dart` |
 | F03-R4 | Not started | – | – |
 | F03-R5 | Not started | – | – |
-| F03-R6 | Not started | – | – |
-| F03-R7 | Not started | – | – |
+| F03-R6 | In progress (mobile resolver and label only; demand logging needs a backend endpoint, not decided; no content screens yet, F04) | `locale_resolution.dart` (`chooseContentLanguage`), `language_ui.dart` (`NotInYourLanguageLabel`) | `language_test.dart` |
+| F03-R7 | In progress (mobile: new strings in ARB; web/CMS not started) | `mobile/lib/l10n/app_*.arb` | scan of `mobile/lib` found no hard-coded UI strings (manual grep) |
 | F03-R8 | Not started | – | – |
 | F03-R9 | Not started | – | – |
-| F03-R10 | Not started | – | – |
+| F03-R10 | In progress (mobile: new code uses `EdgeInsetsDirectional`; existing `EdgeInsets.only(top/bottom)` are direction-neutral) | `language_ui.dart` | manual grep only |

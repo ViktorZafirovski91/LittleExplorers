@@ -508,6 +508,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'If an account exists, we sent an email.'**
   String get resetSent;
+
+  /// No description provided for @chooseLanguageTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose your language'**
+  String get chooseLanguageTitle;
+
+  /// No description provided for @continueLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue'**
+  String get continueLabel;
+
+  /// No description provided for @notInYourLanguage.
+  ///
+  /// In en, this message translates to:
+  /// **'Not in your language yet'**
+  String get notInYourLanguage;
 }
 
 class _AppLocalizationsDelegate

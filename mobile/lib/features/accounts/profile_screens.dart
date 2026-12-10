@@ -76,8 +76,8 @@ class _ProfileFormScreenState extends State<ProfileFormScreen> {
   late final _name = TextEditingController(text: widget.existing?.displayName ?? '');
   late String _avatar = widget.existing?.avatar ?? avatars.first;
   late String _age = widget.existing?.ageBand ?? ageBands.first;
-  late String _appLang = widget.existing?.appLanguage ?? 'mk';
-  late String _learnLang = widget.existing?.learningLanguage ?? 'mk';
+  late String _appLang = widget.existing?.appLanguage ?? widget.controller.appLanguageChoice ?? widget.controller.deviceLanguage;
+  late String _learnLang = widget.existing?.learningLanguage ?? _appLang;
   bool _busy = false;
 
   @override

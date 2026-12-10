@@ -227,4 +227,13 @@ class AppLocalizationsMk extends AppLocalizations {
 
   @override
   String get resetSent => 'Ако профилот постои, испративме е-порака.';
+
+  @override
+  String get chooseLanguageTitle => 'Избери јазик';
+
+  @override
+  String get continueLabel => 'Продолжи';
+
+  @override
+  String get notInYourLanguage => 'Уште не е на твојот јазик';
 }
