@@ -41,6 +41,9 @@ Requirements approved → architecture reviewed (if applicable) → implemented 
 ## Git and safety
 Inspect `git status` before editing; never discard user changes; keep diffs focused. Do not commit, push, merge or release unless the user asked. No secrets in files, logs or reports. Child data: minimise; no real names, no free-text child input in analytics/logs.
 
+## One task, one session
+Start every new task (a new feature, slice, or unrelated change) in a **new chat/session**; do not continue one long conversation across tasks. A new session starts from the repository, not from chat history: read `CURRENT_STATUS.md`, the feature brief, relevant ADRs, `CODE_MAP.md` and `git status`. Before ending a task, update `CURRENT_STATUS.md` (done / active / next / open decisions) and make sure work is committed, pushed and merged or clearly recorded, so the next session can start cold. Follow-ups within the same task (review fixes, small corrections) stay in the same session.
+
 ## Recovery after interruption
 Re-derive state from `CURRENT_STATUS.md`, the task file/brief, and `git status`/`git diff` — never assume a previous agent finished.
 
