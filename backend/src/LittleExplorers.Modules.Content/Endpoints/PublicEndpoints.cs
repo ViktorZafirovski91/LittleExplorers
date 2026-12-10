@@ -1,5 +1,6 @@
 using LittleExplorers.Modules.Content.Data;
 using LittleExplorers.Modules.Content.Domain;
+using LittleExplorers.Modules.Content.Services;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
@@ -13,6 +14,7 @@ internal static class PublicEndpoints
     public static void Map(IEndpointRouteBuilder routes)
     {
         var g = routes.MapGroup("/content/releases");
+        routes.MapGet("/content/signing-keys", SigningKeys);
         g.MapGet("/{language}", ListVersions);
         g.MapGet("/{language}/latest", Latest);
         g.MapGet("/{language}/{version:int}", ByVersion);
@@ -21,7 +23,7 @@ internal static class PublicEndpoints
     private static async Task<IResult> ListVersions(string language, ContentDb db)
     {
         var rows = await db.ContentReleases.AsNoTracking().Where(r => r.Language == language)
-            .Select(r => new { r.Version, r.Checksum, r.CreatedAt }).ToListAsync();
+            .Select(r => new { r.Version, r.Checksum, r.Signature, r.SignatureKeyId, r.CreatedAt }).ToListAsync();
         return Results.Ok(rows.OrderBy(r => r.Version));
     }
 
@@ -40,11 +42,31 @@ internal static class PublicEndpoints
         return release is null ? Results.NotFound() : Respond(release, http, "public, max-age=31536000, immutable");
     }
 
+    /// <summary>
+    /// Public keys that verify releases. Apps should ship the active key inside the app build and treat this list only as a
+    /// way to learn about rotation: a key fetched from the same server that serves the payload proves nothing on its own.
+    /// </summary>
+    private static IResult SigningKeys(ReleaseSigner signer, HttpContext http)
+    {
+        http.Response.Headers.CacheControl = "public, max-age=3600";
+        return Results.Ok(new
+        {
+            algorithm = ReleaseSigner.Algorithm,
+            keys = signer.PublicKeys.Select(k => new { k.KeyId, k.PublicKeyPem, status = k.Active ? "active" : "retired" }),
+        });
+    }
+
     private static IResult Respond(ContentRelease release, HttpContext http, string cacheControl)
     {
         var etag = $"\"{release.Checksum}\"";
         http.Response.Headers.ETag = etag;
         http.Response.Headers.CacheControl = cacheControl;
+        if (release.Signature is not null && release.SignatureKeyId is not null)
+        {
+            http.Response.Headers["X-Release-Signature"] = release.Signature;
+            http.Response.Headers["X-Release-Signature-Alg"] = ReleaseSigner.Algorithm;
+            http.Response.Headers["X-Release-Key-Id"] = release.SignatureKeyId;
+        }
         if (http.Request.Headers.IfNoneMatch.Any(v => v == etag)) return Results.StatusCode(StatusCodes.Status304NotModified);
         return Results.Text(release.PayloadJson, "application/json");
     }
