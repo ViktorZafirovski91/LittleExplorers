@@ -10,6 +10,8 @@ import 'features/accounts/child_home_screen.dart';
 import 'features/accounts/profile_screens.dart';
 import 'features/accounts/session_controller.dart';
 import 'features/language/language_ui.dart';
+import 'features/learning/activity_controller.dart';
+import 'features/learning/activity_repository.dart';
 import 'features/learning/content_repository.dart';
 import 'features/learning/learning_controller.dart';
 import 'features/learning/release_cache.dart';
@@ -24,22 +26,26 @@ Future<void> main() async {
   final api = ApiClient(baseUrl: apiBaseUrl, tokens: tokens);
   final controller = SessionController(ApiAccountsRepository(api, tokens), modeStore: SecureModeStore(), localeStore: SecureLocaleStore());
   api.onUnauthorized = controller.handleUnauthorized;
-  final content = ApiContentRepository(api, FileReleaseCache(await getApplicationSupportDirectory()));
+  final supportDir = await getApplicationSupportDirectory();
+  final content = ApiContentRepository(api, FileReleaseCache(supportDir));
   // Premium text is only cached while someone is signed in.
   final learning = LearningController(content);
+  final activity = ActivityController(ApiLearningRepository(api), store: FilePendingEventStore(supportDir));
   controller.addListener(() {
     if (controller.mode != SessionMode.signedOut) return;
     learning.reset();
+    activity.reset();
     content.clearEntitled().catchError((Object _) {}); // best effort; the full copy is also ignored while signed out
   });
-  runApp(WhyApp(controller: controller..start(), learning: learning));
+  runApp(WhyApp(controller: controller..start(), learning: learning, activity: activity));
 }
 
 class WhyApp extends StatelessWidget {
-  const WhyApp({super.key, required this.controller, required this.learning, this.locale});
+  const WhyApp({super.key, required this.controller, required this.learning, required this.activity, this.locale});
 
   final SessionController controller;
   final LearningController learning;
+  final ActivityController activity;
   final Locale? locale;
 
   @override
@@ -60,7 +66,7 @@ class WhyApp extends StatelessWidget {
           SessionMode.chooseLanguage => LanguagePickerScreen(controller: controller),
           SessionMode.signedOut => LoginScreen(controller: controller),
           SessionMode.parent => ProfilesScreen(controller: controller),
-          SessionMode.child => ChildHomeScreen(controller: controller, learning: learning),
+          SessionMode.child => ChildHomeScreen(controller: controller, learning: learning, activity: activity),
         },
       ),
     );

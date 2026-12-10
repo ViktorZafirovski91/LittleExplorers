@@ -328,4 +328,110 @@ class AppLocalizationsMk extends AppLocalizations {
 
   @override
   String get closeLabel => 'Во ред';
+
+  @override
+  String get dailyTitle => 'Прашање на денот';
+
+  @override
+  String get favoritesTitle => 'Мои омилени';
+
+  @override
+  String get progressTitle => 'Мојот напредок';
+
+  @override
+  String get addFavorite => 'Додај во омилени';
+
+  @override
+  String get removeFavorite => 'Отстрани од омилени';
+
+  @override
+  String get favoriteLimit =>
+      'Веќе имаш многу омилени. Отстрани едно за да додадеш ново.';
+
+  @override
+  String get saveFailed =>
+      'Не успеа. Провери го интернетот и обиди се повторно.';
+
+  @override
+  String get noFavorites =>
+      'Сè уште нема омилени. Допри го срцето на некое прашање за да го чуваш овде.';
+
+  @override
+  String get favoritesLoadFailed =>
+      'Омилените не можеа да се вчитаат во моментов.';
+
+  @override
+  String get startQuiz => 'Пробај квиз';
+
+  @override
+  String get quizTitle => 'Квиз';
+
+  @override
+  String quizProgress(int current, int total) {
+    return 'Прашање $current од $total';
+  }
+
+  @override
+  String get quizCorrect => 'Точно!';
+
+  @override
+  String quizWrong(String answer) {
+    return 'Не баш. Точниот одговор е: $answer';
+  }
+
+  @override
+  String get quizNext => 'Следно';
+
+  @override
+  String get quizFinish => 'Види како ти појде';
+
+  @override
+  String quizResult(int correct, int total) {
+    return 'Точни ти се $correct од $total.';
+  }
+
+  @override
+  String get quizResultNote => 'Можеш да пробаш колку пати сакаш.';
+
+  @override
+  String get quizTryAgain => 'Обиди се повторно';
+
+  @override
+  String get quizBack => 'Назад кон прашањето';
+
+  @override
+  String get progressExplored => 'Истражени прашања';
+
+  @override
+  String get progressQuizzes => 'Завршени квизови';
+
+  @override
+  String get progressCategories => 'Истражени категории';
+
+  @override
+  String get progressFavorites => 'Омилени';
+
+  @override
+  String get progressByCategory => 'По категории';
+
+  @override
+  String categoryProgress(int done, int total) {
+    return '$done од $total';
+  }
+
+  @override
+  String get progressQuizSection => 'Мои резултати од квизови';
+
+  @override
+  String quizBestLast(int best, int latest, int total) {
+    return 'Најдобро: $best од $total · Последно: $latest од $total';
+  }
+
+  @override
+  String get progressEmpty =>
+      'Овде сè уште нема ништо. Отвори прашање и почни да истражуваш!';
+
+  @override
+  String get progressLoadFailed =>
+      'Напредокот не можеше да се вчита во моментов.';
 }

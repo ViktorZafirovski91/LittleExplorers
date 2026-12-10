@@ -1,3 +1,4 @@
+import 'package:little_explorers/features/learning/activity_controller.dart';
 import 'dart:convert';
 
 import 'package:flutter/services.dart';
@@ -16,13 +17,14 @@ import 'package:material_ui/material_ui.dart';
 
 import '../support/content_fixtures.dart';
 import '../support/fake_repository.dart';
+import '../support/fake_learning.dart';
 
 /// F01-R6: data export and cancel-deletion screens, plus the repository calls behind them.
 Future<void> openSettings(WidgetTester tester, FakeAccountsRepository repo, {Locale locale = const Locale('en')}) async {
   repo.signedIn = true;
   final controller = SessionController(repo, localeStore: MemoryLocaleStore(locale.languageCode));
   await controller.start();
-  await tester.pumpWidget(WhyApp(controller: controller, learning: LearningController(FakeContentRepository()), locale: locale));
+  await tester.pumpWidget(WhyApp(controller: controller, learning: LearningController(FakeContentRepository()), activity: ActivityController(FakeLearningRepository()), locale: locale));
   await tester.pumpAndSettle();
   await tester.tap(find.byKey(const Key('open-settings')));
   await tester.pumpAndSettle();

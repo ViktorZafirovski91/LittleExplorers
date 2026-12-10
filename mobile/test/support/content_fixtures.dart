@@ -15,6 +15,7 @@ Map<String, dynamic> questionJson(
   bool locked = false,
   String? title,
   String suffix = '',
+  List<Map<String, dynamic>> quiz = const [],
 }) =>
     {
       'id': id,
@@ -31,7 +32,7 @@ Map<String, dynamic> questionJson(
         'sources': [
           {'citation': 'Source $id', 'url': null, 'dateChecked': '2026-01-01'}
         ],
-        'quiz': [],
+        'quiz': quiz,
       },
     };
 
@@ -71,3 +72,14 @@ class FakeContentRepository implements ContentRepository {
   @override
   Future<void> clearEntitled() async => clearCount++;
 }
+
+/// A quiz item as the release serialises it.
+Map<String, dynamic> quizItemJson(String prompt, List<String> options, int correctIndex, {String kind = 'multiple_choice'}) =>
+    {'kind': kind, 'prompt': prompt, 'options': options, 'correctIndex': correctIndex};
+
+/// Three items: two multiple choice (correct = first option) and one true/false (correct = true).
+List<Map<String, dynamic>> threeItemQuiz() => [
+      quizItemJson('Which is a moon?', ['Luna', 'Mars', 'Venus'], 0),
+      quizItemJson('How many moons does Earth have?', ['One', 'Two'], 0),
+      quizItemJson('The Moon makes its own light.', ['True', 'False'], 1, kind: 'true_false'),
+    ];

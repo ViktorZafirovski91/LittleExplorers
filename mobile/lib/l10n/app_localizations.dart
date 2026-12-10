@@ -670,6 +670,186 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'OK'**
   String get closeLabel;
+
+  /// No description provided for @dailyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Question of the day'**
+  String get dailyTitle;
+
+  /// No description provided for @favoritesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'My favourites'**
+  String get favoritesTitle;
+
+  /// No description provided for @progressTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'My progress'**
+  String get progressTitle;
+
+  /// No description provided for @addFavorite.
+  ///
+  /// In en, this message translates to:
+  /// **'Add to favourites'**
+  String get addFavorite;
+
+  /// No description provided for @removeFavorite.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove from favourites'**
+  String get removeFavorite;
+
+  /// No description provided for @favoriteLimit.
+  ///
+  /// In en, this message translates to:
+  /// **'You have a lot of favourites already. Remove one to add another.'**
+  String get favoriteLimit;
+
+  /// No description provided for @saveFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'That didn\'t work. Check your internet and try again.'**
+  String get saveFailed;
+
+  /// No description provided for @noFavorites.
+  ///
+  /// In en, this message translates to:
+  /// **'No favourites yet. Tap the heart on a question to keep it here.'**
+  String get noFavorites;
+
+  /// No description provided for @favoritesLoadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Your favourites could not be loaded right now.'**
+  String get favoritesLoadFailed;
+
+  /// No description provided for @startQuiz.
+  ///
+  /// In en, this message translates to:
+  /// **'Try a quiz'**
+  String get startQuiz;
+
+  /// No description provided for @quizTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Quiz'**
+  String get quizTitle;
+
+  /// No description provided for @quizProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'Question {current} of {total}'**
+  String quizProgress(int current, int total);
+
+  /// No description provided for @quizCorrect.
+  ///
+  /// In en, this message translates to:
+  /// **'That\'s right!'**
+  String get quizCorrect;
+
+  /// No description provided for @quizWrong.
+  ///
+  /// In en, this message translates to:
+  /// **'Not quite. The right answer is: {answer}'**
+  String quizWrong(String answer);
+
+  /// No description provided for @quizNext.
+  ///
+  /// In en, this message translates to:
+  /// **'Next'**
+  String get quizNext;
+
+  /// No description provided for @quizFinish.
+  ///
+  /// In en, this message translates to:
+  /// **'See how I did'**
+  String get quizFinish;
+
+  /// No description provided for @quizResult.
+  ///
+  /// In en, this message translates to:
+  /// **'You got {correct} of {total} right.'**
+  String quizResult(int correct, int total);
+
+  /// No description provided for @quizResultNote.
+  ///
+  /// In en, this message translates to:
+  /// **'You can try as many times as you like.'**
+  String get quizResultNote;
+
+  /// No description provided for @quizTryAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Try again'**
+  String get quizTryAgain;
+
+  /// No description provided for @quizBack.
+  ///
+  /// In en, this message translates to:
+  /// **'Back to the question'**
+  String get quizBack;
+
+  /// No description provided for @progressExplored.
+  ///
+  /// In en, this message translates to:
+  /// **'Questions explored'**
+  String get progressExplored;
+
+  /// No description provided for @progressQuizzes.
+  ///
+  /// In en, this message translates to:
+  /// **'Quizzes finished'**
+  String get progressQuizzes;
+
+  /// No description provided for @progressCategories.
+  ///
+  /// In en, this message translates to:
+  /// **'Categories explored'**
+  String get progressCategories;
+
+  /// No description provided for @progressFavorites.
+  ///
+  /// In en, this message translates to:
+  /// **'Favourites'**
+  String get progressFavorites;
+
+  /// No description provided for @progressByCategory.
+  ///
+  /// In en, this message translates to:
+  /// **'By category'**
+  String get progressByCategory;
+
+  /// No description provided for @categoryProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'{done} of {total}'**
+  String categoryProgress(int done, int total);
+
+  /// No description provided for @progressQuizSection.
+  ///
+  /// In en, this message translates to:
+  /// **'My quiz scores'**
+  String get progressQuizSection;
+
+  /// No description provided for @quizBestLast.
+  ///
+  /// In en, this message translates to:
+  /// **'Best: {best} of {total} · Last: {latest} of {total}'**
+  String quizBestLast(int best, int latest, int total);
+
+  /// No description provided for @progressEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing here yet. Open a question to start exploring!'**
+  String get progressEmpty;
+
+  /// No description provided for @progressLoadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Your progress could not be loaded right now.'**
+  String get progressLoadFailed;
 }
 
 class _AppLocalizationsDelegate

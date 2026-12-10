@@ -130,5 +130,85 @@
   },
   "lockedDialogTitle": "Premium question",
   "lockedDialogBody": "This question is part of Premium. Ask a grown-up to take a look in the parent area.",
-  "closeLabel": "OK"
+  "closeLabel": "OK",
+  "dailyTitle": "Question of the day",
+  "favoritesTitle": "My favourites",
+  "progressTitle": "My progress",
+  "addFavorite": "Add to favourites",
+  "removeFavorite": "Remove from favourites",
+  "favoriteLimit": "You have a lot of favourites already. Remove one to add another.",
+  "saveFailed": "That didn't work. Check your internet and try again.",
+  "noFavorites": "No favourites yet. Tap the heart on a question to keep it here.",
+  "favoritesLoadFailed": "Your favourites could not be loaded right now.",
+  "startQuiz": "Try a quiz",
+  "quizTitle": "Quiz",
+  "quizProgress": "Question {current} of {total}",
+  "@quizProgress": {
+    "placeholders": {
+      "current": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "quizCorrect": "That's right!",
+  "quizWrong": "Not quite. The right answer is: {answer}",
+  "@quizWrong": {
+    "placeholders": {
+      "answer": {
+        "type": "String"
+      }
+    }
+  },
+  "quizNext": "Next",
+  "quizFinish": "See how I did",
+  "quizResult": "You got {correct} of {total} right.",
+  "@quizResult": {
+    "placeholders": {
+      "correct": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "quizResultNote": "You can try as many times as you like.",
+  "quizTryAgain": "Try again",
+  "quizBack": "Back to the question",
+  "progressExplored": "Questions explored",
+  "progressQuizzes": "Quizzes finished",
+  "progressCategories": "Categories explored",
+  "progressFavorites": "Favourites",
+  "progressByCategory": "By category",
+  "categoryProgress": "{done} of {total}",
+  "@categoryProgress": {
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "progressQuizSection": "My quiz scores",
+  "quizBestLast": "Best: {best} of {total} · Last: {latest} of {total}",
+  "@quizBestLast": {
+    "placeholders": {
+      "best": {
+        "type": "int"
+      },
+      "latest": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "progressEmpty": "Nothing here yet. Open a question to start exploring!",
+  "progressLoadFailed": "Your progress could not be loaded right now."
 }
