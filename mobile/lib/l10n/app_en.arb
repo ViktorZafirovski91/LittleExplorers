@@ -210,5 +210,9 @@
     }
   },
   "progressEmpty": "Nothing here yet. Open a question to start exploring!",
-  "progressLoadFailed": "Your progress could not be loaded right now."
+  "progressLoadFailed": "Your progress could not be loaded right now.",
+  "searchHint": "Search questions",
+  "searchClear": "Clear",
+  "searchPrompt": "Type a word to find questions. Latin or Cyrillic letters both work.",
+  "searchNoResults": "No questions found. Try another word."
 }

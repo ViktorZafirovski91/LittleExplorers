@@ -67,6 +67,16 @@ Hand-maintained index of reusable code. **Check it before creating anything new;
 | `ContentLibrary`, `defaultBand` | `features/learning/library.dart` | Merges releases by question id with F03-R6 fallback; related questions (F04-R4); default level (F04-R2) |
 | `LearningController` | `features/learning/learning_controller.dart` | Loading state, release pinned per session, pull-to-refresh |
 | `CategoriesView`, `QuestionListScreen`, `QuestionTile`, `showLockedPrompt`, `QuestionScreen` | `features/learning/learning_screens.dart`, `question_screen.dart` | Browse and read screens; locked-item placeholder prompt (no purchase action) |
+| `ContentLibrary.dailyQuestion` | `features/learning/library.dart` | F04-R1 daily question: free question with text, lowest hash of (local date, id); same for everyone, works offline (S4) |
+| `ActivityController`, `FavoriteOutcome`, `LoadState` | `features/learning/activity_controller.dart` | Per-profile favourites, progress and the privacy-safe event queue: client-generated event ids reused on retry, batches of 50, flushed on next event, app resume and progress screen (S4) |
+| `LearningRepository` / `ApiLearningRepository`, `PendingEventStore` (`FilePendingEventStore`, `MemoryPendingEventStore`) | `features/learning/activity_repository.dart` | Learning API calls behind an interface (faked in tests); persisted unsent events (ids, types, counts only) (S4) |
+| `Progress`, `QuizScore`, `QuestionProgress`, `EventType`, `PendingEvent` | `features/learning/activity_models.dart` | Learning API shapes; closed event enum (F04-R10) (S4) |
+| `QuizScreen` | `features/learning/quiz_screen.dart` | F04-R5 quiz: multiple choice and true/false, instant device-side feedback, "x of y", retakes, no pass/fail (S4) |
+| `FavoritesScreen` | `features/learning/favorites_screen.dart` | F04-R6 favourites list, newest first; heart on the question view lives in `question_screen.dart` (S4) |
+| `ProgressScreen` | `features/learning/progress_screen.dart` | F04-R7 child progress: explored, quizzes, per-category bars; no streaks or rewards (S4) |
+| `foldForSearch`, `searchTokens` | `features/learning/search_fold.dart` | Cyrillic/Latin folding to one Latin skeleton ("zosto" = "зошто"); the shared spec for the web port; pure, no I/O (S5, F03-R8) |
+| `SearchIndex` | `features/learning/search_index.dart` | In-memory search over the library: word-prefix, all words must match, ranked title > short answer > tags; locked questions by title only (S5, F04-R8) |
+| `SearchScreen` | `features/learning/search_screen.dart` | Typed search UI; the query stays in the widget (never sent, stored or logged); opened from the home body (S5) |
 | ARB files | `l10n/app_en.arb`, `app_mk.arb` | UI strings (single source for strings) |
 
 ## Shared contracts

@@ -71,6 +71,6 @@ Status: Not started / In progress / Done. Code and Tests: paths. Updated by `rev
 | F03-R5 | Not started | – | – |
 | F03-R6 | In progress (mobile resolver and label only; demand logging needs a backend endpoint, not decided; no content screens yet, F04) | `locale_resolution.dart` (`chooseContentLanguage`), `language_ui.dart` (`NotInYourLanguageLabel`) | `language_test.dart` |
 | F03-R7 | In progress (mobile: new strings in ARB; web/CMS not started) | `mobile/lib/l10n/app_*.arb` | scan of `mobile/lib` found no hard-coded UI strings (manual grep) |
-| F03-R8 | Not started | – | – |
+| F03-R8 | In progress (search folding done on mobile in F04 S5: Cyrillic and Latin spellings share one skeleton, "zosto" finds "зошто", acceptance 5; font choice and licence still open for the founder, bundled font not added) | `mobile/lib/features/learning/search_fold.dart`, `search_index.dart` | `mobile/test/features/learning/`search_fold_test.dart, search_test.dart |
 | F03-R9 | Not started | – | – |
 | F03-R10 | In progress (mobile: new code uses `EdgeInsetsDirectional`; existing `EdgeInsets.only(top/bottom)` are direction-neutral) | `language_ui.dart` | manual grep only |

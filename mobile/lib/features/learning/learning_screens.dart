@@ -9,6 +9,7 @@ import 'library.dart';
 import 'models.dart';
 import 'progress_screen.dart';
 import 'question_screen.dart';
+import 'search_screen.dart';
 
 /// Child home body: the categories (F04-R1, first part). Pull down to apply a newer release.
 class CategoriesView extends StatefulWidget {
@@ -71,6 +72,15 @@ class _CategoriesViewState extends State<CategoriesView> {
             padding: const EdgeInsets.all(16),
             children: [
               if (daily != null) _DailyCard(item: daily, onTap: () => openQuestion(context, library, daily, widget.ageBand, widget.activity)),
+              OutlinedButton.icon(
+                key: const Key('open-search'),
+                icon: const Icon(Icons.search),
+                label: Align(alignment: AlignmentDirectional.centerStart, child: Text(t.searchHint)),
+                onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(
+                  builder: (_) => SearchScreen(library: library, activity: widget.activity, ageBand: widget.ageBand),
+                )),
+              ),
+              const SizedBox(height: 12),
               Row(children: [
                 Expanded(
                   child: OutlinedButton.icon(

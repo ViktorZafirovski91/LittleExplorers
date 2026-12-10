@@ -434,4 +434,17 @@ class AppLocalizationsMk extends AppLocalizations {
   @override
   String get progressLoadFailed =>
       'Напредокот не можеше да се вчита во моментов.';
+
+  @override
+  String get searchHint => 'Барај прашања';
+
+  @override
+  String get searchClear => 'Исчисти';
+
+  @override
+  String get searchPrompt =>
+      'Напиши збор за да најдеш прашања. Работат и латиница и кирилица.';
+
+  @override
+  String get searchNoResults => 'Нема пронајдени прашања. Пробај друг збор.';
 }

@@ -433,4 +433,17 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get progressLoadFailed =>
       'Your progress could not be loaded right now.';
+
+  @override
+  String get searchHint => 'Search questions';
+
+  @override
+  String get searchClear => 'Clear';
+
+  @override
+  String get searchPrompt =>
+      'Type a word to find questions. Latin or Cyrillic letters both work.';
+
+  @override
+  String get searchNoResults => 'No questions found. Try another word.';
 }

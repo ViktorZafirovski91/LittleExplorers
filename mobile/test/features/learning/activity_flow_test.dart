@@ -20,6 +20,8 @@ FakeContentRepository content() => FakeContentRepository(releases: {
     });
 
 Future<void> openQuestionFromList(WidgetTester tester, String id) async {
+  // On a very short screen the category can start below the fold (search, favourites and progress sit above it).
+  await tester.scrollUntilVisible(find.byKey(const Key('category-c1')), 100, scrollable: find.byType(Scrollable).first);
   await tester.tap(find.byKey(const Key('category-c1')));
   await tester.pumpAndSettle();
   await tester.tap(find.byKey(Key('question-$id')));
