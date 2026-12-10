@@ -48,7 +48,13 @@ Start every new task (a new feature, slice, or unrelated change) in a **new chat
 When a task is finished (all gates met), open a pull request for it without asking again: push the work branch, open the PR, assign it to Viktor and request his review, and link it from `CURRENT_STATUS.md`.
 
 ### Merging
-The agent may merge its PR only when **all** hold: the `reviewer` (code-review) agent has reviewed the PR with no unresolved blocking findings, and CI is green. **Never** merge if review is missing, findings are open, CI is red or unrun, or the change settles a decision that is Viktor's (open ADR questions, payments, portal stack, offline, font, signature verification). Otherwise leave the PR open for Viktor's explicit say-so.
+The agent may merge its PR only when **all** hold:
+1. The `reviewer` (code-review) agent has reviewed the PR's **current head commit** (a review of an earlier commit does not count; any new push needs a fresh review), and has no unresolved **blocking** findings. *Blocking* = severity Critical or High on the `code-review` scale; Medium/Low/Info may be merged with the findings recorded in the PR.
+2. CI is green: **all required checks have passed** on the current head commit (none pending, failed, skipped-by-error or missing).
+
+**Never** merge if review is missing or stale, a blocking finding is open, CI is red, pending or unrun, or the change settles a decision that is Viktor's. Viktor's decisions are open-ended: they include, but are not limited to, open ADR questions, payments, portal stack, offline, font, signature verification, translation and email. When unsure whether a change settles one, treat it as Viktor's. Otherwise leave the PR open for Viktor's explicit say-so.
+
+`gh pr merge` is deliberately **not** in the `settings.json` `ask` list: agent merges are allowed by the rules above, and an ask prompt would block that path. The conditions above are the control.
 
 ## Recovery after interruption
 Re-derive state from `CURRENT_STATUS.md`, the task file/brief, and `git status`/`git diff` — never assume a previous agent finished.
