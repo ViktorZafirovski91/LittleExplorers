@@ -265,5 +265,6 @@ class AppLocalizationsMk extends AppLocalizations {
       'Се премисли? Задржи го профилот ако си побарал бришење во последните 30 дена.';
 
   @override
-  String get cancelDeletionDone => 'Готово. Профилот нема да биде избришан.';
+  String get cancelDeletionDone =>
+      'Готово. Ако имаше побарано бришење, тоа е откажано и профилот останува.';
 }

@@ -578,7 +578,7 @@ abstract class AppLocalizations {
   /// No description provided for @cancelDeletionDone.
   ///
   /// In en, this message translates to:
-  /// **'Done. Your account will not be deleted.'**
+  /// **'Done. If a deletion was pending, it is cancelled and your account stays.'**
   String get cancelDeletionDone;
 }
 

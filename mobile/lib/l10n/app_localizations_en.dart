@@ -264,5 +264,6 @@ class AppLocalizationsEn extends AppLocalizations {
       'Changed your mind? Keep your account if you asked to delete it in the last 30 days.';
 
   @override
-  String get cancelDeletionDone => 'Done. Your account will not be deleted.';
+  String get cancelDeletionDone =>
+      'Done. If a deletion was pending, it is cancelled and your account stays.';
 }
