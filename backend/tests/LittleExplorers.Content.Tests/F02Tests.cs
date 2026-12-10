@@ -328,7 +328,7 @@ public sealed class F02Tests
     [Fact] // D1: simultaneous first saves of the same translation must lose with 409, never 500
     public async Task Simultaneous_first_saves_of_a_translation_never_return_500()
     {
-        using var f = new ContentApiFactory();
+        using var f = new ContentApiFactory([], fileBacked: true); // real concurrent connections, as in production
         var admin = await f.AdminAsync();
         var cat = await NewCategoryAsync(admin);
         var q = await NewQuestionAsync(admin, cat);
