@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:little_explorers/core/locale_store.dart';
 import 'package:little_explorers/core/token_store.dart';
 import 'package:little_explorers/features/accounts/models.dart';
 import 'package:little_explorers/features/accounts/session_controller.dart';
@@ -8,7 +9,7 @@ import 'package:little_explorers/main.dart';
 import '../support/fake_repository.dart';
 
 Future<void> pump(WidgetTester tester, FakeAccountsRepository repo, {Locale locale = const Locale('en')}) async {
-  final controller = SessionController(repo);
+  final controller = SessionController(repo, localeStore: MemoryLocaleStore('en'));
   await controller.start();
   await tester.pumpWidget(WhyApp(controller: controller, locale: locale));
   await tester.pumpAndSettle();
@@ -202,7 +203,7 @@ void main() {
 
   testWidgets('a child cannot create a PIN from child mode to get out (no PIN set)', (tester) async {
     final repo = FakeAccountsRepository();
-    final controller = SessionController(repo);
+    final controller = SessionController(repo, localeStore: MemoryLocaleStore('en'));
     repo.signedIn = true;
     repo.profiles.add(const ChildProfile(id: 'p1', displayName: 'Sunny', avatar: 'fox', ageBand: '5-7', appLanguage: 'mk', learningLanguage: 'mk'));
     await controller.start();
@@ -235,12 +236,12 @@ void main() {
     final repo = FakeAccountsRepository(pin: '4821', signedIn: true);
     repo.profiles.add(const ChildProfile(id: 'p1', displayName: 'Sunny', avatar: 'fox', ageBand: '5-7', appLanguage: 'mk', learningLanguage: 'mk'));
     final store = MemoryModeStore();
-    final first = SessionController(repo, modeStore: store);
+    final first = SessionController(repo, modeStore: store, localeStore: MemoryLocaleStore('en'));
     await first.start();
     first.pinEnsured = true;
     first.enterChildMode(first.profiles.first);
 
-    final restarted = SessionController(repo, modeStore: store); // new process, same storage
+    final restarted = SessionController(repo, modeStore: store, localeStore: MemoryLocaleStore('en')); // new process, same storage
     await restarted.start();
     await tester.pumpWidget(WhyApp(controller: restarted, locale: const Locale('en')));
     await tester.pumpAndSettle();
@@ -250,7 +251,7 @@ void main() {
 
   testWidgets('an expired session returns to sign-in', (tester) async {
     final repo = FakeAccountsRepository(pin: '4821');
-    final controller = SessionController(repo);
+    final controller = SessionController(repo, localeStore: MemoryLocaleStore('en'));
     await controller.start();
     await tester.pumpWidget(WhyApp(controller: controller, locale: const Locale('en')));
     await signIn(tester);

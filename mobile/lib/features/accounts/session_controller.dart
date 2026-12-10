@@ -1,17 +1,49 @@
 import 'package:flutter/foundation.dart';
 
+import '../../core/locale_store.dart';
 import '../../core/token_store.dart';
+import '../language/locale_resolution.dart';
 import 'accounts_repository.dart';
 import 'models.dart';
 
-enum SessionMode { loading, signedOut, parent, child }
+enum SessionMode { loading, chooseLanguage, signedOut, parent, child }
 
 /// App-level state for F01: who is signed in and whether the device is in parent or child mode.
 class SessionController extends ChangeNotifier {
-  SessionController(this.repository, {ModeStore? modeStore}) : _modeStore = modeStore ?? MemoryModeStore();
+  SessionController(this.repository, {ModeStore? modeStore, LocaleStore? localeStore, String? deviceLocale})
+      : _modeStore = modeStore ?? MemoryModeStore(),
+        _localeStore = localeStore ?? MemoryLocaleStore(),
+        deviceLanguage = matchSupportedLanguage(deviceLocale ?? PlatformDispatcher.instance.locale.toLanguageTag()) ?? 'en';
 
   final AccountsRepository repository;
   final ModeStore _modeStore;
+  final LocaleStore _localeStore;
+
+  /// Supported language closest to the device locale (English if unsupported); pre-selects the first-launch picker.
+  final String deviceLanguage;
+
+  /// The language the user picked at first launch (F03-R1); null until then. Also the parent/portal language.
+  String? appLanguageChoice;
+
+  /// Language of the UI right now: the active child's app language, otherwise the language picked at first launch.
+  String get uiLanguage => active?.appLanguage ?? appLanguageChoice ?? deviceLanguage;
+
+  /// Language for learning content (F03-R3): profile learning language, profile app language, device, English.
+  String get contentLanguage =>
+      resolveLanguage(learning: active?.learningLanguage, app: active?.appLanguage, device: appLanguageChoice ?? deviceLanguage);
+
+  Future<void> chooseLanguage(String code) async {
+    appLanguageChoice = matchSupportedLanguage(code) ?? deviceLanguage;
+    await _localeStore.write(appLanguageChoice!);
+    await start();
+  }
+
+  /// Change the app language after first launch (F03-R1: "changeable later").
+  Future<void> setAppLanguage(String code) async {
+    appLanguageChoice = matchSupportedLanguage(code) ?? appLanguageChoice ?? deviceLanguage;
+    await _localeStore.write(appLanguageChoice!);
+    notifyListeners();
+  }
 
   /// True once the parent PIN has been verified or created in this app run; entering child mode requires it.
   bool pinEnsured = false;
@@ -21,6 +53,12 @@ class SessionController extends ChangeNotifier {
   ChildProfile? active;
 
   Future<void> start() async {
+    appLanguageChoice ??= matchSupportedLanguage(await _localeStore.read());
+    if (appLanguageChoice == null) {
+      mode = SessionMode.chooseLanguage;
+      notifyListeners();
+      return;
+    }
     if (await repository.hasSession()) {
       try {
         profiles = await repository.listProfiles();
