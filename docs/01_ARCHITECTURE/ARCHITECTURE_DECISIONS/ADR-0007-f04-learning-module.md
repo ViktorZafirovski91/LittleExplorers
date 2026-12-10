@@ -1,0 +1,91 @@
+# ADR-0007: Learning module for F04 (discovery, quizzes, favourites, progress)
+Status: Proposed · Date: 2026-12-10 · Deciders: Founder (approval pending; open questions below)
+
+## Context
+F04 (`../../02_FUNCTIONALITY/F04_DISCOVERY_LEARNING/FEATURE_MASTER_BRIEF.md`) is the child-facing loop: browse, read at the right level, quiz, favourites, progress, search, privacy-safe events. It consumes F02 releases (ADR-0004), F03 locale rules, F01 profiles (ADR-0003) and, later, F06 entitlements and F07 offline packs. Modules may not reference each other (ADR-0001); `LittleExplorers.Modules.Learning` is an empty stub today.
+Evidence from the code:
+- Releases are immutable per-language JSON (`ReleasePublisher.cs`), served anonymously with ETag = SHA-256 of the stored text, `latest` cached 60 s, numbered versions cached as immutable (`PublicEndpoints.cs`). The payload holds categories, and per question: id, category id, tags, age bands, `isFree`, title, short answer, three levels, objective, sources and the quiz **including the correct index**. Only approved text is in a release; question ids are language-neutral.
+- **Gap against F04 acceptance 5:** the anonymous release carries the full text of premium questions. Any client, free or not, can read it. This must be fixed before premium content is published.
+- Mobile already has `resolveLanguage` (F03-R3) and `chooseContentLanguage` (F03-R6 fallback) in `features/language/locale_resolution.dart`, `ApiClient` with bearer + refresh, and the active child profile in `SessionController`.
+- Quiz correctness is data in the release, so feedback needs no server round trip.
+
+## Options considered
+**A. How mobile gets content**
+1. Call a per-question API for each screen (always online, chatty, blocks F07). 2. Download the language release, cache it, work locally (chosen; matches F07 and the 2 s target). 3. Per-category packs now (needs the F07 pack design; deferred, the model allows it later).
+
+**B. Premium protection (F04-R9, acceptance 5)**
+1. Keep one public release and rely on the UI to hide premium items (fails the brief: "server enforces entitlement on content delivery"). 2. Encrypt premium text inside the public release (key distribution, weak). 3. At publish time store two artifacts per release, each with its own checksum: a **catalog** (everything, but premium questions reduced to id, category, tags, age bands, `isFree=false`, title) and the **full** payload (chosen). The catalog is anonymous; the full payload needs a bearer token and an entitlement. 4. Fetch premium questions one by one with auth (chatty, offline hostile).
+
+**C. Search**
+1. Server-side PostgreSQL full text (no Macedonian dictionary, Latin/Cyrillic folding needs custom code, and **search terms would be free-text child input sent to our logs and DB**). 2. Client-side index built from the cached release (chosen): offline, instant, the query never leaves the device. 3. A hosted search service (new dependency and processor, rejected).
+
+**D. Events and progress**
+1. Send raw events to a third-party analytics SDK (child-data processor, rejected for the MVP). 2. First-party `progress_event` rows with a closed schema, aggregated for analytics and F05 later (chosen). 3. Derive progress only from client state (lost on reinstall, F05 could not read it).
+
+## Decision
+
+### 1. Content flow on mobile (feature folder `mobile/lib/features/learning/`)
+- `ContentRepository` interface (faked in tests, like `AccountsRepository`): `loadRelease(language)` returns a parsed release; implementation fetches `GET /api/v1/content/releases/{language}/latest` with `If-None-Match`, **hashes the raw response bytes** (never a re-serialised object) and compares with the ETag/checksum, then stores body + version in a local cache behind a `ReleaseCache` interface. MVP cache is a JSON file; F07 replaces it with SQLite without touching callers.
+- Language per F03: `resolveLanguage` gives the learning language, the release for it is loaded; for a question missing there, `chooseContentLanguage` picks the fallback language, whose release is loaded lazily (mk, the source, is a superset in practice). The in-place language switch (F03-R5) loads the other release lazily and finds the same question by id. Never show text from a release the server did not approve (the release only contains approved text).
+- A release version is **pinned for the running session**; a newer version is applied on next launch or pull-to-refresh, so lists do not shift under a child. Questions absent from the new release (archived) vanish from lists; progress and favourite rows stay (brief: historical progress kept). Cache hit with no network is the normal path; a first launch offline shows a plain "connect once to load questions" state.
+- Premium: the app loads the **catalog**; premium items render locked with the parent-facing prompt (R9, no purchase action in child mode). For an entitled family it loads the **full** payload instead (`GET .../{language}/latest/full`, bearer required).
+- Derived on the client, deterministically, from the release (no server calls): default level from `ageBand` (5–7, 8–10, 11–12; R2); **related questions** = shared tags scored first, then same category, stable tie-break by id, capped at 5, never empty if any other question in the category exists (R4); **daily question** = the free question with the lowest hash of (date, question id), so it is the same for everyone, works offline and rarely changes when questions are added; level choice is remembered per question view in memory only.
+
+### 2. Release split (small change to the Content module, amends ADR-0004)
+`content_release` gains `CatalogJson` and `CatalogChecksum`, filled by `ReleasePublisher` at publish time (the full payload and its checksum are unchanged and stay immutable). Endpoints:
+- `GET /content/releases/{language}/latest` and `/{version}`: now return the **catalog** (anonymous, same caching, ETag = catalog checksum).
+- `GET /content/releases/{language}/latest/full` and `/{version}/full`: bearer token plus entitlement check, `Cache-Control: private`.
+Existing releases are back-filled by a migration that computes the catalog from the stored payload. Negative test: a free-tier token and an anonymous call get 401/403 on `/full`, and the catalog JSON contains no premium `shortAnswer`, level, quiz or source text.
+Entitlement comes from a SharedKernel port `IEntitlementReader.HasPremiumAsync(familyId)`; Content does not reference Billing. Until F06 exists the default implementation answers "free" and a dev setting `Learning:AllPremiumOpen` lets local runs open everything.
+
+### 3. Learning module (schema `learning`, PostgreSQL, EF Core, own migrations)
+Ports in SharedKernel (same pattern as `IStaffDirectory`): `IProfileDirectory` (does this profile belong to this family, what is its age band and language), `IContentCatalog` (question id to category id, archived flag, free flag; implemented by Content), `IProfileDataEraser` (implemented by Learning, called by the Identity purge job and profile deletion, so ADR-0003's 30-day hard delete also removes learning rows).
+Tables, all keyed by `profile_id` (random GUID, the pseudonymous id; no family id, no names):
+- `progress_event` (`id` = client-generated GUID used as idempotency key, `profile_id`, `type`, `question_id`, `language`, `occurred_at`, `received_at`, nullable typed fields per event type listed below).
+- `question_progress` (`profile_id`, `question_id`, `category_id` snapshot nullable, `first_opened_at`, `last_opened_at`, `open_count`, `meaningfully_viewed_at`, `best_correct`, `latest_correct`, `quiz_total`, `quiz_attempts`), updated in the same transaction as the event insert; categories explored and counts are queries over it.
+- `favorite` (`profile_id`, `question_id`, `added_at`), primary key on both; removal deletes the row.
+No foreign key to content tables (separate modules; ids are language-neutral so language changes never reset anything). Unknown or archived question ids are stored without error (F07-R8), with `category_id` null.
+
+### 4. API (`/api/v1/learning`, bearer required)
+- `POST /profiles/{profileId}/events`: batch up to 50, idempotent per event id (duplicates answered 200, ignored).
+- `PUT|DELETE /profiles/{profileId}/favorites/{questionId}` (idempotent) and `GET .../favorites`.
+- `GET /profiles/{profileId}/progress`: totals plus per-question best and latest, for the child's screen now and F05 later.
+Every call derives the family from the token and verifies the profile through `IProfileDirectory`; a foreign profile id returns 404 (negative-tested, as in ADR-0003). The route id is never trusted on its own.
+
+### 5. Privacy-safe events (F04-R10, acceptance 6)
+Closed enum `question_opened`, `related_question_opened` (adds `from_question_id`), `quiz_started`, `quiz_completed` (adds `correct`, `total`, both small ints), `favorite_added`. Allowed fields: ids, enum, language code, timestamps, ints. The endpoint uses a strict contract: unknown properties return 400, strings are only the enum values and GUIDs, the client timestamp is clamped to the receive time. **Search is never an event** and queries are never logged, sent or stored. Server logs carry the event type and profile id only. A schema test fails the build if any event model gains a free-text field. No third-party SDK in the MVP. Retention of raw events is an open question; aggregation for KPIs is a later task that reads these rows.
+
+### 6. Search (F04-R8, F03-R8), client side
+A `SearchIndex` is built in memory when a release loads (title, short answer, tags). Both index and query are normalised to one **skeleton form**: lower case, Cyrillic mapped to base Latin letters ignoring digraph detail (ш→s, ж→z, ч→c, џ and ѕ→z, ѓ→g, ќ→k, љ→l, њ→n, х→h, ц→c, others letter for letter), and Latin input folded the same way (š ž č to s z c; `sh zh ch gj kj lj nj dz` to the same skeleton). So "zosto", "зошто" and "zošto" all become `zosto`. Matching is token-prefix; ranking is title prefix, title contains, short answer, tags. The folding is one pure function with a table-driven test list (including the F03 acceptance 5 case). Revisit server search only if the library outgrows memory (thousands of questions) or the web portal needs it.
+
+### 7. Quiz behaviour (R5)
+Items and correct answers come from the release; feedback and the item explanation are shown immediately on the device; a question without a quiz skips the step. Attempts are retakeable; the server keeps the aggregates above (best, latest, attempts). The score is **self-reported by the client**: acceptable because nothing is awarded for it and no entitlement depends on it.
+
+### 8. Proposed slice order (each its own task and PR)
+1. **S1 Content gate (backend, Content + SharedKernel):** release split, `/full` endpoint, `IEntitlementReader` default, back-fill migration, negative tests (acceptance 5). Small, and it blocks publishing any premium content.
+2. **S2 Browse and read (mobile):** `ContentRepository` + cache, categories home, question view with levels, fallback label, related, locked items (R1 partly, R2, R3, R4, R9). No backend beyond S1.
+3. **S3 Learning backend + quiz (backend, then mobile):** module tables, ports, events endpoint with schema test, quiz UI and result upload (R5, R10, R7 data).
+4. **S4 Favourites, daily question, progress screen (mobile + backend endpoints):** R6, R1 rest, R7 view.
+5. **S5 Search (mobile):** skeleton fold and index (R8).
+6. **S6 Hardening:** performance on a mid-range Android, accessibility check, independent QA over the acceptance list, traceability update.
+S2 and S3-backend touch disjoint files and can run in parallel after S1. F06 replaces the entitlement default, F07 replaces the cache and adds the upload queue, F05 reads `GET .../progress`; none blocks F04.
+
+## Consequences
++ Offline-friendly, fast, and the query text never leaves the phone. + Premium protection is enforced where the brief asks, at delivery. + Progress survives reinstall and is readable by F05; deletion rides the existing purge.
+− Releases get larger on disk (two artifacts per release) and the Content module changes (small migration). − Client-side search, related and daily logic are duplicated per client (web portal will need its own port; the fold function and its test list are the shared spec). − Self-reported quiz scores can be faked; accepted. − Until F06 exists, all families are "free", so premium cannot be tested end to end beyond the default and dev switch.
+Risks: release size on low-end phones (measure in S6; per-category packs are the escape hatch); the checksum is not tamper-proof (signing still deferred, ADR-0004).
+Would change if: the library grows past what one file holds (move to packs, F07), a web client needs server search, or the founder wants a hosted analytics tool (new ADR and privacy review).
+
+## Open questions for the founder (not decided by this ADR)
+1. **"Meaningfully viewed" (F04-R7).** Recommended: any of (a) 15 s foreground on the question screen, (b) scrolled to the end of the shown level, (c) quiz started. Computed on the client, sent as a flag on the event. Alternative: count every open (simplest, inflates progress). Needs a number and a choice.
+2. **Free-tier size and daily limits.** Content already carries `isFree` per question; the count per category is data, not code. Recommended: decide after pricing tests (brief), keep the daily question always free, and add no daily cap in the MVP. Needs the launch number.
+3. **What a locked item shows.** The catalog keeps title only for premium. Alternative: title plus short answer as a teaser (better conversion, but premium text becomes public).
+4. **Quiz types and pass rules.** Recommended: multiple choice and true/false as already supported, no pass/fail, per-item feedback, retake allowed, show "x of y".
+5. **Related questions.** Recommended: tags then category (as in section 1), manual curation later via an optional field in the release.
+6. **Rewards/badges.** Recommended: none in the MVP.
+7. **Fallback demand (F03-R6 "log demand").** Needs an aggregate-only signal (a counter by question and language) that is not in the R10 event list. Add a sixth event type or a separate counter endpoint? Needs an approved brief change.
+8. **Raw event retention.** Suggest 13 months, then aggregate and delete. Needs a decision and a privacy-policy line.
+9. **Daily question scope.** Free questions only (recommended) or any question the profile can open.
+
+## Related
+F04 brief · F02 brief, ADR-0004 (amended by section 2 once accepted) · F03 brief · ADR-0003 (profiles, purge) · ADR-0001 · F05, F06, F07 briefs
