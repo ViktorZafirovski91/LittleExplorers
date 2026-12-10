@@ -31,7 +31,7 @@ Hand-maintained index of reusable code. **Check it before creating anything new;
 | `AppComponent` (portal) | `src/app/` | Placeholder shell |
 | `AppComponent` (cms) | `projects/cms/src/app/` | CMS shell: nav by capability, signed-in user, sign out |
 | CMS API types | `projects/cms/src/app/models.ts` | Single file of API request/response types (until generated from OpenAPI) |
-| `ApiClient` (cms) | `projects/cms/src/app/core/api-client.ts` | The only place with API URLs; includes `probe` (capability discovery) |
+| `ApiClient` (cms) | `projects/cms/src/app/core/api-client.ts` | The only place with API URLs; includes `me` (roles from `GET /auth/me`, mapped to capabilities in `SessionService`) |
 | `SessionService`, `authInterceptor`, `authGuard`/`adminGuard` | `projects/cms/src/app/core/` | Tokens (memory + sessionStorage), single shared refresh, 401 -> sign-in, route guards |
 | `ReportCountService` | `projects/cms/src/app/core/report-count.service.ts` | Open-report count for the "Reports" nav badge |
 | `errorMessage`, `AsyncState` | `projects/cms/src/app/core/errors.ts`, `async-state.ts` | ProblemDetails to text; loading/error/data signals for pages |

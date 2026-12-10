@@ -4,7 +4,7 @@ import { TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
 import { ProbeError } from './api-client';
 import { authInterceptor } from './auth.interceptor';
-import { STORAGE_KEY, SessionService } from './session.service';
+import { STORAGE_KEY, SessionService, capabilitiesOf } from './session.service';
 
 const caps = { write: false, review: false, publish: false, admin: false };
 
@@ -77,14 +77,11 @@ describe('authInterceptor + SessionService', () => {
     expect(router.navigate).toHaveBeenCalledWith(['/sign-in'], { queryParams: { returnUrl: '/questions' } });
   });
 
-  it('login stores tokens, discovers capabilities by probing, and persists them', () => {
+  it('login stores tokens, reads the roles from /auth/me, and persists them', () => {
     const s = TestBed.inject(SessionService);
     s.login('a@x.test', 'pw').subscribe();
     ctrl.expectOne('/api/v1/auth/login').flush({ tokenType: 'Bearer', accessToken: 'tok', expiresIn: 1, refreshToken: 'rt' });
-    ctrl.expectOne('/api/v1/cms/questions').flush({}, { status: 400, statusText: 'x' });
-    ctrl.expectOne('/api/v1/cms/categories').flush({}, { status: 403, statusText: 'x' });
-    ctrl.expectOne('/api/v1/cms/releases/zz').flush({}, { status: 403, statusText: 'x' });
-    ctrl.expectOne('/api/v1/admin/staff').flush({}, { status: 403, statusText: 'x' });
+    ctrl.expectOne('/api/v1/auth/me').flush({ email: 'a@x.test', roles: ['Author'] });
     expect(s.caps()).toEqual({ write: true, review: false, publish: false, admin: false });
     expect(s.email()).toBe('a@x.test');
     expect(JSON.parse(sessionStorage.getItem(STORAGE_KEY)!).caps.write).toBeTrue();
@@ -120,34 +117,39 @@ describe('authInterceptor + SessionService', () => {
     expect(s.signedIn()).toBeFalse();
   });
 
-  function loginUntilProbes(s: SessionService): { error: unknown } {
+  function loginUntilMe(s: SessionService): { error: unknown } {
     const out = { error: null as unknown };
     s.login('a@x.test', 'pw').subscribe({ error: (e) => (out.error = e) });
     ctrl.expectOne('/api/v1/auth/login').flush({ tokenType: 'Bearer', accessToken: 'tok', expiresIn: 1, refreshToken: 'rt' });
     return out;
   }
 
-  it('login fails with a retryable error, and stores nothing, when a probe hits a 5xx or network error', () => {
+  it('login fails with a retryable error, and stores nothing, when /auth/me hits a 5xx or network error', () => {
     for (const status of [500, 429, 0]) {
       sessionStorage.clear();
       const s = TestBed.inject(SessionService);
-      const out = loginUntilProbes(s);
-      ctrl.expectOne('/api/v1/cms/categories').flush({}, { status, statusText: 'x' }); 
-      expect(ctrl.match(() => true).every((r) => r.cancelled)).toBeTrue(); // the other probes were cancelled
+      const out = loginUntilMe(s);
+      ctrl.expectOne('/api/v1/auth/me').flush({}, { status, statusText: 'x' });
       expect(out.error instanceof ProbeError).toBeTrue();
       expect(s.signedIn()).toBeFalse();
       expect(sessionStorage.getItem(STORAGE_KEY)).toBeNull();
     }
   });
 
-  it('401 on a probe counts as denied', () => {
+  it('login derives the capabilities from the roles and sends only one extra request, a GET', () => {
     const s = TestBed.inject(SessionService);
-    loginUntilProbes(s);
-    ctrl.expectOne('/api/v1/cms/questions').flush({}, { status: 400, statusText: 'x' });
-    for (const u of ['/api/v1/cms/categories', '/api/v1/cms/releases/zz', '/api/v1/admin/staff']) {
-      ctrl.expectOne(u).flush({}, { status: 403, statusText: 'x' });
-    }
-    expect(s.caps().write).toBeTrue();
+    loginUntilMe(s);
+    const me = ctrl.expectOne('/api/v1/auth/me');
+    expect(me.request.method).toBe('GET');
+    me.flush({ email: 'a@x.test', roles: ['Reviewer'] });
+    expect(s.caps()).toEqual({ write: true, review: true, publish: false, admin: false });
+  });
+
+  it('capabilitiesOf mirrors the API policies', () => {
+    expect(capabilitiesOf([])).toEqual({ write: false, review: false, publish: false, admin: false });
+    expect(capabilitiesOf(['Author'])).toEqual({ write: true, review: false, publish: false, admin: false });
+    expect(capabilitiesOf(['Publisher'])).toEqual({ write: false, review: false, publish: true, admin: false });
+    expect(capabilitiesOf(['Admin'])).toEqual({ write: true, review: true, publish: true, admin: true });
   });
 
   it('restore ignores and clears a stored session with the wrong shape', () => {

@@ -29,6 +29,7 @@ internal static class AuthEndpoints
         g.MapPost("/forgot-password", ForgotPassword);
         g.MapPost("/reset-password", ResetPassword);
         g.MapPost("/logout", Logout).RequireAuthorization();
+        g.MapGet("/me", Me).RequireAuthorization();
     }
 
     private static string Encode(string token) => WebEncoders.Base64UrlEncode(Encoding.UTF8.GetBytes(token));
@@ -147,6 +148,14 @@ internal static class AuthEndpoints
         await users.UpdateSecurityStampAsync(user); // revokes refresh tokens
         return Results.NoContent();
     }
+
+    // Read-only "who am I": lets clients (the CMS) show the right screens without probing write endpoints.
+    // Roles come from the same claims the authorization policies check, so the answer cannot disagree with them.
+    private static IResult Me(ClaimsPrincipal principal) => Results.Ok(new
+    {
+        email = principal.FindFirstValue(ClaimTypes.Email),
+        roles = principal.FindAll(ClaimTypes.Role).Select(c => c.Value).Where(r => StaffRoles.All.Contains(r)).Distinct().Order().ToArray(),
+    });
 
     private static async Task<IResult> Logout(ClaimsPrincipal principal, UserManager<FamilyAccount> users)
     {

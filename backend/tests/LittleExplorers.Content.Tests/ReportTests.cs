@@ -172,7 +172,7 @@ public sealed class ReportTests
         var unknown = await Report(anon, Guid.NewGuid());
         var noLocale = await Report(anon, e.Question, locale: "en");
         var badLocale = await Report(anon, e.Question, locale: "xx");
-        (await e.Author.PostAsync($"{Base}/cms/questions/{e.Question}/archive", null)).EnsureSuccessStatusCode();
+        (await e.Reviewer.PostAsync($"{Base}/cms/questions/{e.Question}/archive", null)).EnsureSuccessStatusCode();
         var archived = await Report(anon, e.Question);
         var bodies = new List<string>();
         foreach (var r in new[] { unknown, noLocale, badLocale, archived })
@@ -349,7 +349,7 @@ public sealed class ReportTests
         var anon = f.CreateClient();
         await Report(anon, e.Question, "wrong_fact");
         await Report(anon, e.Question, "unclear");
-        (await e.Author.PostAsync($"{Base}/cms/questions/{e.Question}/archive", null)).EnsureSuccessStatusCode();
+        (await e.Reviewer.PostAsync($"{Base}/cms/questions/{e.Question}/archive", null)).EnsureSuccessStatusCode();
         var publisher = await f.StaffAsync("publisher", "Publisher");
 
         async Task<JsonElement> Get(string url) => (await publisher.GetFromJsonAsync<JsonElement>(url));

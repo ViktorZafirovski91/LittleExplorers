@@ -290,6 +290,68 @@ public sealed class F02Tests
         Assert.Contains(all!, q => q.GetProperty("archived").GetBoolean());
     }
 
+    [Fact] // D6
+    public async Task Duplicate_tags_and_age_bands_are_rejected()
+    {
+        using var f = new ContentApiFactory();
+        var admin = await f.AdminAsync();
+        var cat = await NewCategoryAsync(admin);
+        Assert.Equal(HttpStatusCode.BadRequest, (await admin.PostAsJsonAsync($"{Base}/cms/questions", new { categoryId = cat, tags = Array.Empty<string>(), ageBands = new[] { "5-7", "5-7" }, isFree = true })).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await admin.PostAsJsonAsync($"{Base}/cms/questions", new { categoryId = cat, tags = new[] { "sky", "Sky" }, ageBands = new[] { "5-7" }, isFree = true })).StatusCode);
+    }
+
+    [Fact] // D3: archiving is an unreviewed removal of approved content, so it needs review rights and leaves a trace
+    public async Task Archiving_needs_reviewer_rights_and_is_recorded_in_the_history()
+    {
+        using var f = new ContentApiFactory();
+        var admin = await f.AdminAsync();
+        var author = await f.StaffAsync("author", "Author");
+        var publisher = await f.StaffAsync("publisher", "Publisher");
+        var reviewer = await f.StaffAsync("reviewer", "Reviewer");
+        var cat = await NewCategoryAsync(admin);
+        var q = await NewQuestionAsync(author, cat);
+        await ApproveFullyAsync(author, reviewer, q, "mk", Translation());
+
+        Assert.Equal(HttpStatusCode.Forbidden, (await author.PostAsync($"{Base}/cms/questions/{q}/archive", null)).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await publisher.PostAsync($"{Base}/cms/questions/{q}/archive", null)).StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await f.CreateClient().PostAsync($"{Base}/cms/questions/{q}/archive", null)).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await reviewer.PostAsync($"{Base}/cms/questions/{Guid.NewGuid()}/archive", null)).StatusCode);
+        Assert.False((await admin.GetFromJsonAsync<JsonElement>($"{Base}/cms/questions/{q}")).GetProperty("archived").GetBoolean());
+
+        Assert.Equal(HttpStatusCode.NoContent, (await reviewer.PostAsync($"{Base}/cms/questions/{q}/archive", null)).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, (await reviewer.PostAsync($"{Base}/cms/questions/{q}/archive", null)).StatusCode); // repeat adds nothing
+        var rows = await admin.GetFromJsonAsync<JsonElement[]>($"{Base}/cms/questions/{q}/translations/mk/revisions");
+        Assert.Equal(["created", "checked", "approved", "archived"], rows!.Select(r => r.GetProperty("action").GetString()).ToArray());
+        Assert.Equal("reviewer", rows!.Last().GetProperty("actorName").GetString()!.Split('@')[0]);
+    }
+
+    [Fact] // D1: simultaneous first saves of the same translation must lose with 409, never 500
+    public async Task Simultaneous_first_saves_of_a_translation_never_return_500()
+    {
+        using var f = new ContentApiFactory();
+        var admin = await f.AdminAsync();
+        var cat = await NewCategoryAsync(admin);
+        var q = await NewQuestionAsync(admin, cat);
+        var results = await Task.WhenAll(Enumerable.Range(0, 6).Select(_ => Save(admin, q, "mk", Translation())));
+        var codes = results.Select(r => r.StatusCode).ToArray();
+        Assert.All(codes, c => Assert.True(c is HttpStatusCode.OK or HttpStatusCode.Conflict, $"unexpected {c}"));
+        Assert.Contains(HttpStatusCode.OK, codes);
+        var rows = await admin.GetFromJsonAsync<JsonElement[]>($"{Base}/cms/questions/{q}/translations/mk/revisions");
+        Assert.Single(rows!, r => r.GetProperty("action").GetString() == "created");
+    }
+
+    [Fact] // D2: the CMS reads its capabilities from a read-only endpoint instead of probing write endpoints
+    public async Task Auth_me_reports_the_roles_of_the_signed_in_user()
+    {
+        using var f = new ContentApiFactory();
+        Assert.Equal(HttpStatusCode.Unauthorized, (await f.CreateClient().GetAsync($"{Base}/auth/me")).StatusCode);
+        var both = await f.StaffAsync("both", "Reviewer", "Publisher");
+        var me = await both.GetFromJsonAsync<JsonElement>($"{Base}/auth/me");
+        Assert.Equal(["Publisher", "Reviewer"], me.GetProperty("roles").EnumerateArray().Select(r => r.GetString()).ToArray());
+        var parent = await f.ParentAsync();
+        Assert.Empty((await parent.GetFromJsonAsync<JsonElement>($"{Base}/auth/me")).GetProperty("roles").EnumerateArray());
+    }
+
     [Fact]
     public async Task Invalid_content_is_rejected()
     {
