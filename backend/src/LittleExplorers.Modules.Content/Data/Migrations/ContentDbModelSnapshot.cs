@@ -70,6 +70,21 @@ namespace LittleExplorers.Modules.Content.Data.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
+                    b.Property<string>("CatalogChecksum")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<string>("CatalogJson")
+                        .HasColumnType("text");
+
+                    b.Property<string>("CatalogSignature")
+                        .HasMaxLength(128)
+                        .HasColumnType("character varying(128)");
+
+                    b.Property<string>("CatalogSignatureKeyId")
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)");
+
                     b.Property<string>("Checksum")
                         .IsRequired()
                         .HasMaxLength(64)

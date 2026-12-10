@@ -262,7 +262,8 @@ public sealed class F02Tests
         var release = await Json<ReleaseDto>(await Publish(admin, "mk"));
         var anon = f.CreateClient();
         var first = await anon.GetAsync($"{Base}/content/releases/mk/latest");
-        Assert.Equal($"\"{release.Checksum}\"", first.Headers.ETag!.Tag);
+        // the anonymous view is the catalog, so its ETag is the catalog checksum (the full payload's is on /full)
+        Assert.Equal($"\"{release.CatalogChecksum}\"", first.Headers.ETag!.Tag);
         var request = new HttpRequestMessage(HttpMethod.Get, $"{Base}/content/releases/mk/latest");
         request.Headers.IfNoneMatch.ParseAdd(first.Headers.ETag.Tag);
         Assert.Equal(HttpStatusCode.NotModified, (await anon.SendAsync(request)).StatusCode);
@@ -567,5 +568,5 @@ public sealed class F02Tests
     }
 
     private sealed record IdDto(Guid Id);
-    private sealed record ReleaseDto(int Version, string Checksum);
+    private sealed record ReleaseDto(int Version, string Checksum, string CatalogChecksum);
 }

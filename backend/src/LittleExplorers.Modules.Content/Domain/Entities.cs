@@ -101,6 +101,15 @@ public sealed class ContentRelease
     /// <summary>ES256 signature (Base64) over the UTF-8 payload bytes; null for releases published before signing or without a key.</summary>
     public string? Signature { get; set; }
     public string? SignatureKeyId { get; set; }
+    /// <summary>
+    /// Public view of the release (ADR-0007 section 2): the same document, but every premium question is reduced to id, category,
+    /// tags, age bands, <c>isFree=false</c> and title. This is what anonymous clients get; <see cref="PayloadJson"/> needs an entitlement.
+    /// Null only for releases published before the split; filled on first read (<c>ReleaseCatalog.EnsureAsync</c>).
+    /// </summary>
+    public string? CatalogJson { get; set; }
+    public string? CatalogChecksum { get; set; }
+    public string? CatalogSignature { get; set; }
+    public string? CatalogSignatureKeyId { get; set; }
     public Guid CreatedBy { get; set; }
     public string CreatedByName { get; set; } = string.Empty;
     public DateTimeOffset CreatedAt { get; set; }
