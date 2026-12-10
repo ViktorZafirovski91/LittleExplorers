@@ -124,8 +124,8 @@ class ApiAccountsRepository implements AccountsRepository {
   Future<void> setPin(String pin, {String? currentPin, String? currentPassword}) async {
     final r = await _call(() => _api.put('/family/pin', {
           'pin': pin,
-          if (currentPin != null) 'currentPin': currentPin,
-          if (currentPassword != null) 'currentPassword': currentPassword,
+          'currentPin': ?currentPin,
+          'currentPassword': ?currentPassword,
         }));
     if (!r.ok) throw _fail(r);
   }
