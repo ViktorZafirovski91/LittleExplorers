@@ -1,9 +1,14 @@
 # Current Status
-Updated: 2026-12-09 · Phase: Pre-development (planning + agent ecosystem Stage 1)
+Updated: 2026-12-10 · Phase: Development (F01 and F02 slices merged to `master`)
 
-**Done:** Business package reviewed; concept/implementation plan v2 (`../WHY_Concept_and_Implementation_Plan.html`); Master Brief (Approved 2026-12-09); ADR-0001/0002; agent ecosystem Stage 1.
-**Active:** Validate/evaluate ecosystem Stage 1 (`../AGENT_ECOSYSTEM/EVALUATION.md`).
-**Pending:** Master Brief and F01–F07 approved 2026-12-09; decide open questions (payment provider, offline in MVP, parent portal stack). Scaffolding merged (PR 5).
-**Blocked / open decisions:** payment provider; two-frontend decision; third language; trademark/entity.
-**Known issues:** none known (scaffold only, no feature code).
-**Next recommended action:** Run the 3 baseline-vs-ecosystem evaluation scenarios once code exists; then decide whether to build Stage 2.
+**Done (merged):**
+- F01 Accounts and family: backend (PR 10), mobile screens (PR 11), live run with PostgreSQL (PR 12). Web portal screens not started.
+- F02 Content library and CMS: ADR-0004 (PR 13); backend slice 1 R1/R2/R3/R5/R7/R9 (PR 14); CMS screens (PR 15); ADR-0005 (PR 16); R8 error reports backend (PR 17) and CMS inbox (PR 18).
+- Founder decisions: F01 email+password, parent PIN, fake email sender locally, 30-day deletion grace; F02 source language Macedonian, editors via staff roles, R8 anonymous code-only reports with parent-only notes, 12-month note retention, no auto-hide.
+
+**Active:** nothing in progress. Next task: choose (see below).
+**Remaining F02:** R4 automatic translation checks (rule-based number/unit and glossary checks need no engine; back-translation and two-engine checks wait on the engine decision); R6 media and rights register (upload/storage wait on licensing and hosting decisions); R8 follow-ups: 12-month note purge job, reader report button (F03/F04).
+**Other features not started:** F03, F04, F05, F06, F07; F01 web portal, data export UI, cancel-deletion UI, email confirmation deep link.
+**Blocked / open decisions:** payment provider; translation engines and commercial terms; media storage/CDN and illustration licensing; hosting, managed PostgreSQL, email provider, store accounts and CI/CD (none exist; nothing deploys automatically); who the first subject and Macedonian language reviewers are.
+**Known issues / not verified:** automated tests run on SQLite; PostgreSQL verified by manual smoke and live runs only (R8 report-list SQL ordering not run on Postgres). No device or emulator has run the Flutter UI. CMS infers roles by probing (a future `GET /auth/me` would replace it). Migrations are not applied at startup. Releases are not signed. Role removal stays valid until token expiry; no staff list/disable endpoint.
+**Next recommended action:** F02-R4 rule-based checks, or start F04 (discovery and learning) which consumes published releases. Run in a new session (see CLAUDE.md "One task, one session").
