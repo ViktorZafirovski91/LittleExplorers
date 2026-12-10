@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../l10n/app_localizations.dart';
 import '../language/language_ui.dart';
@@ -267,7 +267,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
             key: const Key('reset-submit'),
             onPressed: _busy ? null : () => _run(() async {
                   await repo.resetPassword(email: _email.text.trim(), code: _code.text.trim(), newPassword: _password.text);
-                  if (!mounted) return;
+                  if (!context.mounted) return;
                   ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(t.passwordResetDone)));
                   Navigator.of(context).pop();
                 }, t, failText: t.resetFailed),
