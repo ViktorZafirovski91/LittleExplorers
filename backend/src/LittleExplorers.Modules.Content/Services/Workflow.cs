@@ -229,7 +229,7 @@ public sealed class TranslationWorkflow(ContentDb db, IStaffDirectory staff, IOp
         // (ResetForChangeAsync) is recorded in the history but does not set AuthorId.
         var lastChange = await db.TranslationRevisions.AsNoTracking()
             .Where(r => r.TranslationId == t.Id && ContentChangeActions.Contains(r.Action))
-            .OrderByDescending(r => r.Revision).ThenByDescending(r => r.At)
+            .OrderByDescending(r => r.Revision)
             .Select(r => new { r.ActorId }).FirstOrDefaultAsync(ct);
         var selfApproval = t.AuthorId == actor.Id || lastChange?.ActorId == actor.Id;
         if (selfApproval && await staff.AnotherReviewerExistsAsync(actor.Id, ct))
