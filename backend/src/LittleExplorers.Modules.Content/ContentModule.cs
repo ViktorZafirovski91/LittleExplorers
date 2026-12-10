@@ -58,6 +58,8 @@ public static class ContentModule
 
         services.AddScoped<TranslationWorkflow>();
         services.AddScoped<ReportService>();
+        services.AddScoped<ReportNotePurger>();
+        if (!string.IsNullOrEmpty(connection)) services.AddHostedService<ReportNotePurgeService>();
         services.AddScoped<ReleasePublisher>();
         return services;
     }
