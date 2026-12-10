@@ -124,6 +124,26 @@ public sealed class TranslationWorkflow(ContentDb db, IStaffDirectory staff, IOp
     }
 
     /// <summary>
+    /// Brings an archived question back. Content cannot be edited while archived, so each translation keeps the status
+    /// and revision it had; the question simply re-enters future releases. Same rights as archiving; each translation
+    /// gets a history entry (who and when).
+    /// </summary>
+    public async Task<Outcome<bool>> RestoreAsync(Guid questionId, Actor actor, CancellationToken ct = default)
+    {
+        if (!actor.CanReview) return Outcome.Fail<bool>(Failure.Forbidden, "Only a Reviewer or Admin can restore a question.");
+        var q = await db.Questions.FirstOrDefaultAsync(x => x.Id == questionId, ct);
+        if (q is null) return Outcome.Fail<bool>(Failure.NotFound, "Question not found.");
+        if (!q.Archived) return Outcome.Success(true); // not archived: nothing to record
+        q.Archived = false;
+        foreach (var t in await db.QuestionTranslations.Where(x => x.QuestionId == questionId).ToListAsync(ct))
+        {
+            Record(t, "restored", actor);
+        }
+        if (!await TrySaveAsync(ct)) return Outcome.Fail<bool>(Failure.Conflict, "The question was changed by someone else. Reload and try again.");
+        return Outcome.Success(true);
+    }
+
+    /// <summary>
     /// Sources and question metadata are part of what a reviewer approved, so changing them puts every
     /// translation of the question back into review (and records why in the history).
     /// </summary>
