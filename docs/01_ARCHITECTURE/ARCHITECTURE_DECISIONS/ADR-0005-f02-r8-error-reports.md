@@ -61,7 +61,13 @@ Would change if: spam proves unmanageable (set `RequireSignedIn=true`), or repor
 - Notes are stripped of control characters, bidi controls (U+202A-202E, U+2066-2069, U+200E/F), zero-width characters (U+200B-D, U+2060, U+FEFF) and U+2028/2029. Staff names stored in `resolved_by_name` and event `actor_name` are truncated to 256 characters.
 - Rate-limit memory: one limiter (two fixed windows) per IP, disposed by the framework when idle. Distinct tracked IP partitions are capped at 50,000; further IPs share one overflow partition (they can throttle each other, which is acceptable under a flood).
 - Table and column names follow the module convention (PascalCase columns), not the snake_case sketch above.
-- Not built, tracked as follow-ups in the F02 brief: CMS inbox UI, 12-month note retention purge job.
+- Not built, tracked as follow-ups in the F02 brief: 12-month note retention purge job.
+
+## Implementation notes (CMS inbox, 2026-12-10)
+- `pages/report-inbox.component.ts` (route `/reports`, nav item with open-count badge from `ReportCountService`): one page with list and detail pane. Status filter sends no `status` for the default work queue (open + triaged) and `resolved` or `rejected` for closed ones; locale and reason filters are sent only when set.
+- Actions are shown only when `caps.write` (Publisher alone is read-only) and, for `inappropriate`, only with `caps.review`. This reuses the existing capability probe (no new probe); the server stays authoritative (403/409 text is shown).
+- Resolve is disabled, with an explanation, until the translation's current revision exceeds `revisionAtReport`; Resolve and Reject need a non-blank note. A 409 shows the server text plus a Reload button.
+- Reader and staff notes are untrusted: rendered only with text interpolation (CSS `pre-wrap`), never `innerHTML`; covered by a spec.
 
 ## Related
 F02 brief (R8, acceptance 6) · ADR-0001, ADR-0003, ADR-0004 · F01 brief (R4, privacy) · F03, F04

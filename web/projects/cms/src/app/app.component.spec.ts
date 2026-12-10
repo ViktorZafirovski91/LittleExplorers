@@ -1,17 +1,20 @@
 import { provideHttpClient } from '@angular/common/http';
-import { provideHttpClientTesting } from '@angular/common/http/testing';
-import { TestBed } from '@angular/core/testing';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { AppComponent } from './app.component';
+import { ReportCountService } from './core/report-count.service';
 import { STORAGE_KEY } from './core/session.service';
 
 describe('AppComponent', () => {
   afterEach(() => sessionStorage.clear());
 
+  let fixture: ComponentFixture<AppComponent>;
   function create() {
     TestBed.configureTestingModule({ imports: [AppComponent], providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()] });
     const f = TestBed.createComponent(AppComponent);
     f.detectChanges();
+    fixture = f;
     return f.nativeElement as HTMLElement;
   }
 
@@ -28,5 +31,17 @@ describe('AppComponent', () => {
     expect(el.textContent).toContain('edit content');
     expect(el.textContent).not.toContain('manage staff');
     expect(el.querySelector('a[href="/admin"]')).toBeNull();
+  });
+
+  it('shows the open-report count on the Reports nav item', () => {
+    sessionStorage.setItem(STORAGE_KEY, JSON.stringify({ email: 'a@x.test', accessToken: 't', refreshToken: 'r',
+      caps: { write: false, review: false, publish: true, admin: false } }));
+    const el = create();
+    TestBed.inject(HttpTestingController).expectOne((r) => r.url === '/api/v1/cms/reports' && r.params.get('status') === 'open')
+      .flush([{ id: 'a' }, { id: 'b' }]);
+    fixture.detectChanges();
+    expect(TestBed.inject(ReportCountService).open()).toBe(2);
+    expect(el.querySelector('a[href="/reports"]')!.textContent).toContain('2 open');
+    expect(el.querySelector('a[href="/reports"]')).not.toBeNull();
   });
 });

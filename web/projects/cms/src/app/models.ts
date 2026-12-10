@@ -126,3 +126,49 @@ export interface CreateStaffRequest { email: string; password: string; roles: St
 export interface CreatedStaff { id: string; email: string; roles: StaffRole[] }
 
 export interface QuestionFilter { locale?: Locale | ''; status?: TranslationStatus | '' }
+
+// ---- error reports (F02-R8, ADR-0005)
+export type ReportReason = 'wrong_fact' | 'unclear' | 'typo_translation' | 'quiz_wrong' | 'inappropriate' | 'other';
+export const REPORT_REASONS: readonly ReportReason[] = ['wrong_fact', 'unclear', 'typo_translation', 'quiz_wrong', 'inappropriate', 'other'];
+export const REASON_LABEL: Record<ReportReason, string> = {
+  wrong_fact: 'Wrong fact',
+  unclear: 'Unclear',
+  typo_translation: 'Typo or translation',
+  quiz_wrong: 'Quiz is wrong',
+  inappropriate: 'Inappropriate',
+  other: 'Other',
+};
+export type ReportStatus = 'open' | 'triaged' | 'resolved' | 'rejected';
+export const REPORT_STATUS_LABEL: Record<ReportStatus, string> = { open: 'Open', triaged: 'Triaged', resolved: 'Resolved', rejected: 'Rejected' };
+/** `''` = the server default: the work queue (open + triaged). */
+export interface ReportFilter { status?: 'resolved' | 'rejected' | 'open' | ''; locale?: Locale | ''; reason?: ReportReason | '' }
+export type ReportAction = 'triage' | 'resolve' | 'reject';
+
+export interface ReportSummary {
+  id: string;
+  questionId: string;
+  locale: Locale;
+  reasonCode: ReportReason;
+  /** Untrusted reader text: render as plain text only. */
+  note: string | null;
+  reportCount: number;
+  status: ReportStatus;
+  revisionAtReport: number;
+  resolutionRevision: number | null;
+  createdAt: string;
+  lastReportedAt: string;
+}
+export interface ReportEvent { action: string; actorId: string; actorName: string; note: string | null; at: string }
+export interface ReportTranslationInfo { id: string; currentRevision: number; status: TranslationStatus; questionArchived: boolean }
+export interface ReportDetail extends Omit<ReportSummary, 'resolutionRevision'> {
+  translationId: string;
+  triagedBy: string | null;
+  triagedAt: string | null;
+  resolvedBy: string | null;
+  resolvedByName: string | null;
+  resolvedAt: string | null;
+  resolutionNote: string | null;
+  resolutionRevision: number | null;
+  events: ReportEvent[];
+  translation: ReportTranslationInfo | null;
+}

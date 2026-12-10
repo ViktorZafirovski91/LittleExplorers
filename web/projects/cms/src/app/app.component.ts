@@ -1,5 +1,6 @@
-import { Component, inject } from '@angular/core';
+import { Component, effect, inject } from '@angular/core';
 import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { ReportCountService } from './core/report-count.service';
 import { SessionService } from './core/session.service';
 
 @Component({
@@ -11,6 +12,11 @@ import { SessionService } from './core/session.service';
 export class AppComponent {
   readonly title = 'cms';
   readonly session = inject(SessionService);
+  readonly reports = inject(ReportCountService);
+
+  constructor() {
+    effect(() => { if (this.session.signedIn()) this.reports.refresh(); });
+  }
 
   /** Human-readable summary of what this account can do (from the access probes, see ApiClient.probe). */
   access(): string {

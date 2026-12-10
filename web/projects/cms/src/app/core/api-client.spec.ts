@@ -87,4 +87,25 @@ describe('ApiClient', () => {
     http.expectOne('/api/v1/cms/categories').flush({});
     expect(ok2xx instanceof ProbeError).toBeTrue();
   });
+
+  it('lists reports with only the filters that are set, and reads one by id', () => {
+    api.reports().subscribe();
+    expect(http.expectOne('/api/v1/cms/reports').request.params.keys().length).toBe(0);
+    api.reports({ status: 'resolved', locale: 'en', reason: 'wrong_fact' }).subscribe();
+    const r = http.expectOne((x) => x.url === '/api/v1/cms/reports');
+    expect(r.request.params.get('status')).toBe('resolved');
+    expect(r.request.params.get('locale')).toBe('en');
+    expect(r.request.params.get('reason')).toBe('wrong_fact');
+    api.report('r1').subscribe();
+    expect(http.expectOne('/api/v1/cms/reports/r1').request.method).toBe('GET');
+  });
+
+  it('posts report actions with the note body', () => {
+    for (const a of ['triage', 'resolve', 'reject'] as const) {
+      api.actOnReport('r1', a, 'because').subscribe();
+      const r = http.expectOne(`/api/v1/cms/reports/r1/${a}`);
+      expect(r.request.method).toBe('POST');
+      expect(r.request.body).toEqual({ note: 'because' });
+    }
+  });
 });

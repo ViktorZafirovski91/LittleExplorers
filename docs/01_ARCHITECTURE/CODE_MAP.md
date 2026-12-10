@@ -32,9 +32,10 @@ Hand-maintained index of reusable code. **Check it before creating anything new;
 | CMS API types | `projects/cms/src/app/models.ts` | Single file of API request/response types (until generated from OpenAPI) |
 | `ApiClient` (cms) | `projects/cms/src/app/core/api-client.ts` | The only place with API URLs; includes `probe` (capability discovery) |
 | `SessionService`, `authInterceptor`, `authGuard`/`adminGuard` | `projects/cms/src/app/core/` | Tokens (memory + sessionStorage), single shared refresh, 401 -> sign-in, route guards |
+| `ReportCountService` | `projects/cms/src/app/core/report-count.service.ts` | Open-report count for the "Reports" nav badge |
 | `errorMessage`, `AsyncState` | `projects/cms/src/app/core/errors.ts`, `async-state.ts` | ProblemDetails to text; loading/error/data signals for pages |
 | `validateQuiz`, `StatusBadgeComponent` | `projects/cms/src/app/shared/` | Client mirror of server quiz rules; status badge |
-| CMS pages | `projects/cms/src/app/pages/` | sign-in, question list/editor (+`TranslationPanelComponent`), review queue, categories, releases, admin |
+| CMS pages | `projects/cms/src/app/pages/` | sign-in, question list/editor (+`TranslationPanelComponent`), review queue, report inbox (`report-inbox.component.ts`, F02-R8), categories, releases, admin |
 
 ## Mobile (`mobile/lib/`)
 | Name | Path | Purpose |
