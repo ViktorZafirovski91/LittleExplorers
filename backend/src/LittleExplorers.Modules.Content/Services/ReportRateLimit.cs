@@ -34,3 +34,22 @@ internal sealed class ReportRateLimiter(int perMinute, int perDay) : RateLimiter
         base.Dispose(disposing);
     }
 }
+
+/// <summary>
+/// Bounds the number of per-IP limiter partitions. The first <paramref name="max"/> distinct IPs get their own
+/// partition; later ones share one overflow partition (so a flood of spoofed or IPv6 addresses cannot grow memory).
+/// </summary>
+internal sealed class ReportPartitionKeys(int max = ReportPartitionKeys.DefaultMax)
+{
+    public const int DefaultMax = 50_000;
+    public const string Overflow = "overflow";
+    private readonly System.Collections.Concurrent.ConcurrentDictionary<string, byte> _known = new();
+
+    public string Resolve(string ip)
+    {
+        if (_known.ContainsKey(ip)) return ip;
+        if (_known.Count >= max) return Overflow;
+        _known.TryAdd(ip, 0);
+        return ip;
+    }
+}

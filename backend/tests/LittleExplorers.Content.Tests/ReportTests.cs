@@ -275,7 +275,7 @@ public sealed class ReportTests
     }
 
     [Fact]
-    public async Task The_client_revision_is_a_hint_that_cannot_exceed_the_current_revision()
+    public async Task The_client_supplied_revision_is_ignored_and_the_current_revision_is_stored()
     {
         using var f = new ContentApiFactory();
         var e = await SetupAsync(f);
@@ -283,9 +283,60 @@ public sealed class ReportTests
         var anon = f.CreateClient();
         await Report(anon, e.Question, new { reasonCode = "unclear", locale = "mk", revision = 1 });
         await Report(anon, e.Question, new { reasonCode = "typo_translation", locale = "mk", revision = 99 });
+        await Report(anon, e.Question, new { reasonCode = "other", locale = "mk", revision = -5 });
         var rows = await RowsAsync(f);
-        Assert.Equal(1, rows.Single(r => r.ReasonCode == "unclear").RevisionAtReport);
-        Assert.Equal(2, rows.Single(r => r.ReasonCode == "typo_translation").RevisionAtReport);
+        Assert.All(rows, r => Assert.Equal(2, r.RevisionAtReport));
+        Assert.Equal(3, rows.Count);
+    }
+
+    [Fact]
+    public void CleanNote_strips_bidi_zero_width_and_line_separator_characters()
+    {
+        var dirty = "a\u202Eb\u202Ac\u2066d\u2069e\u200Ef\u200Fg\u200Bh\u200Ci\u200Dj\u2060k\uFEFFl\u2028m\u2029n";
+        Assert.Equal("abcdefghijklmn", ReportService.CleanNote(dirty));
+        Assert.Null(ReportService.CleanNote("\u200B\u202E\uFEFF"));
+    }
+
+    [Fact]
+    public async Task Long_staff_names_are_truncated_to_256_when_stored()
+    {
+        using var file = new FileDb();
+        using (var seed = file.New())
+            await new ReportService(seed, TimeProvider.System).SubmitAsync(file.QuestionId, "wrong_fact", "mk", null, null, false);
+        using var db = file.New();
+        var id = (await db.ContentReports.SingleAsync()).Id;
+        var result = await new ReportService(db, TimeProvider.System).RejectAsync(id, "No change needed.", new Actor(Guid.NewGuid(), new string('N', 400), false));
+        Assert.True(result.Ok);
+        using var check = file.New();
+        Assert.Equal(ReportService.MaxActorNameLength, (await check.ContentReports.SingleAsync()).ResolvedByName!.Length);
+        Assert.Equal(ReportService.MaxActorNameLength, (await check.ContentReportEvents.SingleAsync()).ActorName.Length);
+    }
+
+    [Fact]
+    public async Task The_default_list_shows_open_and_triaged_reports_and_closed_ones_only_by_status()
+    {
+        using var f = new ContentApiFactory();
+        var e = await SetupAsync(f);
+        var anon = f.CreateClient();
+        await Report(anon, e.Question, "wrong_fact");
+        await Report(anon, e.Question, "unclear");
+        await Report(anon, e.Question, "other");
+        var rows = await RowsAsync(f);
+        Assert.Equal(HttpStatusCode.NoContent, (await Act(e.Author, rows.Single(r => r.ReasonCode == "unclear").Id, "triage", null)).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, (await Act(e.Author, rows.Single(r => r.ReasonCode == "other").Id, "reject", "Fine.")).StatusCode);
+        Assert.Equal(2, (await e.Author.GetFromJsonAsync<JsonElement>($"{Base}/cms/reports")).GetArrayLength());
+        Assert.Equal(1, (await e.Author.GetFromJsonAsync<JsonElement>($"{Base}/cms/reports?status=rejected")).GetArrayLength());
+    }
+
+    [Fact]
+    public void Rate_limit_partitions_are_capped_and_overflow_shares_one_partition()
+    {
+        var keys = new ReportPartitionKeys(2);
+        Assert.Equal("1.1.1.1", keys.Resolve("1.1.1.1"));
+        Assert.Equal("2.2.2.2", keys.Resolve("2.2.2.2"));
+        Assert.Equal(ReportPartitionKeys.Overflow, keys.Resolve("3.3.3.3"));
+        Assert.Equal(ReportPartitionKeys.Overflow, keys.Resolve("4.4.4.4"));
+        Assert.Equal("1.1.1.1", keys.Resolve("1.1.1.1"));
     }
 
     // ---- staff inbox

@@ -33,15 +33,23 @@ public sealed class ReportService(ContentDb db, TimeProvider clock)
     public const int MaxNoteLength = 280;
     public const int MaxStaffNoteLength = 1000;
     public const int MaxOpenNotedPerTranslation = 5;
+    public const int MaxActorNameLength = 256;
     private const int ListLimit = 500;
 
     /// <summary>Strips control characters and surrounding whitespace; empty becomes null.</summary>
     internal static string? CleanNote(string? note)
     {
         if (note is null) return null;
-        var cleaned = string.Concat(note.Where(c => !char.IsControl(c))).Trim();
+        var cleaned = string.Concat(note.Where(c => !char.IsControl(c) && !IsInvisibleFormatting(c))).Trim();
         return cleaned.Length == 0 ? null : cleaned;
     }
+
+    /// <summary>Bidi controls, zero-width characters, BOM and line/paragraph separators (spoofing and layout tricks).</summary>
+    private static bool IsInvisibleFormatting(char c) =>
+        c is >= '\u202A' and <= '\u202E' or >= '\u2066' and <= '\u2069' or '\u200E' or '\u200F'
+            or >= '\u200B' and <= '\u200D' or '\u2060' or '\uFEFF' or '\u2028' or '\u2029';
+
+    private static string? Truncate(string? value, int max) => value is not null && value.Length > max ? value[..max] : value;
 
     /// <summary>
     /// Records a report. The result never tells the caller whether the report was new, collapsed or dropped
@@ -63,8 +71,8 @@ public sealed class ReportService(ContentDb db, TimeProvider clock)
                                  select new { t.Id, t.Revision }).FirstOrDefaultAsync(ct);
         if (translation is null) return Outcome.Fail<bool>(Failure.NotFound, "Not found.");
 
-        // The reader's displayed revision is a hint; it can never point past what exists.
-        var seen = revision is >= 1 && revision <= translation.Revision ? revision.Value : translation.Revision;
+        // The client-supplied revision is ignored: always the translation's current revision at report time.
+        var seen = translation.Revision;
         var now = clock.GetUtcNow();
 
         if (cleaned is null)
@@ -107,13 +115,27 @@ public sealed class ReportService(ContentDb db, TimeProvider clock)
     {
         if (status is not null && !ReportStatus.All.Contains(status)) return Outcome.Fail<IReadOnlyList<ReportListItem>>(Failure.Invalid, "Unknown status.");
         if (reason is not null && !ReportReasons.All.Contains(reason)) return Outcome.Fail<IReadOnlyList<ReportListItem>>(Failure.Invalid, "Unknown reason.");
-        var rows = await db.ContentReports.AsNoTracking()
-            .Where(r => (status == null || r.Status == status) && (locale == null || r.Locale == locale) && (reason == null || r.ReasonCode == reason))
-            .Select(r => new ReportListItem(r.Id, r.QuestionId, r.Locale, r.ReasonCode, r.Note, r.ReportCount, r.Status,
-                r.RevisionAtReport, r.ResolutionRevision, r.CreatedAt, r.LastReportedAt))
-            .ToListAsync(ct);
-        // Ordered in memory: SQLite (tests) cannot ORDER BY DateTimeOffset. The filter above runs in SQL.
-        IReadOnlyList<ReportListItem> list = [.. rows.OrderByDescending(r => r.LastReportedAt).Take(ListLimit)];
+        // Default view is the work queue (open + triaged); closed reports only when asked for by status.
+        var query = db.ContentReports.AsNoTracking()
+            .Where(r => (status == null ? (r.Status == ReportStatus.Open || r.Status == ReportStatus.Triaged) : r.Status == status)
+                && (locale == null || r.Locale == locale) && (reason == null || r.ReasonCode == reason));
+        IReadOnlyList<ReportListItem> list;
+        if (db.Database.IsNpgsql())
+        {
+            list = await query.OrderByDescending(r => r.LastReportedAt).Take(ListLimit)
+                .Select(r => new ReportListItem(r.Id, r.QuestionId, r.Locale, r.ReasonCode, r.Note, r.ReportCount, r.Status,
+                    r.RevisionAtReport, r.ResolutionRevision, r.CreatedAt, r.LastReportedAt))
+                .ToListAsync(ct);
+        }
+        else
+        {
+            // SQLite (tests) cannot ORDER BY DateTimeOffset: filter in SQL, order and cap in memory.
+            var rows = await query
+                .Select(r => new ReportListItem(r.Id, r.QuestionId, r.Locale, r.ReasonCode, r.Note, r.ReportCount, r.Status,
+                    r.RevisionAtReport, r.ResolutionRevision, r.CreatedAt, r.LastReportedAt))
+                .ToListAsync(ct);
+            list = [.. rows.OrderByDescending(r => r.LastReportedAt).Take(ListLimit)];
+        }
         return Outcome.Success(list);
     }
 
@@ -175,13 +197,13 @@ public sealed class ReportService(ContentDb db, TimeProvider clock)
             }
             report.Status = action;
             report.ResolvedBy = actor.Id;
-            report.ResolvedByName = actor.Name;
+            report.ResolvedByName = Truncate(actor.Name, MaxActorNameLength);
             report.ResolvedAt = now;
             report.ResolutionNote = note;
         }
         db.ContentReportEvents.Add(new ContentReportEvent
         {
-            Id = Guid.NewGuid(), ReportId = id, Action = action, ActorId = actor.Id, ActorName = actor.Name, Note = note, At = now,
+            Id = Guid.NewGuid(), ReportId = id, Action = action, ActorId = actor.Id, ActorName = Truncate(actor.Name, MaxActorNameLength)!, Note = note, At = now,
         });
         try { await db.SaveChangesAsync(ct); }
         catch (DbUpdateConcurrencyException) { return Outcome.Fail<bool>(Failure.Conflict, "The report was changed by someone else. Reload and try again."); }

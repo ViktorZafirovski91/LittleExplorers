@@ -47,11 +47,12 @@ public static class ContentModule
 
         services.Configure<ReportOptions>(config.GetSection("Content:Reports"));
         var reports = config.GetSection("Content:Reports").Get<ReportOptions>() ?? new ReportOptions();
+        var partitionKeys = new ReportPartitionKeys();
         services.AddRateLimiter(o =>
         {
             o.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
             o.AddPolicy(ReportRateLimitPolicy, ctx => RateLimitPartition.Get(
-                ctx.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+                partitionKeys.Resolve(ctx.Connection.RemoteIpAddress?.ToString() ?? "unknown"),
                 _ => new ReportRateLimiter(reports.PerMinute, reports.PerDay)));
         });
 
