@@ -10,6 +10,7 @@ Hand-maintained index of reusable code. **Check it before creating anything new;
 | `IdentityDb` | `LittleExplorers.Modules.Identity/Data/IdentityDb.cs` | EF Core context + migrations (`Data/Migrations`) |
 | `IEmailSender` (`FileEmailSender` dev only) | `LittleExplorers.Modules.Identity/Email/EmailSender.cs` | Email abstraction; real provider TBD |
 | `IProfileLimitProvider` | `LittleExplorers.Modules.Identity/Services/Policies.cs` | Plan limit on profiles; F06 will implement |
+| `ReportNotePurger` / `ReportNotePurgeService` | `LittleExplorers.Modules.Content/Services/ReportNotePurger.cs` | Hourly: clears reader notes of resolved/rejected reports 12 months after closing (`Content:Reports:NoteRetentionMonths`) |
 | `AccountPurger` | `LittleExplorers.Modules.Identity/Services/AccountPurger.cs` | Hard-deletes accounts after the 30-day grace |
 | `StaffRoles`, `IStaffDirectory` | `LittleExplorers.SharedKernel/Staff.cs` | Role names shared by Identity (issues) and Content (authorises); reviewer lookup port |
 | `StaffBootstrapper`, `AdminEndpoints` | `LittleExplorers.Modules.Identity/Services/Staff.cs`, `Endpoints/AdminEndpoints.cs` | First Admin from config; Admin creates staff accounts |

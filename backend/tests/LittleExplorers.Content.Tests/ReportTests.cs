@@ -559,4 +559,46 @@ public sealed class ReportTests
         using var check = file.New();
         Assert.Equal(1, await check.ContentReportEvents.CountAsync());
     }
+
+    [Fact]
+    public async Task Purge_clears_notes_of_reports_closed_over_12_months_ago_and_keeps_everything_else()
+    {
+        using var file = new FileDb();
+        var now = new DateTimeOffset(2027, 12, 10, 9, 0, 0, TimeSpan.Zero);
+        using (var seed = file.New())
+        {
+            var svc = new ReportService(seed, TimeProvider.System);
+            foreach (var n in new[] { "resolved old", "rejected old", "resolved recent", "open old" })
+                Assert.True((await svc.SubmitAsync(file.QuestionId, "wrong_fact", "mk", null, n, true)).Ok);
+            var rows = await seed.ContentReports.OrderBy(r => r.Note).ToListAsync();
+            Close(rows.Single(r => r.Note == "resolved old"), ReportStatus.Resolved, now.AddMonths(-13));
+            Close(rows.Single(r => r.Note == "rejected old"), ReportStatus.Rejected, now.AddMonths(-12));
+            Close(rows.Single(r => r.Note == "resolved recent"), ReportStatus.Resolved, now.AddMonths(-11));
+            rows.Single(r => r.Note == "open old").CreatedAt = now.AddMonths(-24);
+            await seed.SaveChangesAsync();
+        }
+
+        int purged;
+        using (var db = file.New())
+            purged = await new ReportNotePurger(db, Microsoft.Extensions.Options.Options.Create(new ReportOptions())).PurgeAsync(now);
+        Assert.Equal(2, purged);
+
+        using var check = file.New();
+        var after = await check.ContentReports.ToListAsync();
+        Assert.Equal(4, after.Count);
+        Assert.Equal(["open old", "resolved recent"], after.Where(r => r.Note != null).Select(r => r.Note!).OrderBy(n => n));
+        Assert.All(after.Where(r => r.Status != ReportStatus.Open), r => Assert.Equal(1, r.ReportCount));
+        Assert.Equal(2, after.Count(r => r.Note is null && r.Status is ReportStatus.Resolved or ReportStatus.Rejected));
+
+        // idempotent
+        using var again = file.New();
+        Assert.Equal(0, await new ReportNotePurger(again, Microsoft.Extensions.Options.Options.Create(new ReportOptions())).PurgeAsync(now));
+    }
+
+    private static void Close(ContentReport r, string status, DateTimeOffset at)
+    {
+        r.Status = status;
+        r.ResolvedAt = at;
+        r.ResolvedBy = Guid.NewGuid();
+    }
 }

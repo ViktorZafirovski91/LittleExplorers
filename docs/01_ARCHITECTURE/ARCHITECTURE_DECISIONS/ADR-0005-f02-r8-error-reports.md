@@ -61,7 +61,7 @@ Would change if: spam proves unmanageable (set `RequireSignedIn=true`), or repor
 - Notes are stripped of control characters, bidi controls (U+202A-202E, U+2066-2069, U+200E/F), zero-width characters (U+200B-D, U+2060, U+FEFF) and U+2028/2029. Staff names stored in `resolved_by_name` and event `actor_name` are truncated to 256 characters.
 - Rate-limit memory: one limiter (two fixed windows) per IP, disposed by the framework when idle. Distinct tracked IP partitions are capped at 50,000; further IPs share one overflow partition (they can throttle each other, which is acceptable under a flood).
 - Table and column names follow the module convention (PascalCase columns), not the snake_case sketch above.
-- Not built, tracked as follow-ups in the F02 brief: 12-month note retention purge job.
+- Retention: `ReportNotePurger` (hourly hosted service) sets `note` to null on resolved/rejected reports 12 months after `resolved_at` (`Content:Reports:NoteRetentionMonths`). Counts, reason, status and staff history (resolution note, events) stay; whether staff notes should also expire is open.
 
 ## Implementation notes (CMS inbox, 2026-12-10)
 - `pages/report-inbox.component.ts` (route `/reports`, nav item with open-count badge from `ReportCountService`): one page with list and detail pane. Status filter sends no `status` for the default work queue (open + triaged) and `resolved` or `rejected` for closed ones; locale and reason filters are sent only when set.

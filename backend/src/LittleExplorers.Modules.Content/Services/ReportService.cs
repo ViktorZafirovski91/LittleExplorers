@@ -11,6 +11,8 @@ public sealed class ReportOptions
     public bool RequireSignedIn { get; set; }
     public int PerMinute { get; set; } = 5;
     public int PerDay { get; set; } = 30;
+    /// <summary>Months after closing that a reader note is kept (founder decision, ADR-0005).</summary>
+    public int NoteRetentionMonths { get; set; } = 12;
 }
 
 public sealed record ReportListItem(
