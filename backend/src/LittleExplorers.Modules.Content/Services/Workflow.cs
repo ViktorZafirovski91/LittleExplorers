@@ -41,6 +41,9 @@ public static class Outcome
 /// </summary>
 public sealed class TranslationWorkflow(ContentDb db, IStaffDirectory staff, IOptions<ContentOptions> options, TimeProvider clock)
 {
+    /// <summary>History actions that change what a reviewer approves (text, sources, metadata).</summary>
+    private static readonly string[] ContentChangeActions = ["created", "edited", "sources_changed", "metadata_changed"];
+
     private static readonly string[] QuizKinds = ["multiple_choice", "true_false"];
 
     internal static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web)
@@ -222,9 +225,15 @@ public sealed class TranslationWorkflow(ContentDb db, IStaffDirectory staff, IOp
         if (t.Status != TranslationStatus.FounderChecked)
             return Outcome.Fail<QuestionTranslation>(Failure.Conflict, "A translation must be founder-checked before it can be approved.");
 
-        var selfApproval = t.AuthorId == actor.Id;
+        // Independence covers whoever last changed the content, not only who wrote the text: a source or metadata change
+        // (ResetForChangeAsync) is recorded in the history but does not set AuthorId.
+        var lastChange = await db.TranslationRevisions.AsNoTracking()
+            .Where(r => r.TranslationId == t.Id && ContentChangeActions.Contains(r.Action))
+            .OrderByDescending(r => r.Revision)
+            .Select(r => new { r.ActorId }).FirstOrDefaultAsync(ct);
+        var selfApproval = t.AuthorId == actor.Id || lastChange?.ActorId == actor.Id;
         if (selfApproval && await staff.AnotherReviewerExistsAsync(actor.Id, ct))
-            return Outcome.Fail<QuestionTranslation>(Failure.Forbidden, "Independent review: the author cannot approve their own text while another reviewer exists.");
+            return Outcome.Fail<QuestionTranslation>(Failure.Forbidden, "Independent review: whoever wrote or last changed the text, its sources or its metadata cannot approve it while another reviewer exists.");
 
         t.Status = TranslationStatus.Approved;
         t.ApprovedById = actor.Id; t.ApprovedAt = clock.GetUtcNow();
