@@ -97,5 +97,15 @@ Built: catalog columns on `content_release` (migration `AddReleaseCatalog`), `Re
 - Known limits: a catalog back-filled while no signing key is set stays unsigned; first read of an old release writes to the database once.
 - Existing clients that read premium text from the anonymous release will stop seeing it. None ship yet (mobile S2 is not built).
 
+## Slice S2 implementation notes (2026-12-10, PR pending review; the ADR itself stays Proposed)
+Built in `mobile/lib/features/learning/` (mobile only): `ApiContentRepository` + `FileReleaseCache`, categories home, question list, question view, locked prompt; MK/EN strings.
+- **Loading rule:** cache first (works offline); the same call revalidates in the background with `If-None-Match`, which only updates the cache, so the release in use stays pinned until next launch or pull-to-refresh. First launch with no cache and no network shows "connect once". A signed-in session tries `/full` first and falls back to the catalog on 401/403 (and then deletes any cached full copy); sign-out deletes cached full releases.
+- **Integrity:** the SHA-256 of the raw response bytes must equal the ETag, and the cached file is re-hashed on every read; a mismatch is never used. A lower version than the cached one is ignored (replay).
+- **Signature: stored, not verified.** ADR-0004's addendum wants the active public key shipped in the app build and ES256 verification; neither exists (no key is generated or configured anywhere, and Dart has no P-256 verify without a new package such as `pointycastle`). The signature and key id are saved with each cached release so a later task (F07) can verify without a re-download. Decision for the founder: add the dependency and the key in S6/F07, or earlier.
+- **Dependencies:** `crypto` and `path_provider` moved from transitive to direct in `pubspec.yaml` (both were already in `pubspec.lock` and in the build; no new code ships).
+- **Assumptions (ADR recommended answers, not yet decided by the founder):** locked question shows title only, no teaser (open question 3); related = tags then category (5); no rewards (6). Cache is a JSON file per language and tier (section 1). Both languages are loaded so questions missing in the learning language can be shown in the fallback language (F03-R6); a language that has no release yet simply contributes nothing.
+- **Not in S2:** quiz, events, favourites, daily question, search, in-place language switch on the question view (F03-R5), report button (F02-R8 follow-up). The question list is a lazy `ListView`, not server-paged, because the whole release is local.
+- **Known limits:** entitlement changes (a purchase, a lapse) show at the next launch or pull-to-refresh; no device or emulator has run the UI (widget tests only).
+
 ## Related
 F04 brief · F02 brief, ADR-0004 (amended by section 2 once accepted) · F03 brief · ADR-0003 (profiles, purge) · ADR-0001 · F05, F06, F07 briefs

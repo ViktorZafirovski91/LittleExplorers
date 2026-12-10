@@ -46,7 +46,6 @@
       }
     }
   },
-  "childHomePlaceholder": "Questions will appear here.",
   "exitChildMode": "Parent area",
   "parentGate": "Parent check",
   "enterPin": "Enter your parent PIN",
@@ -87,5 +86,49 @@
   "exportDataRetry": "Try again",
   "cancelDeletion": "Cancel account deletion",
   "cancelDeletionHelp": "Changed your mind? Keep your account if you asked to delete it in the last 30 days.",
-  "cancelDeletionDone": "Done. If a deletion was pending, it is cancelled and your account stays."
+  "cancelDeletionDone": "Done. If a deletion was pending, it is cancelled and your account stays.",
+  "exploreTitle": "What do you want to explore?",
+  "questionCount": "{count, plural, =1{1 question} other{{count} questions}}",
+  "@questionCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "noQuestionsInCategory": "No questions here yet.",
+  "needsFirstLoad": "Connect to the internet once so the questions can load.",
+  "loadFailed": "The questions could not be loaded right now.",
+  "tryAgain": "Try again",
+  "levelAges": "Ages {band}",
+  "@levelAges": {
+    "placeholders": {
+      "band": {
+        "type": "String"
+      }
+    }
+  },
+  "levelPickerLabel": "Explanation level",
+  "learningGoal": "What you will learn",
+  "sourcesTitle": "Where this comes from",
+  "relatedTitle": "More to explore",
+  "fallbackLabel": "Shown in {language}.",
+  "@fallbackLabel": {
+    "placeholders": {
+      "language": {
+        "type": "String"
+      }
+    }
+  },
+  "lockedSemantics": "{title}, locked",
+  "@lockedSemantics": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "lockedDialogTitle": "Premium question",
+  "lockedDialogBody": "This question is part of Premium. Ask a grown-up to take a look in the parent area.",
+  "closeLabel": "OK"
 }

@@ -4,14 +4,16 @@ import 'package:little_explorers/core/locale_store.dart';
 import 'package:little_explorers/core/token_store.dart';
 import 'package:little_explorers/features/accounts/models.dart';
 import 'package:little_explorers/features/accounts/session_controller.dart';
+import 'package:little_explorers/features/learning/learning_controller.dart';
 import 'package:little_explorers/main.dart';
 
+import '../support/content_fixtures.dart';
 import '../support/fake_repository.dart';
 
 Future<void> pump(WidgetTester tester, FakeAccountsRepository repo, {Locale locale = const Locale('en')}) async {
   final controller = SessionController(repo, localeStore: MemoryLocaleStore('en'));
   await controller.start();
-  await tester.pumpWidget(WhyApp(controller: controller, locale: locale));
+  await tester.pumpWidget(WhyApp(controller: controller, learning: LearningController(FakeContentRepository()), locale: locale));
   await tester.pumpAndSettle();
 }
 
@@ -209,7 +211,7 @@ void main() {
     await controller.start();
     controller.pinEnsured = true; // simulate a legacy/edge state: child mode but the server has no PIN
     controller.enterChildMode(controller.profiles.first);
-    await tester.pumpWidget(WhyApp(controller: controller, locale: const Locale('en')));
+    await tester.pumpWidget(WhyApp(controller: controller, learning: LearningController(FakeContentRepository()), locale: const Locale('en')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('exit-child-mode')));
     await tester.pumpAndSettle();
@@ -243,7 +245,7 @@ void main() {
 
     final restarted = SessionController(repo, modeStore: store, localeStore: MemoryLocaleStore('en')); // new process, same storage
     await restarted.start();
-    await tester.pumpWidget(WhyApp(controller: restarted, locale: const Locale('en')));
+    await tester.pumpWidget(WhyApp(controller: restarted, learning: LearningController(FakeContentRepository()), locale: const Locale('en')));
     await tester.pumpAndSettle();
     expect(find.text('Hello, Sunny!'), findsOneWidget);
     expect(find.text('Who is playing?'), findsNothing);
@@ -253,7 +255,7 @@ void main() {
     final repo = FakeAccountsRepository(pin: '4821');
     final controller = SessionController(repo, localeStore: MemoryLocaleStore('en'));
     await controller.start();
-    await tester.pumpWidget(WhyApp(controller: controller, locale: const Locale('en')));
+    await tester.pumpWidget(WhyApp(controller: controller, learning: LearningController(FakeContentRepository()), locale: const Locale('en')));
     await signIn(tester);
     controller.handleUnauthorized();
     await tester.pumpAndSettle();
