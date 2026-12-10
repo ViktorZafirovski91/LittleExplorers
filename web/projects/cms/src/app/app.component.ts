@@ -1,4 +1,4 @@
-import { Component, effect, inject } from '@angular/core';
+import { Component, effect, inject, untracked } from '@angular/core';
 import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { ReportCountService } from './core/report-count.service';
 import { SessionService } from './core/session.service';
@@ -15,7 +15,10 @@ export class AppComponent {
   readonly reports = inject(ReportCountService);
 
   constructor() {
-    effect(() => { if (this.session.signedIn()) this.reports.refresh(); });
+    effect(() => {
+      const signedIn = this.session.signedIn();
+      untracked(() => (signedIn ? this.reports.refresh() : this.reports.reset()));
+    });
   }
 
   /** Human-readable summary of what this account can do (from the access probes, see ApiClient.probe). */

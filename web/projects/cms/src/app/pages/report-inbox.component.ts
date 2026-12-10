@@ -167,11 +167,18 @@ export class ReportInboxComponent implements OnInit {
 
   ngOnInit(): void { this.loadList(); }
 
-  setStatus(v: ReportFilter['status']): void { this.status.set(v); this.loadList(); }
-  setLocale(v: Locale | ''): void { this.locale.set(v); this.loadList(); }
-  setReason(v: ReportReason | ''): void { this.reason.set(v); this.loadList(); }
+  setStatus(v: ReportFilter['status']): void { this.status.set(v); this.loadList(true); }
+  setLocale(v: Locale | ''): void { this.locale.set(v); this.loadList(true); }
+  setReason(v: ReportReason | ''): void { this.reason.set(v); this.loadList(true); }
 
   select(r: ReportSummary): void {
+    if (r.id !== this.selectedId()) {
+      // Nothing typed or shown for the previous report may carry over to this one.
+      this.detail.clear();
+      this.note.reset('');
+      this.problem.set(null);
+      this.conflict.set(false);
+    }
     this.selectedId.set(r.id);
     this.loadDetail();
   }
@@ -212,7 +219,19 @@ export class ReportInboxComponent implements OnInit {
     });
   }
 
-  private loadList(): void { this.list.run(this.api.reports(this.filter())); }
+  /** After a filter change the selected report may no longer be listed; then its detail is dropped too. */
+  private loadList(pruneSelection = false): void {
+    this.list.run(this.api.reports(this.filter()), (rows) => {
+      const id = this.selectedId();
+      if (pruneSelection && id && !rows.some((r) => r.id === id)) {
+        this.selectedId.set(null);
+        this.detail.clear();
+        this.note.reset('');
+        this.problem.set(null);
+        this.conflict.set(false);
+      }
+    });
+  }
   private loadDetail(): void {
     const id = this.selectedId();
     if (!id) return;

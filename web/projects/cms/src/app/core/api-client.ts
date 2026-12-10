@@ -2,8 +2,8 @@ import { HttpClient, HttpErrorResponse, HttpParams } from '@angular/common/http'
 import { Injectable, inject } from '@angular/core';
 import { Observable, catchError, map, of, throwError } from 'rxjs';
 import {
-  Category, CategoryRequest, CreatedStaff, ReportAction, ReportDetail, ReportFilter, ReportSummary, CreateStaffRequest, Locale, Question, QuestionFilter, QuestionRequest,
-  QuestionSummary, Release, Revision, Source, SourceRequest, TokenResponse, Translation, TranslationRequest,
+  Category, CategoryRequest, CreateStaffRequest, CreatedStaff, Locale, Question, QuestionFilter, QuestionRequest, QuestionSummary, Release,
+  ReportAction, ReportDetail, ReportFilter, ReportSummary, Revision, Source, SourceRequest, TokenResponse, Translation, TranslationRequest,
 } from '../models';
 
 export const API = '/api/v1';
