@@ -50,6 +50,7 @@ Hand-maintained index of reusable code. **Check it before creating anything new;
 | `AccountsRepository` / `ApiAccountsRepository` | `features/accounts/accounts_repository.dart` | F01 backend calls behind an interface (faked in tests) |
 | `SessionController` | `features/accounts/session_controller.dart` | Sign-in state, profiles, parent/child mode |
 | `showParentGate` | `features/accounts/parent_gate.dart` | PIN gate dialog (F01-R5); use it before any settings/purchase screen |
+| `ExportScreen` | `features/accounts/export_screen.dart` | Family data export as copyable text (F01-R6); reached from Settings |
 | Account screens | `features/accounts/*_screen(s).dart` | Login, register+confirm, profiles, profile form, settings, child home |
 | `LocaleStore` (`SecureLocaleStore`, `MemoryLocaleStore`) | `core/locale_store.dart` | Remembers the first-launch language (F03-R1) |
 | `resolveLanguage`, `chooseContentLanguage`, `matchSupportedLanguage` | `features/language/locale_resolution.dart` | F03-R3 resolution order; F03-R6 fallback choice (use these, never re-implement) |
