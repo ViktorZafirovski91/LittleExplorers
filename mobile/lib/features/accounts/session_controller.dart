@@ -119,8 +119,13 @@ class SessionController extends ChangeNotifier {
     await refreshProfiles();
   }
 
+  /// Told when a profile (a set of ids) or the whole account (null) was deleted on the server, so that data kept on the
+  /// device for them (the unsent learning events) is dropped too (ADR-0003, F04-R10).
+  void Function(Set<String>? profileIds)? onDataErased;
+
   Future<void> deleteProfile(String id) async {
     await repository.deleteProfile(id);
+    onDataErased?.call({id});
     await refreshProfiles();
   }
 
@@ -154,6 +159,7 @@ class SessionController extends ChangeNotifier {
 
   Future<void> deleteAccount(String password) async {
     await repository.requestAccountDeletion(password);
+    onDataErased?.call(null);
     await signOut();
   }
 
