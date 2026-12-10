@@ -47,8 +47,14 @@ class ApiContentRepository implements ContentRepository {
   final ApiClient _api;
   final ReleaseCache _cache;
 
+  /// Bumped on sign-out; a download that started before it must not write premium text afterwards.
+  int _epoch = 0;
+
   @override
-  Future<void> clearEntitled() => _cache.deleteFull();
+  Future<void> clearEntitled() {
+    _epoch++;
+    return _cache.deleteFull();
+  }
 
   @override
   Future<LoadedRelease> loadRelease(String language, {required bool signedIn, bool refresh = false}) async {
@@ -77,6 +83,7 @@ class ApiContentRepository implements ContentRepository {
 
   /// Null when the server says the family may not read this tier (401/403 on `/full`).
   Future<LoadedRelease?> _fetchTier(String language, ReleaseTier tier) async {
+    final epoch = _epoch;
     final cached = await _readTier(language, tier);
     final path = '/content/releases/$language/latest${tier == ReleaseTier.full ? '/full' : ''}';
     final RawResponse response;
@@ -109,17 +116,22 @@ class ApiContentRepository implements ContentRepository {
     if (cached != null && release.version < cached.release.version) {
       return LoadedRelease(cached.release, tier, fromCache: true);
     }
-    await _cache.write(
-      language,
-      tier,
-      CachedRelease(
-        version: release.version,
-        checksum: checksum,
-        bytes: response.bytes,
-        signature: response.headers['x-release-signature'],
-        keyId: response.headers['x-release-key-id'],
-      ),
-    );
+    if (tier == ReleaseTier.full && epoch != _epoch) return null; // signed out meanwhile: keep premium text off the disk
+    try {
+      await _cache.write(
+        language,
+        tier,
+        CachedRelease(
+          version: release.version,
+          checksum: checksum,
+          bytes: response.bytes,
+          signature: response.headers['x-release-signature'],
+          keyId: response.headers['x-release-key-id'],
+        ),
+      );
+    } on FileSystemException {
+      // A cache that cannot be written must not fail the load; the release in hand is still good.
+    }
     return LoadedRelease(release, tier);
   }
 

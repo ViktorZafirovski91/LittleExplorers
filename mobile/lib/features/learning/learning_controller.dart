@@ -15,48 +15,64 @@ class LearningController extends ChangeNotifier {
 
   LearningStatus status = LearningStatus.idle;
   ContentLibrary? library;
-  final Map<String, Release> _releases = {};
+  /// True when the last pull-to-refresh failed and the old library is still shown.
+  bool refreshFailed = false;
   String? _language;
   int _generation = 0;
 
   /// True while any loaded release is only the public catalog, so premium items stay locked.
   bool get hasLockedItems => library?.all.any((q) => !q.question.hasText) ?? false;
 
+  /// Forgets everything held in memory (sign-out): premium text must not reach the next family.
+  void reset() {
+    _generation++;
+    library = null;
+    _language = null;
+    refreshFailed = false;
+    status = LearningStatus.idle;
+    notifyListeners();
+  }
+
   Future<void> load(String language, {required bool signedIn, bool refresh = false}) async {
     if (!refresh && status == LearningStatus.ready && _language == language) return;
     final generation = ++_generation;
     _language = language;
+    refreshFailed = false;
     if (!refresh || library == null) {
       status = LearningStatus.loading;
       notifyListeners();
     }
+    final releases = <String, Release>{};
     final others = supportedLanguages.where((l) => l != language);
     Future<ContentFailure?> fetch(String l) async {
       try {
         final loaded = await repository.loadRelease(l, signedIn: signedIn, refresh: refresh);
-        _releases[l] = loaded.release;
+        releases[l] = loaded.release;
         return null;
       } on ContentException catch (e) {
         return e.failure;
       }
     }
 
-    _releases.clear();
     final requestedFailure = fetch(language);
     final otherResults = Future.wait([for (final l in others) fetch(l)]);
     final failure = await requestedFailure;
     if (generation != _generation) return;
     if (failure == null) {
-      _publish(language);
+      _publish(language, releases);
       await otherResults;
-      if (generation == _generation) _publish(language); // adds questions that only exist in the other language
+      if (generation == _generation) _publish(language, releases); // adds questions that only exist in the other language
       return;
     }
     // The learning language has no usable release: everything may still be readable in the fallback language.
     final fallbackFailures = await otherResults;
     if (generation != _generation) return;
-    if (_releases.isNotEmpty) {
-      _publish(language);
+    if (releases.isNotEmpty) {
+      _publish(language, releases);
+    } else if (library != null) {
+      refreshFailed = true; // keep showing what we have
+      status = LearningStatus.ready;
+      notifyListeners();
     } else {
       status = failure == ContentFailure.offline || fallbackFailures.contains(ContentFailure.offline)
           ? LearningStatus.offline
@@ -65,8 +81,8 @@ class LearningController extends ChangeNotifier {
     }
   }
 
-  void _publish(String language) {
-    library = ContentLibrary(language, Map.of(_releases));
+  void _publish(String language, Map<String, Release> releases) {
+    library = ContentLibrary(language, Map.of(releases));
     status = LearningStatus.ready;
     notifyListeners();
   }

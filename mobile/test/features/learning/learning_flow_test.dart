@@ -38,6 +38,7 @@ final library = {
 };
 
 void main() {
+  resetTests();
   testWidgets('categories list with counts; a category opens its questions', (tester) async {
     await openChildHome(tester, FakeContentRepository(releases: library));
 
@@ -175,4 +176,28 @@ class _SwitchableContent extends FakeContentRepository {
   @override
   Future<LoadedRelease> loadRelease(String language, {required bool signedIn, bool refresh = false}) =>
       online ? super.loadRelease(language, signedIn: signedIn, refresh: refresh) : throw const ContentException(ContentFailure.offline);
+}
+
+void resetTests() {
+  test('reset forgets the library so a later load fetches again (sign-out)', () async {
+    final content = FakeContentRepository(releases: library);
+    final controller = LearningController(content);
+    await controller.load('mk', signedIn: true);
+    expect(controller.library, isNotNull);
+    controller.reset();
+    expect(controller.library, isNull);
+    await controller.load('mk', signedIn: true);
+    expect(content.loads.where((l) => l.startsWith('mk')).length, 2);
+  });
+
+  test('a failed refresh keeps the old library and flags it', () async {
+    final content = _SwitchableContent()..online = true;
+    final controller = LearningController(content);
+    await controller.load('mk', signedIn: true);
+    content.online = false;
+    await controller.load('mk', signedIn: true, refresh: true);
+    expect(controller.library, isNotNull);
+    expect(controller.refreshFailed, isTrue);
+    expect(controller.status, LearningStatus.ready);
+  });
 }

@@ -26,10 +26,13 @@ Future<void> main() async {
   api.onUnauthorized = controller.handleUnauthorized;
   final content = ApiContentRepository(api, FileReleaseCache(await getApplicationSupportDirectory()));
   // Premium text is only cached while someone is signed in.
+  final learning = LearningController(content);
   controller.addListener(() {
-    if (controller.mode == SessionMode.signedOut) content.clearEntitled();
+    if (controller.mode != SessionMode.signedOut) return;
+    learning.reset();
+    content.clearEntitled().catchError((Object _) {}); // best effort; the full copy is also ignored while signed out
   });
-  runApp(WhyApp(controller: controller..start(), learning: LearningController(content)));
+  runApp(WhyApp(controller: controller..start(), learning: learning));
 }
 
 class WhyApp extends StatelessWidget {

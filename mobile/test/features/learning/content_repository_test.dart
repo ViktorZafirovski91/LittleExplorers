@@ -46,6 +46,7 @@ const fullPath = '/content/releases/mk/latest/full';
 }
 
 void main() {
+  signOutRaceTest();
   final free = questionJson('q1');
   final locked = questionJson('q2', free: false, locked: true);
   final premium = questionJson('q2', free: false);
@@ -232,5 +233,21 @@ void main() {
       File('${dir.path}/release_mk.catalog.json').writeAsStringSync('{not json');
       expect(await FileReleaseCache(dir).read('mk', ReleaseTier.catalog), isNull);
     });
+  });
+}
+
+void signOutRaceTest() {
+  test('a full download that finishes after sign-out is not written to disk', () async {
+    final s = setup();
+    final bytes = bytesOf(releaseJson('mk', 1, [questionJson('q1'), questionJson('q2', free: false)]));
+    s.server.handlers['/api/v1/content/releases/mk/latest/full'] = (_) {
+      s.repo.clearEntitled(); // sign-out happens while the response is on its way
+      return http.Response.bytes(bytes, 200, headers: {'etag': '"${checksumOf(bytes)}"'});
+    };
+    s.server.serve('/content/releases/mk/latest', releaseJson('mk', 1, [questionJson('q1'), questionJson('q2', free: false, locked: true)]));
+
+    await s.repo.loadRelease('mk', signedIn: true, refresh: true);
+
+    expect(await s.cache.read('mk', ReleaseTier.full), isNull);
   });
 }

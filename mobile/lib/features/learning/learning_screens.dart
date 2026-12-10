@@ -55,7 +55,12 @@ class _CategoriesViewState extends State<CategoriesView> {
           );
         }
         return RefreshIndicator(
-          onRefresh: () => learning.load(widget.language, signedIn: true, refresh: true),
+          onRefresh: () async {
+            await learning.load(widget.language, signedIn: true, refresh: true);
+            if (learning.refreshFailed && context.mounted) {
+              ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(t.loadFailed)));
+            }
+          },
           child: ListView(
             physics: const AlwaysScrollableScrollPhysics(),
             padding: const EdgeInsets.all(16),
@@ -139,6 +144,8 @@ class QuestionTile extends StatelessWidget {
     final locked = !item.question.hasText;
     return Semantics(
       label: locked ? t.lockedSemantics(item.question.title) : null,
+      button: locked,
+      onTap: locked ? () => showLockedPrompt(context) : null,
       excludeSemantics: locked,
       child: ListTile(
         key: Key('question-${item.question.id}'),

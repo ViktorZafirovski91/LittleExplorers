@@ -74,7 +74,8 @@ class FileReleaseCache implements ReleaseCache {
   Future<void> write(String language, ReleaseTier tier, CachedRelease release) async {
     await directory.create(recursive: true);
     final file = _file(language, tier);
-    final temp = File('${file.path}.tmp');
+    // Unique name: a refresh and a background revalidation may write the same entry at once.
+    final temp = File('${file.path}.${DateTime.now().microsecondsSinceEpoch}.tmp');
     await temp.writeAsString(jsonEncode({
       'version': release.version,
       'checksum': release.checksum,
