@@ -10,9 +10,11 @@ import 'package:little_explorers/core/token_store.dart';
 import 'package:little_explorers/features/accounts/accounts_repository.dart';
 import 'package:little_explorers/features/accounts/models.dart';
 import 'package:little_explorers/features/accounts/session_controller.dart';
+import 'package:little_explorers/features/learning/learning_controller.dart';
 import 'package:little_explorers/main.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../support/content_fixtures.dart';
 import '../support/fake_repository.dart';
 
 /// F01-R6: data export and cancel-deletion screens, plus the repository calls behind them.
@@ -20,7 +22,7 @@ Future<void> openSettings(WidgetTester tester, FakeAccountsRepository repo, {Loc
   repo.signedIn = true;
   final controller = SessionController(repo, localeStore: MemoryLocaleStore(locale.languageCode));
   await controller.start();
-  await tester.pumpWidget(WhyApp(controller: controller, locale: locale));
+  await tester.pumpWidget(WhyApp(controller: controller, learning: LearningController(FakeContentRepository()), locale: locale));
   await tester.pumpAndSettle();
   await tester.tap(find.byKey(const Key('open-settings')));
   await tester.pumpAndSettle();

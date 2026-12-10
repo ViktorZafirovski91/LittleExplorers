@@ -1,0 +1,99 @@
+/// Parsed release (ADR-0004 payload, ADR-0007 catalog view). Quiz data is ignored until slice S3.
+class Release {
+  const Release({required this.language, required this.version, required this.categories, required this.questions});
+
+  factory Release.fromJson(Map<String, dynamic> json) => Release(
+        language: json['language'] as String,
+        version: json['version'] as int,
+        categories: [for (final c in json['categories'] as List) Category.fromJson(c as Map<String, dynamic>)],
+        questions: [for (final q in json['questions'] as List) Question.fromJson(q as Map<String, dynamic>)],
+      );
+
+  final String language;
+  final int version;
+  final List<Category> categories;
+  final List<Question> questions;
+}
+
+class Category {
+  const Category({required this.id, required this.name});
+  factory Category.fromJson(Map<String, dynamic> json) => Category(id: json['id'] as String, name: json['name'] as String);
+  final String id;
+  final String name;
+}
+
+/// The three explanation levels, in the order of [ageBands] ('5-7', '8-10', '11-12').
+class Levels {
+  const Levels({required this.age5to7, required this.age8to10, required this.age11to12});
+  final String age5to7;
+  final String age8to10;
+  final String age11to12;
+
+  /// Text for an age band (F04-R2); an unknown band falls back to the middle level.
+  String forBand(String band) => switch (band) {
+        '5-7' => age5to7,
+        '11-12' => age11to12,
+        _ => age8to10,
+      };
+}
+
+class Source {
+  const Source({required this.citation, this.url});
+  final String citation;
+  final String? url;
+}
+
+class Question {
+  const Question({
+    required this.id,
+    required this.categoryId,
+    required this.tags,
+    required this.ageBands,
+    required this.isFree,
+    required this.title,
+    this.shortAnswer,
+    this.levels,
+    this.learningObjective,
+    this.sources = const [],
+  });
+
+  factory Question.fromJson(Map<String, dynamic> json) {
+    final levels = json['levels'] as Map<String, dynamic>?;
+    return Question(
+      id: json['id'] as String,
+      categoryId: json['categoryId'] as String,
+      tags: [for (final t in (json['tags'] as List? ?? const [])) t as String],
+      ageBands: [for (final b in (json['ageBands'] as List? ?? const [])) b as String],
+      // Fail-safe like the server: anything but an explicit true counts as locked.
+      isFree: json['isFree'] == true,
+      title: json['title'] as String,
+      shortAnswer: json['shortAnswer'] as String?,
+      levels: levels == null
+          ? null
+          : Levels(
+              age5to7: levels['age5to7'] as String? ?? '',
+              age8to10: levels['age8to10'] as String? ?? '',
+              age11to12: levels['age11to12'] as String? ?? '',
+            ),
+      learningObjective: json['learningObjective'] as String?,
+      sources: [
+        for (final s in (json['sources'] as List? ?? const []))
+          Source(citation: (s as Map<String, dynamic>)['citation'] as String, url: s['url'] as String?),
+      ],
+    );
+  }
+
+  final String id;
+  final String categoryId;
+  final List<String> tags;
+  final List<String> ageBands;
+  final bool isFree;
+  final String title;
+  final String? shortAnswer;
+  final Levels? levels;
+  final String? learningObjective;
+  final List<Source> sources;
+
+  /// True when this device holds the text. A premium question in the public catalog has a title only (F04-R9).
+  bool get hasText => levels != null;
+}

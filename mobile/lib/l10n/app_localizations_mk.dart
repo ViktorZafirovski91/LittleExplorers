@@ -134,9 +134,6 @@ class AppLocalizationsMk extends AppLocalizations {
   }
 
   @override
-  String get childHomePlaceholder => 'Тука ќе се појавуваат прашањата.';
-
-  @override
   String get exitChildMode => 'Родителски дел';
 
   @override
@@ -267,4 +264,68 @@ class AppLocalizationsMk extends AppLocalizations {
   @override
   String get cancelDeletionDone =>
       'Готово. Ако имаше побарано бришење, тоа е откажано и профилот останува.';
+
+  @override
+  String get exploreTitle => 'Што сакаш да истражуваш?';
+
+  @override
+  String questionCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count прашања',
+      one: '1 прашање',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get noQuestionsInCategory => 'Овде сè уште нема прашања.';
+
+  @override
+  String get needsFirstLoad =>
+      'Поврзи се на интернет еднаш за да се вчитаат прашањата.';
+
+  @override
+  String get loadFailed => 'Прашањата не можеа да се вчитаат во моментов.';
+
+  @override
+  String get tryAgain => 'Обиди се повторно';
+
+  @override
+  String levelAges(String band) {
+    return 'Возраст $band';
+  }
+
+  @override
+  String get levelPickerLabel => 'Ниво на објаснување';
+
+  @override
+  String get learningGoal => 'Што ќе научиш';
+
+  @override
+  String get sourcesTitle => 'Од каде е ова';
+
+  @override
+  String get relatedTitle => 'Истражи уште';
+
+  @override
+  String fallbackLabel(String language) {
+    return 'Прикажано на $language.';
+  }
+
+  @override
+  String lockedSemantics(String title) {
+    return '$title, заклучено';
+  }
+
+  @override
+  String get lockedDialogTitle => 'Премиум прашање';
+
+  @override
+  String get lockedDialogBody =>
+      'Ова прашање е дел од Премиум. Побарај од возрасен да погледне во родителскиот дел.';
+
+  @override
+  String get closeLabel => 'Во ред';
 }

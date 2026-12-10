@@ -61,19 +61,19 @@ F01 · F02 · F03 · F05 Dashboard · F06 Subscriptions · F07 Offline.
 - Related-question logic: tags only, or manual curation?
 - Non-pressuring reward design (badges?) — whether to include in MVP.
 
-Acceptance 5 (free tier cannot retrieve premium full content): server side covered by `PremiumGateTests` (anonymous 401, free and staff 403, catalog without premium text); the mobile client still has to switch to the catalog and `/full` (ADR-0007 S2).
+Acceptance 5 (free tier cannot retrieve premium full content): server side covered by `PremiumGateTests` (anonymous 401, free and staff 403, catalog without premium text); the mobile client now uses the catalog and `/full` (ADR-0007 S2).
 
 ## Traceability
 Status: Not started / In progress / Done. Code and Tests: paths. Updated by `reviewer` at the end of each change; `planner` checks it before writing a task.
 | Requirement | Status | Code | Tests |
 |---|---|---|---|
-| F04-R1 | Not started | – | – |
-| F04-R2 | Not started | – | – |
-| F04-R3 | Not started | – | – |
-| F04-R4 | Not started | – | – |
+| F04-R1 | In progress (categories and counts only; daily question and favourites are S4) | `mobile/lib/features/learning/`: learning_screens.dart | `mobile/test/features/learning/`learning_flow_test.dart |
+| F04-R2 | Done in S2 (title, short answer, three levels, default from age band, level kept per view in memory; quiz is S3) | `mobile/lib/features/learning/`: question_screen.dart, library.dart | `mobile/test/features/learning/`learning_flow_test.dart, library_test.dart |
+| F04-R3 | Done in S2 (learning language via F03 resolver, fallback via `chooseContentLanguage`, label shown; only releases are read, so only approved text) | `mobile/lib/features/learning/`: library.dart, learning_controller.dart | `mobile/test/features/learning/`library_test.dart, learning_flow_test.dart |
+| F04-R4 | Done in S2 (tags, then category, cap 5, stable by id; manual curation later) | `mobile/lib/features/learning/`: library.dart | `mobile/test/features/learning/`library_test.dart |
 | F04-R5 | Not started | – | – |
 | F04-R6 | Not started | – | – |
 | F04-R7 | Not started | – | – |
 | F04-R8 | Not started | – | – |
-| F04-R9 | In progress (server side only, slice S1: public catalog shows locked questions by title; full release needs login and entitlement via the stub `IEntitlementReader`; F06 and the mobile locked-item UI are not built; tests written, not executed locally, CI is the verification) | `backend/src/LittleExplorers.Modules.Content/`: Services/ReleaseCatalog.cs, Services/ReleasePublisher.cs, Endpoints/PublicEndpoints.cs, Data/Migrations/*AddReleaseCatalog*; `LittleExplorers.SharedKernel/Entitlements.cs` | `backend/tests/LittleExplorers.Content.Tests/PremiumGateTests.cs` |
+| F04-R9 | In progress (server side in S1; mobile in S2: catalog or entitled `/full`, locked items show title only with a placeholder parent prompt and no purchase action, premium text never cached after sign-out; public catalog shows locked questions by title; full release needs login and entitlement via the stub `IEntitlementReader`; F06 payments not built; backend tests written, not executed locally, CI is the verification; mobile tests executed-passed) | `backend/src/LittleExplorers.Modules.Content/`: Services/ReleaseCatalog.cs, Services/ReleasePublisher.cs, Endpoints/PublicEndpoints.cs, Data/Migrations/*AddReleaseCatalog*; `LittleExplorers.SharedKernel/Entitlements.cs` | `backend/tests/LittleExplorers.Content.Tests/PremiumGateTests.cs`; `mobile/test/features/learning/`content_repository_test.dart, learning_flow_test.dart |
 | F04-R10 | Not started | – | – |

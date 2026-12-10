@@ -133,9 +133,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get childHomePlaceholder => 'Questions will appear here.';
-
-  @override
   String get exitChildMode => 'Parent area';
 
   @override
@@ -266,4 +263,68 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get cancelDeletionDone =>
       'Done. If a deletion was pending, it is cancelled and your account stays.';
+
+  @override
+  String get exploreTitle => 'What do you want to explore?';
+
+  @override
+  String questionCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count questions',
+      one: '1 question',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get noQuestionsInCategory => 'No questions here yet.';
+
+  @override
+  String get needsFirstLoad =>
+      'Connect to the internet once so the questions can load.';
+
+  @override
+  String get loadFailed => 'The questions could not be loaded right now.';
+
+  @override
+  String get tryAgain => 'Try again';
+
+  @override
+  String levelAges(String band) {
+    return 'Ages $band';
+  }
+
+  @override
+  String get levelPickerLabel => 'Explanation level';
+
+  @override
+  String get learningGoal => 'What you will learn';
+
+  @override
+  String get sourcesTitle => 'Where this comes from';
+
+  @override
+  String get relatedTitle => 'More to explore';
+
+  @override
+  String fallbackLabel(String language) {
+    return 'Shown in $language.';
+  }
+
+  @override
+  String lockedSemantics(String title) {
+    return '$title, locked';
+  }
+
+  @override
+  String get lockedDialogTitle => 'Premium question';
+
+  @override
+  String get lockedDialogBody =>
+      'This question is part of Premium. Ask a grown-up to take a look in the parent area.';
+
+  @override
+  String get closeLabel => 'OK';
 }
