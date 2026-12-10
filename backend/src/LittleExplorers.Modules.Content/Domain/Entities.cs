@@ -74,7 +74,7 @@ public sealed class TranslationRevision
     public Guid Id { get; set; }
     public Guid TranslationId { get; set; }
     public int Revision { get; set; }
-    public string Action { get; set; } = string.Empty; // created | edited | checked | approved | self_approved
+    public string Action { get; set; } = string.Empty; // created | edited | checked | approved | self_approved | archived | restored | (reset reasons)
     public string SnapshotJson { get; set; } = string.Empty;
     public Guid ActorId { get; set; }
     public string ActorName { get; set; } = string.Empty;

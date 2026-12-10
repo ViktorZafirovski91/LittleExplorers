@@ -32,6 +32,7 @@ internal static class CmsEndpoints
         write.MapPost("/questions", CreateQuestion);
         write.MapPut("/questions/{id:guid}", UpdateQuestion);
         review.MapPost("/questions/{id:guid}/archive", Archive);
+        review.MapPost("/questions/{id:guid}/restore", Restore);
 
         write.MapPut("/questions/{id:guid}/translations/{locale}", SaveTranslation);
         review.MapPost("/questions/{id:guid}/translations/{locale}/check", Check);
@@ -166,6 +167,12 @@ internal static class CmsEndpoints
     private static async Task<IResult> Archive(Guid id, ClaimsPrincipal user, TranslationWorkflow wf)
     {
         var o = await wf.ArchiveAsync(id, ActorOf(user));
+        return o.Ok ? Results.NoContent() : Map(o, _ => null!);
+    }
+
+    private static async Task<IResult> Restore(Guid id, ClaimsPrincipal user, TranslationWorkflow wf)
+    {
+        var o = await wf.RestoreAsync(id, ActorOf(user));
         return o.Ok ? Results.NoContent() : Map(o, _ => null!);
     }
 

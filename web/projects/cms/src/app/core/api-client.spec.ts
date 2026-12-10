@@ -31,6 +31,15 @@ describe('ApiClient', () => {
     expect(http.expectOne('/api/v1/cms/questions').request.params.keys().length).toBe(0);
   });
 
+  it('sends includeArchived only when asked, and archives and restores with POST', () => {
+    api.questions({ includeArchived: true }).subscribe();
+    expect(http.expectOne((x) => x.url === '/api/v1/cms/questions').request.params.get('includeArchived')).toBe('true');
+    api.archiveQuestion('q1').subscribe();
+    expect(http.expectOne('/api/v1/cms/questions/q1/archive').request.method).toBe('POST');
+    api.restoreQuestion('q1').subscribe();
+    expect(http.expectOne('/api/v1/cms/questions/q1/restore').request.method).toBe('POST');
+  });
+
   it('uses the translation, workflow, source and release URLs', () => {
     api.saveTranslation('q1', 'en', { title: 't', shortAnswer: 's', level5To7: 'a', level8To10: 'b', level11To12: 'c',
       learningObjective: 'o', method: 'machine', engine: null, quiz: [] }).subscribe();

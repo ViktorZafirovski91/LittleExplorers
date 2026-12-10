@@ -1,11 +1,11 @@
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { forkJoin } from 'rxjs';
 import { ApiClient } from '../core/api-client';
 import { CONFLICT_MESSAGE, errorMessage, isConflict } from '../core/errors';
 import { SessionService } from '../core/session.service';
-import { AGE_BANDS, AgeBand, Category, LOCALES, Locale, Question, QuestionRequest } from '../models';
+import { AGE_BANDS, AgeBand, Capabilities, Category, LOCALES, Locale, Question, QuestionRequest } from '../models';
 import { TranslationPanelComponent } from './translation-panel.component';
 
 @Component({
@@ -19,6 +19,22 @@ import { TranslationPanelComponent } from './translation-panel.component';
     @if (error()) { <p class="error" role="alert">{{ error() }}</p> }
     @if (conflict()) { <button type="button" (click)="load()">Reload latest version</button> }
     @if (!loading()) {
+      @if (question(); as aq) {
+        @if (aq.archived) {
+          <p class="notice" role="status">This question is archived. It is left out of new releases and cannot be edited until it is restored.</p>
+        }
+        @if (caps().review) {
+          @if (confirmingArchive()) {
+            <span role="group" aria-label="Confirm archive or restore">
+              {{ aq.archived ? 'Restore this question so it can be edited and published again?' : 'Archive this question? It is left out of future releases; nothing is deleted.' }}
+              <button type="button" (click)="toggleArchive(aq)" [disabled]="busy()">{{ aq.archived ? 'Confirm restore' : 'Confirm archive' }}</button>
+              <button type="button" class="link" (click)="confirmingArchive.set(false)">Cancel</button></span>
+          } @else {
+            <button type="button" (click)="confirmingArchive.set(true)" [disabled]="busy()">{{ aq.archived ? 'Restore question' : 'Archive question' }}</button>
+          }
+          @if (archiveError()) { <p class="error" role="alert">{{ archiveError() }}</p> }
+        }
+      }
       <section aria-labelledby="meta-h">
         <h2 id="meta-h">Details</h2>
         <p class="muted">Changing the details or sources sends checked and approved translations back to draft for review.</p>
@@ -35,7 +51,7 @@ import { TranslationPanelComponent } from './translation-panel.component';
             }</fieldset>
           <label class="inline"><input type="checkbox" formControlName="isFree"> Free tier</label>
           @if (metaError()) { <p class="error" role="alert">{{ metaError() }}</p> }
-          @if (caps().write) { <button type="submit" [disabled]="busy()">{{ id() ? 'Save details' : 'Create question' }}</button> }
+          @if (editCaps().write) { <button type="submit" [disabled]="busy()">{{ id() ? 'Save details' : 'Create question' }}</button> }
         </form>
       </section>
 
@@ -46,10 +62,10 @@ import { TranslationPanelComponent } from './translation-panel.component';
           <ul>
             @for (s of q.sources; track s.id) {
               <li>{{ s.citation }}@if (s.url) { (<a [href]="s.url" rel="noopener noreferrer" target="_blank">link</a>) } , checked {{ s.dateChecked }}
-                @if (caps().write) { <button type="button" class="link" (click)="removeSource(s.id)">Remove source</button> }</li>
+                @if (editCaps().write) { <button type="button" class="link" (click)="removeSource(s.id)">Remove source</button> }</li>
             }
           </ul>
-          @if (caps().write) {
+          @if (editCaps().write) {
             <form [formGroup]="sourceForm" (ngSubmit)="addSource()" class="stack narrow">
               <label>Citation <input formControlName="citation" maxlength="500" required></label>
               <label>URL (optional) <input type="url" formControlName="url" maxlength="500" placeholder="https://"></label>
@@ -71,7 +87,7 @@ import { TranslationPanelComponent } from './translation-panel.component';
           </div>
           @for (l of locales; track l) {
             <div role="tabpanel" [id]="'panel-' + l" [attr.aria-labelledby]="'tab-' + l" [hidden]="locale() !== l">
-              <app-translation-panel [questionId]="q.id" [locale]="l" [translation]="translationOf(q, l)" [caps]="caps()"
+              <app-translation-panel [questionId]="q.id" [locale]="l" [translation]="translationOf(q, l)" [caps]="editCaps()"
                                      (changed)="load(false)" (reloadRequested)="load()" />
             </div>
           }
@@ -85,6 +101,8 @@ export class QuestionEditorComponent implements OnInit {
   private readonly router = inject(Router);
   private readonly fb = inject(FormBuilder).nonNullable;
   readonly caps = inject(SessionService).caps;
+  /** Archived questions cannot be edited or re-reviewed, so the edit and review controls are hidden until restored. */
+  readonly editCaps = computed<Capabilities>(() => this.question()?.archived ? { ...this.caps(), write: false, review: false } : this.caps());
 
   readonly ageBands = AGE_BANDS;
   readonly locales = LOCALES;
@@ -98,6 +116,8 @@ export class QuestionEditorComponent implements OnInit {
   readonly conflict = signal(false);
   readonly metaError = signal('');
   readonly sourceError = signal('');
+  readonly archiveError = signal('');
+  readonly confirmingArchive = signal(false);
 
   readonly meta = this.fb.group({
     categoryId: ['', Validators.required],
@@ -187,6 +207,15 @@ export class QuestionEditorComponent implements OnInit {
     this.api.removeSource(id, sourceId).subscribe({
       next: () => { this.busy.set(false); this.load(false); },
       error: (e: unknown) => this.fail(e, this.sourceError),
+    });
+  }
+
+  toggleArchive(q: Question): void {
+    this.busy.set(true);
+    this.archiveError.set('');
+    (q.archived ? this.api.restoreQuestion(q.id) : this.api.archiveQuestion(q.id)).subscribe({
+      next: () => { this.busy.set(false); this.confirmingArchive.set(false); this.load(false); },
+      error: (e: unknown) => { this.confirmingArchive.set(false); this.fail(e, this.archiveError); },
     });
   }
 
