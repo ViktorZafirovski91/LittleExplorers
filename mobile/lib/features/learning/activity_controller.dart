@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math';
 
 import 'package:flutter/foundation.dart';
@@ -90,7 +91,17 @@ class ActivityController extends ChangeNotifier {
     };
     _pending.add(PendingEvent(profile, event));
     if (_pending.length > maxPending) _pending.removeRange(0, _pending.length - maxPending);
-    flush(); // fire and forget; failures stay queued
+    // Fire and forget; failures stay queued. A broken store must not surface as an uncaught async error.
+    unawaited(flush().catchError((Object _) {}));
+  }
+
+  /// Drops unsent events of deleted profiles ([profileIds]) or of everyone (null), in memory and in the store. Called when
+  /// a profile or the account is deleted, so no activity of a deleted child stays on the device.
+  Future<void> discardPending({Set<String>? profileIds}) async {
+    await _ensureStoreLoaded();
+    _pending.removeWhere((e) => profileIds == null || profileIds.contains(e.profileId));
+    if (profileIds == null || profileIds.contains(_profileId)) bind(null);
+    await _store.write(List.of(_pending));
   }
 
   /// One per screen visit, when the child leaves or the app goes to the background (LEARNING_API.md).

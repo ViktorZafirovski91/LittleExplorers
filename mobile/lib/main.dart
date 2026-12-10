@@ -31,6 +31,7 @@ Future<void> main() async {
   // Premium text is only cached while someone is signed in.
   final learning = LearningController(content);
   final activity = ActivityController(ApiLearningRepository(api), store: FilePendingEventStore(supportDir));
+  controller.onDataErased = (ids) => activity.discardPending(profileIds: ids).catchError((Object _) {});
   controller.addListener(() {
     if (controller.mode != SessionMode.signedOut) return;
     learning.reset();

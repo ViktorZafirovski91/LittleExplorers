@@ -125,5 +125,35 @@ Built in `mobile/lib/features/learning/` (mobile only): `search_fold.dart`, `sea
 - **Scope:** the learning language's text (fallback text where F03-R6 applies); searching across both languages at once is not built. No font added (open founder decision). Not built: recent searches (would store child input), voice search (out of MVP).
 - **Tests:** 203 Flutter tests executed-passed, `flutter analyze` clean (Flutter 3.50.2 stable). One S4 test helper now scrolls to the category card because the new search button pushes it down on a 420 px tall test screen.
 
+## Slice S6 hardening notes (2026-12-10, PR pending review; the ADR itself stays Proposed)
+Review of F04 end to end against the brief's seven acceptance criteria. Neither a .NET SDK nor Flutter was available in this session, so nothing was run locally; CI is the verification for everything below, and "covered" means a test exists in the repository.
+
+| # | Acceptance criterion | Verdict |
+|---|---|---|
+| 1 | Age-band default level, switch per question view | Covered (mobile `learning_flow_test`, `library_test`). |
+| 2 | Fallback with label, never raw machine text | Covered (releases hold approved text only; `library_test`, `learning_flow_test`). |
+| 3 | Quiz result in progress, later F05 | Covered for progress (backend `LearningTests`, mobile `activity_flow_test`); the F05 read is F05's job. |
+| 4 | Favourite survives restart and language change | Server-side per profile and by question id: covered. A real restart on a device was not run. |
+| 5 | Free tier cannot fetch premium full content | Covered by `PremiumGateTests` (catalog allow-list, anonymous 401, free and staff 403, private cache headers, signed bytes). Reviewed again, no gap found. |
+| 6 | No name, free text or location in events | Covered by `SchemaTests` (closed field kinds), `EventValidator` (unknown properties rejected) and the mobile closed-key test. |
+| 7 | Search handles Cyrillic and Latin | Covered (`search_fold_test`, `search_test`). |
+
+**Defects fixed (small, mobile):**
+- *Unsent events outlived a deleted child.* Deleting a profile or the account removed the server rows (erasure, 30-day purge) but left the child's queued events in `pending_events.json` on the phone until a send happened to be answered with 404; offline they stayed indefinitely. `SessionController.onDataErased` now fires on profile and account deletion and `ActivityController.discardPending` drops them from memory and from the file (wired in `main.dart`).
+- *A failing event store raised an uncaught async error* from the fire-and-forget flush after every recorded event. The error is now swallowed there (events stay queued in memory and the next flush retries).
+
+**Tests added** (`mobile/test/features/learning/hardening_test.dart`): the two fixes above, and a size check on a synthetic 1,500-question release (decode, merge, daily question, search index under 2 s; a search keystroke batch under 1 s; download under 8 MB). The time budgets are loose on purpose so a slow CI runner does not flake; they are a regression tripwire, not a measurement on a phone.
+
+**Not closed (needs a device, a decision, or is out of scope):**
+1. *Performance on a mid-range Android* (question screen interactive < 2 s): no device or emulator; only the pure-Dart cost was checked. Real measurement stays open.
+2. *Accessibility check* (screen reader, text scale, tap targets): code has labels, tooltips and semantics on the interactive widgets, but nobody ran TalkBack. Open.
+3. *Release signature verification in the app*: not added, by instruction (founder decision, section 2 above).
+4. *Font choice* for Cyrillic and Latin glyphs: not picked, by instruction (founder decision).
+5. *Offline*: the cached release, daily question and search work without a network (covered); favourites and progress need a connection by design (no offline queue for favourites, S4). Sign-out leaves queued events of the signed-out family on the device; they hold ids only and are dropped by the server's 404 if another family signs in. Deleted profiles and accounts are now purged (above).
+6. *Premium entitlement* is the stub; F06 replaces it. The gate is tested against the stub only.
+7. *Backend tests* have never run locally in the F04 slices (no SDK); CI results are the only evidence.
+8. *Server-side event storage while the account is only "pending deletion"* (30-day grace) is kept on purpose so Cancel restores everything; the device queue of a pending-deletion account is dropped (analytics only, no user-visible loss).
+9. Still open from the slice list: in-place language switch on a question (F03-R5) and the reader report button (F02-R8 follow-up). The nine open founder questions at the top of this ADR are unchanged.
+
 ## Related
 F04 brief · F02 brief, ADR-0004 (amended by section 2 once accepted) · F03 brief · ADR-0003 (profiles, purge) · ADR-0001 · F05, F06, F07 briefs
