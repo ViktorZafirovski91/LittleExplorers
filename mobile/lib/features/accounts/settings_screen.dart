@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../l10n/app_localizations.dart';
 import '../language/language_ui.dart';
+import 'export_screen.dart';
 import 'models.dart';
 import 'session_controller.dart';
 import 'ui_helpers.dart';
@@ -50,6 +51,7 @@ class SettingsScreen extends StatelessWidget {
   Future<void> _deleteAccount(BuildContext context) async {
     final t = AppLocalizations.of(context)!;
     final navigator = Navigator.of(context);
+    final messenger = ScaffoldMessenger.of(context);
     final password = await showDialog<String>(
       context: context,
       builder: (c) {
@@ -71,10 +73,23 @@ class SettingsScreen extends StatelessWidget {
     try {
       await controller.deleteAccount(password);
       navigator.popUntil((r) => r.isFirst);
+      // The root messenger outlives this screen, so the note is still shown on the sign-in screen.
+      messenger.showSnackBar(SnackBar(content: Text(t.accountDeletionRequested), duration: const Duration(seconds: 10)));
     } on ApiException catch (e) {
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.failure == ApiFailure.forbidden ? t.incorrectPassword : errorText(t, e))));
       }
+    }
+  }
+
+  Future<void> _cancelDeletion(BuildContext context) async {
+    final t = AppLocalizations.of(context)!;
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      await controller.cancelAccountDeletion();
+      messenger.showSnackBar(SnackBar(content: Text(t.cancelDeletionDone)));
+    } on ApiException catch (e) {
+      messenger.showSnackBar(SnackBar(content: Text(errorText(t, e))));
     }
   }
 
@@ -96,6 +111,12 @@ class SettingsScreen extends StatelessWidget {
         ),
         ListTile(key: const Key('change-pin'), leading: const Icon(Icons.pin), title: Text(t.changePin), onTap: () => _changePin(context)),
         ListTile(
+          key: const Key('export-data'),
+          leading: const Icon(Icons.download),
+          title: Text(t.exportData),
+          onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => ExportScreen(controller: controller))),
+        ),
+        ListTile(
           key: const Key('sign-out'),
           leading: const Icon(Icons.logout),
           title: Text(t.signOut),
@@ -106,6 +127,13 @@ class SettingsScreen extends StatelessWidget {
           },
         ),
         ListTile(key: const Key('delete-account'), leading: const Icon(Icons.delete_forever), title: Text(t.deleteAccount), onTap: () => _deleteAccount(context)),
+        ListTile(
+          key: const Key('cancel-deletion'),
+          leading: const Icon(Icons.restore_from_trash),
+          title: Text(t.cancelDeletion),
+          subtitle: Text(t.cancelDeletionHelp),
+          onTap: () => _cancelDeletion(context),
+        ),
       ]),
     );
   }
