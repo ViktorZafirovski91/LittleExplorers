@@ -29,6 +29,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "LittleExplorers.Identity.Te
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "LittleExplorers.Content.Tests", "tests\LittleExplorers.Content.Tests\LittleExplorers.Content.Tests.csproj", "{5B24C65A-E4BD-4E4B-A65D-2A1B7108EF07}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "LittleExplorers.Learning.Tests", "tests\LittleExplorers.Learning.Tests\LittleExplorers.Learning.Tests.csproj", "{AA6EB9B3-ABCC-44E0-A117-C8BFEF796B61}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -82,6 +84,10 @@ Global
 		{5B24C65A-E4BD-4E4B-A65D-2A1B7108EF07}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{5B24C65A-E4BD-4E4B-A65D-2A1B7108EF07}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{5B24C65A-E4BD-4E4B-A65D-2A1B7108EF07}.Release|Any CPU.Build.0 = Release|Any CPU
+		{AA6EB9B3-ABCC-44E0-A117-C8BFEF796B61}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{AA6EB9B3-ABCC-44E0-A117-C8BFEF796B61}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{AA6EB9B3-ABCC-44E0-A117-C8BFEF796B61}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{AA6EB9B3-ABCC-44E0-A117-C8BFEF796B61}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(NestedProjects) = preSolution
 		{6C8724A3-5F51-4E3A-9668-FB0A89402F16} = {EAAC7BFA-9DF5-4688-A68E-C378EAEFB737}
@@ -95,5 +101,6 @@ Global
 		{F518CFF5-50B3-4C74-8A9E-D057BB34767A} = {288B69CE-EF88-40B5-81CB-07338449E1EC}
 		{7522C29E-6202-4E6E-80EE-281A5F509745} = {288B69CE-EF88-40B5-81CB-07338449E1EC}
 		{5B24C65A-E4BD-4E4B-A65D-2A1B7108EF07} = {288B69CE-EF88-40B5-81CB-07338449E1EC}
+		{AA6EB9B3-ABCC-44E0-A117-C8BFEF796B61} = {288B69CE-EF88-40B5-81CB-07338449E1EC}
 	EndGlobalSection
 EndGlobal

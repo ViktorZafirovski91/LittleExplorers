@@ -14,7 +14,7 @@ builder.Services.AddHealthChecks();
 builder.Services
     .AddIdentityModule(builder.Configuration)
     .AddContentModule(builder.Configuration)
-    .AddLearningModule()
+    .AddLearningModule(builder.Configuration)
     .AddBillingModule()
     .AddMediaModule();
 
