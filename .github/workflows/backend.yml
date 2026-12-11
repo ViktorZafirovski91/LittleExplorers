@@ -63,8 +63,9 @@ jobs:
           set -euo pipefail
           for m in Identity Content Learning; do
             echo "::group::$m: database update"
-            ConnectionStrings__$m="$CI_CONNECTION" \
-              dotnet ef database update --project LittleExplorers.Modules.$m
+            env "ConnectionStrings__$m=$CI_CONNECTION" \
+              dotnet ef database update \
+                --project "LittleExplorers.Modules.$m" --startup-project "LittleExplorers.Modules.$m"
             echo "::endgroup::"
           done
       - name: Model matches migrations (no pending model changes)
@@ -72,6 +73,7 @@ jobs:
         run: |
           set -euo pipefail
           for m in Identity Content Learning; do
-            ConnectionStrings__$m="$CI_CONNECTION" \
-              dotnet ef migrations has-pending-model-changes --project LittleExplorers.Modules.$m
+            env "ConnectionStrings__$m=$CI_CONNECTION" \
+              dotnet ef migrations has-pending-model-changes \
+                --project "LittleExplorers.Modules.$m" --startup-project "LittleExplorers.Modules.$m"
           done
