@@ -157,6 +157,9 @@ public sealed class TranslationWorkflow(ContentDb db, IStaffDirectory staff, Tra
     public async Task ResetForChangeAsync(Guid questionId, string reason, Actor actor, CancellationToken ct = default)
     {
         var all = await db.QuestionTranslations.Where(t => t.QuestionId == questionId).ToListAsync(ct);
+        var sourceLanguage = options.Value.SourceLanguage;
+        var source = all.FirstOrDefault(t => t.Locale == sourceLanguage);
+        var sourceBefore = source?.Revision;
         foreach (var t in all.Where(t => t.Status != TranslationStatus.MachineDraft))
         {
             t.Status = TranslationStatus.MachineDraft;
@@ -165,6 +168,12 @@ public sealed class TranslationWorkflow(ContentDb db, IStaffDirectory staff, Tra
             t.UpdatedAt = clock.GetUtcNow();
             Record(t, reason, actor);
         }
+        // A sources/metadata change bumps the source's Revision but is not an edit of its text. A translation that
+        // matched the source before the change still matches it, so it must not get a false source_changed warning.
+        // One that was already behind (or saved before the source existed) keeps its genuine warning.
+        if (source is not null && sourceBefore is { } before && source.Revision != before)
+            foreach (var t in all.Where(t => t.Locale != sourceLanguage && t.SourceRevisionSeen == before))
+                t.SourceRevisionSeen = source.Revision;
     }
 
     public async Task<Outcome<QuestionTranslation>> SaveAsync(Guid questionId, string locale, TranslationInput input, Actor actor, CancellationToken ct = default)

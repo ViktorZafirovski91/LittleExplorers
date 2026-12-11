@@ -206,8 +206,8 @@ internal static class CmsEndpoints
         var qs = await query.Select(q => new { q.Id, q.CategoryId, q.Tags, q.AgeBands, q.IsFree, q.Archived, q.CreatedAt }).ToListAsync();
         var ids = qs.Select(q => q.Id).ToList();
         var ts = await db.QuestionTranslations.AsNoTracking().Where(t => ids.Contains(t.QuestionId))
-            .Select(t => new { t.Id, t.QuestionId, t.Locale, t.Status, t.Title, t.Revision }).ToListAsync();
-        var summaries = await checks.SummariesAsync(ids);
+            .ToListAsync();
+        var summaries = await checks.SummariesAsync(ts);
         return Results.Ok(qs.OrderBy(q => q.CreatedAt).Select(q => new
         {
             q.Id, q.CategoryId, Tags = q.Tags.Split(',', StringSplitOptions.RemoveEmptyEntries),
