@@ -60,10 +60,10 @@ F01 · F03 · F04 · F06 · F02 (error reports).
 Status: Not started / In progress / Done. Code and Tests: paths. Updated by `reviewer` at the end of each change; `planner` checks it before writing a task.
 | Requirement | Status | Code | Tests |
 |---|---|---|---|
-| F05-R1 | Not started | – | – |
-| F05-R2 | Not started | – | – |
-| F05-R3 | Not started | – | – |
-| F05-R4 | Not started | – | – |
-| F05-R5 | Not started | – | – |
-| F05-R6 | Not started | – | – |
-| F05-R7 | Not started | – | – |
+| F05-R1 | In progress (mobile M1 implemented, tests not yet executed) | `mobile/lib/features/dashboard/` (`buildDashboard`, `DashboardController`, `DashboardScreen`); `QuestionProgress.lastOpenedAt` | `mobile/test/features/dashboard/` (written, not executed: no Flutter SDK in the authoring environment) |
+| F05-R2 | In progress (mobile M1 implemented, tests not yet executed) | `mobile/lib/features/dashboard/``dashboard_builder.dart`, `dashboard_screen.dart` | `mobile/test/features/dashboard/` (written, not executed: no Flutter SDK in the authoring environment) |
+| F05-R3 | In progress (mobile M1 implemented, tests not yet executed) | `mobile/lib/features/dashboard/``dashboard_screen.dart` (reuses `ProfileFormScreen`, `showLanguageDialog`) | `mobile/test/features/dashboard/` (written, not executed: no Flutter SDK in the authoring environment) |
+| F05-R4 | Not started (blocked: needs F06 and the payment-provider decision) | – | – |
+| F05-R5 | Not started (deferred: needs a question-picker UX; reader report button exists, F02-R8) | – | – |
+| F05-R6 | In progress (mobile M1 implemented, tests not yet executed) | `mobile/lib/features/dashboard/``dashboard_screen.dart` (reuses `ExportScreen`, `SettingsScreen` deletion) | `mobile/test/features/dashboard/` (written, not executed: no Flutter SDK in the authoring environment) |
+| F05-R7 | In progress (mobile half only; web blocked on portal-stack decision) | `mobile/lib/features/accounts/profile_screens.dart` (entry behind `showParentGate`), `mobile/lib/main.dart` | `mobile/test/features/dashboard/` (written, not executed: no Flutter SDK in the authoring environment) |

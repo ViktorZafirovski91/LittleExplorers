@@ -1,0 +1,215 @@
+import 'package:material_ui/material_ui.dart';
+
+import '../../l10n/app_localizations.dart';
+import '../accounts/export_screen.dart';
+import '../accounts/models.dart';
+import '../accounts/profile_screens.dart';
+import '../accounts/session_controller.dart';
+import '../accounts/settings_screen.dart';
+import '../accounts/ui_helpers.dart';
+import '../language/language_ui.dart';
+import '../learning/activity_controller.dart' show LoadState;
+import '../learning/learning_controller.dart';
+import 'dashboard_builder.dart';
+import 'dashboard_controller.dart';
+
+/// Parent dashboard (F05 R1, R2, R3, R6). Reached only from the profiles screen, behind the parent gate; the child never
+/// sees it. Shows the signed-in family's profiles only and requests progress for those profile ids only.
+class DashboardScreen extends StatefulWidget {
+  const DashboardScreen({super.key, required this.session, required this.dashboard, required this.learning});
+  final SessionController session;
+  final DashboardController dashboard;
+  final LearningController learning;
+
+  @override
+  State<DashboardScreen> createState() => _DashboardScreenState();
+}
+
+class _DashboardScreenState extends State<DashboardScreen> {
+  @override
+  void initState() {
+    super.initState();
+    _reload();
+    // Titles and categories come from the cached release; load it if no child has opened it in this run.
+    final learning = widget.learning;
+    if (learning.library == null && learning.status != LearningStatus.loading) {
+      learning.load(widget.session.uiLanguage, signedIn: true);
+    }
+  }
+
+  Future<void> _reload() => widget.dashboard.load([for (final p in widget.session.profiles) p.id]);
+
+  Future<void> _push(Widget screen) async {
+    await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => screen));
+    if (mounted) await _reload(); // a profile may have been edited or deleted
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final t = AppLocalizations.of(context)!;
+    return Scaffold(
+      appBar: AppBar(title: Text(t.dashboardTitle)),
+      body: ListenableBuilder(
+        listenable: Listenable.merge([widget.session, widget.dashboard, widget.learning]),
+        builder: (context, _) {
+          final dashboard = widget.dashboard;
+          return ListView(padding: const EdgeInsets.all(16), children: [
+            Wrap(spacing: 8, children: [
+              for (final (period, label) in [
+                (DashboardPeriod.week, t.dashboardPeriodWeek),
+                (DashboardPeriod.month, t.dashboardPeriodMonth),
+                (DashboardPeriod.all, t.dashboardPeriodAll),
+              ])
+                ChoiceChip(
+                  key: Key('period-${period.name}'),
+                  label: Text(label),
+                  selected: dashboard.period == period,
+                  onSelected: (_) => dashboard.period = period,
+                ),
+            ]),
+            if (widget.session.profiles.isEmpty) Padding(padding: const EdgeInsets.all(24), child: Text(t.noProfiles)),
+            for (final p in widget.session.profiles) _ChildCard(profile: p, screen: widget, onRetry: _reload, onEdit: () => _push(ProfileFormScreen(controller: widget.session, existing: p))),
+            const SizedBox(height: 24),
+            Text(t.dashboardAccountSection, style: Theme.of(context).textTheme.titleMedium),
+            ListTile(
+              key: const Key('dash-export'),
+              leading: const Icon(Icons.download),
+              title: Text(t.exportData),
+              onTap: () => _push(ExportScreen(controller: widget.session)),
+            ),
+            ListTile(
+              key: const Key('dash-language'),
+              leading: const Icon(Icons.language),
+              title: Text(t.appLanguage),
+              subtitle: Text(languageName(t, widget.session.uiLanguage)),
+              onTap: () => showLanguageDialog(context, widget.session),
+            ),
+            ListTile(
+              key: const Key('dash-account-settings'),
+              leading: const Icon(Icons.delete_forever),
+              title: Text(t.dashboardAccountSettings),
+              onTap: () => _push(SettingsScreen(controller: widget.session)),
+            ),
+          ]);
+        },
+      ),
+    );
+  }
+}
+
+class _ChildCard extends StatelessWidget {
+  const _ChildCard({required this.profile, required this.screen, required this.onRetry, required this.onEdit});
+  final ChildProfile profile;
+  final DashboardScreen screen;
+  final VoidCallback onRetry;
+  final VoidCallback onEdit;
+
+  static String _date(DateTime at) {
+    final d = at.toLocal();
+    return '${d.year.toString().padLeft(4, '0')}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final t = AppLocalizations.of(context)!;
+    final theme = Theme.of(context);
+    final dashboard = screen.dashboard;
+    final id = profile.id;
+    final data = dashboard.dataOf(id);
+    final state = dashboard.stateOf(id);
+    final summary = data == null
+        ? null
+        : buildDashboard(
+            progress: data.progress,
+            favoriteIds: data.favoriteIds,
+            library: screen.learning.library,
+            period: dashboard.period,
+            now: dashboard.now(),
+          );
+    return Card(
+      key: Key('dash-card-$id'),
+      margin: const EdgeInsets.only(top: 16),
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Row(children: [
+            Text(avatarEmoji[profile.avatar] ?? '🙂', style: const TextStyle(fontSize: 32)),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(profile.displayName, style: theme.textTheme.titleMedium),
+                Text('${profile.ageBand} · ${languageName(t, profile.learningLanguage)}'),
+              ]),
+            ),
+            IconButton(key: Key('dash-edit-$id'), tooltip: t.editProfile, icon: const Icon(Icons.edit), onPressed: onEdit),
+          ]),
+          const SizedBox(height: 8),
+          if (summary == null && state == LoadState.failed) ...[
+            Text(t.dashboardLoadFailed, key: Key('dash-failed-$id')),
+            TextButton(key: Key('dash-retry-$id'), onPressed: onRetry, child: Text(t.tryAgain)),
+          ] else if (summary == null)
+            Center(child: CircularProgressIndicator(key: Key('dash-loading-$id')))
+          else ...[
+            Text(
+              summary.lastActivity == null ? t.dashboardNoActivityYet : t.dashboardLastActivity(_date(summary.lastActivity!)),
+              key: Key('dash-last-$id'),
+            ),
+            const SizedBox(height: 8),
+            if (!summary.hasActivity)
+              Text(t.dashboardEmpty, key: Key('dash-empty-$id'))
+            else
+              Wrap(spacing: 12, runSpacing: 8, children: [
+                _Stat(Key('dash-explored-$id'), t.progressExplored, summary.explored),
+                _Stat(Key('dash-quizzes-$id'), t.progressQuizzes, summary.quizzes),
+                _Stat(Key('dash-categories-$id'), t.progressCategories, summary.categories),
+              ]),
+            const SizedBox(height: 12),
+            Text(t.dashboardRecentFavorites, style: theme.textTheme.titleSmall),
+            if (summary.favorites.isEmpty) Text(t.dashboardNoFavorites, key: Key('dash-no-favorites-$id')),
+            for (final f in summary.favorites)
+              ListTile(
+                key: Key('dash-fav-$id-${f.questionId}'),
+                dense: true,
+                contentPadding: EdgeInsets.zero,
+                leading: f.locked ? const Icon(Icons.lock_outline) : null,
+                title: Text(f.title),
+                subtitle: Text(languageName(t, f.language)),
+              ),
+            const SizedBox(height: 8),
+            Text(t.dashboardRecentQuizzes, style: theme.textTheme.titleSmall),
+            if (summary.recentQuizzes.isEmpty) Text(t.dashboardNoQuizzes, key: Key('dash-no-quizzes-$id')),
+            for (final q in summary.recentQuizzes)
+              ListTile(
+                key: Key('dash-quiz-$id-${q.questionId}'),
+                dense: true,
+                contentPadding: EdgeInsets.zero,
+                title: Text(q.title),
+                trailing: Text(t.dashboardQuizScore(q.correct, q.total)),
+              ),
+          ],
+        ]),
+      ),
+    );
+  }
+}
+
+class _Stat extends StatelessWidget {
+  const _Stat(Key key, this.label, this.value) : super(key: key);
+  final String label;
+  final int value;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      label: '$label: $value',
+      excludeSemantics: true,
+      child: SizedBox(
+        width: 100,
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text('$value', style: Theme.of(context).textTheme.headlineSmall),
+          Text(label, style: Theme.of(context).textTheme.bodySmall),
+        ]),
+      ),
+    );
+  }
+}

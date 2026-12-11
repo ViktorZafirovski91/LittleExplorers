@@ -1,6 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../l10n/app_localizations.dart';
+import '../dashboard/dashboard_controller.dart';
+import '../dashboard/dashboard_screen.dart';
+import '../learning/learning_controller.dart';
 import 'models.dart';
 import 'parent_gate.dart';
 import 'session_controller.dart';
@@ -8,14 +11,30 @@ import 'settings_screen.dart';
 import 'ui_helpers.dart';
 
 class ProfilesScreen extends StatelessWidget {
-  const ProfilesScreen({super.key, required this.controller});
+  const ProfilesScreen({super.key, required this.controller, this.dashboard, this.learning});
   final SessionController controller;
+
+  /// Parent dashboard (F05); the entry button appears only when both are given.
+  final DashboardController? dashboard;
+  final LearningController? learning;
 
   @override
   Widget build(BuildContext context) {
     final t = AppLocalizations.of(context)!;
     return Scaffold(
       appBar: AppBar(title: Text(t.profilesTitle), actions: [
+        if (dashboard != null && learning != null)
+          IconButton(
+            key: const Key('open-dashboard'),
+            tooltip: t.dashboardTitle,
+            icon: const Icon(Icons.insights),
+            onPressed: () async {
+              if (await showParentGate(context, controller) && context.mounted) {
+                await Navigator.of(context).push(MaterialPageRoute<void>(
+                    builder: (_) => DashboardScreen(session: controller, dashboard: dashboard!, learning: learning!)));
+              }
+            },
+          ),
         IconButton(
           key: const Key('open-settings'),
           tooltip: t.settings,

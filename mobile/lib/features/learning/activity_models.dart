@@ -16,16 +16,20 @@ class QuizScore {
 }
 
 class QuestionProgress {
-  const QuestionProgress({required this.questionId, required this.openCount, this.meaningfullyViewedAt, this.quiz});
+  const QuestionProgress({required this.questionId, required this.openCount, this.meaningfullyViewedAt, this.lastOpenedAt, this.quiz});
   factory QuestionProgress.fromJson(Map<String, dynamic> json) => QuestionProgress(
         questionId: json['questionId'] as String,
         openCount: json['openCount'] as int? ?? 0,
         meaningfullyViewedAt: json['meaningfullyViewedAt'] == null ? null : DateTime.parse(json['meaningfullyViewedAt'] as String),
+        lastOpenedAt: json['lastOpenedAt'] == null ? null : DateTime.parse(json['lastOpenedAt'] as String),
         quiz: json['quiz'] == null ? null : QuizScore.fromJson(json['quiz'] as Map<String, dynamic>),
       );
   final String questionId;
   final int openCount;
   final DateTime? meaningfullyViewedAt;
+
+  /// Last time the question was opened; the parent dashboard's period filter uses it (F05).
+  final DateTime? lastOpenedAt;
   final QuizScore? quiz;
   bool get meaningfullyViewed => meaningfullyViewedAt != null;
 }
