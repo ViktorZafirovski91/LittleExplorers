@@ -171,7 +171,9 @@ class _QuestionScreenState extends State<QuestionScreen> with WidgetsBindingObse
     final versions = widget.library.versions(question.id);
     // Parent setting off (F03-R4): no "Both" option, and a view that was already on Both falls back to the question's language.
     final bothAllowed = BilingualScope.enabledOf(context);
-    final selected = _language == null && !bothAllowed ? widget.item.language : _language;
+    final selected = _language == null && !bothAllowed
+        ? (versions.any((v) => v.language == widget.item.language) ? widget.item.language : versions.first.language)
+        : _language;
     final bilingual = selected == null && versions.length > 1;
     final related = widget.library.related(question.id);
     return Scaffold(
