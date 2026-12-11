@@ -55,6 +55,8 @@ public sealed class LearningApiFactory : WebApplicationFactory<Program>
             services.RemoveAll<DbContextOptions<LearningDb>>();
             services.RemoveAll<LearningDb>();
             services.AddDbContext<LearningDb>(o => o.UseSqlite(_connection));
+            // These suites test the configured profile limit; Billing's plan-based limit has its own suite and no Billing database here.
+            services.Replace(ServiceDescriptor.Scoped<LittleExplorers.SharedKernel.IProfileLimitProvider, LittleExplorers.Modules.Identity.Services.ConfiguredProfileLimitProvider>());
             services.RemoveAll<IEmailSender>();
             services.RemoveAll<Microsoft.Extensions.Hosting.IHostedService>(); // no background purges against the shared test connection
             services.AddSingleton<IEmailSender>(Emails);

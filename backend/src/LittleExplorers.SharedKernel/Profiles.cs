@@ -22,3 +22,12 @@ public interface IProfileDataEraser
     /// <summary>Deletes everything held for these profiles. Must be idempotent: a failed purge is retried.</summary>
     Task EraseAsync(IReadOnlyCollection<Guid> profileIds, CancellationToken ct = default);
 }
+
+/// <summary>
+/// How many child profiles a family may have. Identity asks before creating a profile; Billing answers from the family's
+/// entitlement (ADR-0009 section 4). Identity keeps a configured fallback for hosts without Billing.
+/// </summary>
+public interface IProfileLimitProvider
+{
+    Task<int> GetLimitAsync(Guid familyId, CancellationToken ct = default);
+}
