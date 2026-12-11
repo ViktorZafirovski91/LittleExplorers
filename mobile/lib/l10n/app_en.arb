@@ -108,6 +108,8 @@
       }
     }
   },
+  "languageSwitchLabel": "Language of this question",
+  "bothLanguages": "Both",
   "levelPickerLabel": "Explanation level",
   "learningGoal": "What you will learn",
   "sourcesTitle": "Where this comes from",

@@ -617,6 +617,18 @@ abstract class AppLocalizations {
   /// **'Ages {band}'**
   String levelAges(String band);
 
+  /// No description provided for @languageSwitchLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Language of this question'**
+  String get languageSwitchLabel;
+
+  /// No description provided for @bothLanguages.
+  ///
+  /// In en, this message translates to:
+  /// **'Both'**
+  String get bothLanguages;
+
   /// No description provided for @levelPickerLabel.
   ///
   /// In en, this message translates to:

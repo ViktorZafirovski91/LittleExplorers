@@ -297,6 +297,12 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get languageSwitchLabel => 'Language of this question';
+
+  @override
+  String get bothLanguages => 'Both';
+
+  @override
   String get levelPickerLabel => 'Explanation level';
 
   @override
