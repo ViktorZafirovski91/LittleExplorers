@@ -95,7 +95,7 @@ public sealed class BillingApiFactory : WebApplicationFactory<Program>
         db.Entitlements.Add(new Entitlement
         {
             Id = Guid.NewGuid(), FamilyId = familyId, Plan = plan, Source = EntitlementSource.Web, Status = EntitlementState.Active,
-            StartsAt = now.AddDays(-1), ExpiresAt = null, ProviderReference = "opaque-provider-ref", CreatedAt = now, UpdatedAt = now,
+            StartsAt = now.AddDays(-1), ExpiresAt = null, ProviderReference = "opaque-provider-ref-" + Guid.NewGuid().ToString("N"), CreatedAt = now, UpdatedAt = now,
         });
         await db.SaveChangesAsync();
     }
