@@ -214,5 +214,16 @@
   "searchHint": "Search questions",
   "searchClear": "Clear",
   "searchPrompt": "Type a word to find questions. Latin or Cyrillic letters both work.",
-  "searchNoResults": "No questions found. Try another word."
+  "searchNoResults": "No questions found. Try another word.",
+  "reportProblem": "Report a problem",
+  "reportTitle": "What is wrong?",
+  "reportReasonWrongFact": "Something is not true",
+  "reportReasonUnclear": "I do not understand it",
+  "reportReasonTypo": "A word is wrong or has a typo",
+  "reportReasonQuiz": "The quiz answer is wrong",
+  "reportReasonInappropriate": "It is not right for kids",
+  "reportReasonOther": "Something else",
+  "reportSent": "Thank you! We will have a look.",
+  "reportRateLimited": "You have sent a lot of reports. Please try again later.",
+  "reportFailed": "That didn't work. Check your internet and try again."
 }

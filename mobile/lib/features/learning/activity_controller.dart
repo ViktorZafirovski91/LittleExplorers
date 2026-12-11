@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart';
 import '../accounts/models.dart';
 import 'activity_models.dart';
 import 'activity_repository.dart';
+import 'report_repository.dart';
 
 enum FavoriteOutcome { done, limitReached, failed }
 
@@ -18,12 +19,15 @@ enum LoadState { idle, loading, ready, failed }
 /// the progress screen opens (no background timers). Recording an event never notifies listeners: it is safe to call from
 /// `dispose`.
 class ActivityController extends ChangeNotifier {
-  ActivityController(this.repository, {PendingEventStore? store, DateTime Function()? now, Random? random})
+  ActivityController(this.repository, {this.reports, PendingEventStore? store, DateTime Function()? now, Random? random})
       : _store = store ?? MemoryPendingEventStore(),
         _now = now ?? DateTime.now,
         _random = random ?? Random.secure();
 
   final LearningRepository repository;
+
+  /// Reader error reports (F02-R8); when null the question screen shows no report button.
+  final ReportRepository? reports;
   final PendingEventStore _store;
   final DateTime Function() _now;
   final Random _random;

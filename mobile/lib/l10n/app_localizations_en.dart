@@ -446,4 +446,37 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get searchNoResults => 'No questions found. Try another word.';
+
+  @override
+  String get reportProblem => 'Report a problem';
+
+  @override
+  String get reportTitle => 'What is wrong?';
+
+  @override
+  String get reportReasonWrongFact => 'Something is not true';
+
+  @override
+  String get reportReasonUnclear => 'I do not understand it';
+
+  @override
+  String get reportReasonTypo => 'A word is wrong or has a typo';
+
+  @override
+  String get reportReasonQuiz => 'The quiz answer is wrong';
+
+  @override
+  String get reportReasonInappropriate => 'It is not right for kids';
+
+  @override
+  String get reportReasonOther => 'Something else';
+
+  @override
+  String get reportSent => 'Thank you! We will have a look.';
+
+  @override
+  String get reportRateLimited => 'You have sent a lot of reports. Please try again later.';
+
+  @override
+  String get reportFailed => 'That didn\'t work. Check your internet and try again.';
 }
