@@ -10,6 +10,7 @@ import 'activity_controller.dart';
 import 'learning_screens.dart';
 import 'library.dart';
 import 'quiz_screen.dart';
+import 'report_dialog.dart';
 
 /// How long a child must stay on a question in the foreground for it to count as meaningfully viewed (F04-R7).
 /// Assumption: ADR-0007 open question 1, recommended answer.
@@ -205,6 +206,18 @@ class _QuestionScreenState extends State<QuestionScreen> with WidgetsBindingObse
                 builder: (_) => QuizScreen(item: widget.item, activity: widget.activity),
               ));
             },
+          ),
+        ],
+        if (widget.activity.reports != null) ...[
+          const SizedBox(height: 16),
+          Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: TextButton.icon(
+              key: const Key('report-problem'),
+              icon: const Icon(Icons.flag_outlined),
+              label: Text(t.reportProblem),
+              onPressed: () => reportProblem(context, widget.activity.reports!, questionId: question.id, locale: widget.item.language),
+            ),
           ),
         ],
         if (question.sources.isNotEmpty) ...[

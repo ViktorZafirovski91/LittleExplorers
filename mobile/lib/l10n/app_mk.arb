@@ -129,5 +129,16 @@
   "searchHint": "Барај прашања",
   "searchClear": "Исчисти",
   "searchPrompt": "Напиши збор за да најдеш прашања. Работат и латиница и кирилица.",
-  "searchNoResults": "Нема пронајдени прашања. Пробај друг збор."
+  "searchNoResults": "Нема пронајдени прашања. Пробај друг збор.",
+  "reportProblem": "Пријави проблем",
+  "reportTitle": "Што не е во ред?",
+  "reportReasonWrongFact": "Нешто не е точно",
+  "reportReasonUnclear": "Не го разбирам",
+  "reportReasonTypo": "Погрешен збор или печатна грешка",
+  "reportReasonQuiz": "Одговорот во квизот е погрешен",
+  "reportReasonInappropriate": "Не е соодветно за деца",
+  "reportReasonOther": "Нешто друго",
+  "reportSent": "Благодарам! Ќе погледнеме.",
+  "reportRateLimited": "Испрати многу пријави. Обиди се повторно подоцна.",
+  "reportFailed": "Не успеа. Провери го интернетот и обиди се повторно."
 }

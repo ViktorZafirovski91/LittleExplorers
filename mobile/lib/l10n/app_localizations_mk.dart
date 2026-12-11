@@ -447,4 +447,37 @@ class AppLocalizationsMk extends AppLocalizations {
 
   @override
   String get searchNoResults => 'Нема пронајдени прашања. Пробај друг збор.';
+
+  @override
+  String get reportProblem => 'Пријави проблем';
+
+  @override
+  String get reportTitle => 'Што не е во ред?';
+
+  @override
+  String get reportReasonWrongFact => 'Нешто не е точно';
+
+  @override
+  String get reportReasonUnclear => 'Не го разбирам';
+
+  @override
+  String get reportReasonTypo => 'Погрешен збор или печатна грешка';
+
+  @override
+  String get reportReasonQuiz => 'Одговорот во квизот е погрешен';
+
+  @override
+  String get reportReasonInappropriate => 'Не е соодветно за деца';
+
+  @override
+  String get reportReasonOther => 'Нешто друго';
+
+  @override
+  String get reportSent => 'Благодарам! Ќе погледнеме.';
+
+  @override
+  String get reportRateLimited => 'Испрати многу пријави. Обиди се повторно подоцна.';
+
+  @override
+  String get reportFailed => 'Не успеа. Провери го интернетот и обиди се повторно.';
 }

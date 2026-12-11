@@ -15,6 +15,7 @@ import 'features/learning/activity_repository.dart';
 import 'features/learning/content_repository.dart';
 import 'features/learning/learning_controller.dart';
 import 'features/learning/release_cache.dart';
+import 'features/learning/report_repository.dart';
 import 'l10n/app_localizations.dart';
 
 /// Backend address; override with --dart-define=API_BASE_URL=... (10.0.2.2 is the host from an Android emulator).
@@ -30,7 +31,7 @@ Future<void> main() async {
   final content = ApiContentRepository(api, FileReleaseCache(supportDir));
   // Premium text is only cached while someone is signed in.
   final learning = LearningController(content);
-  final activity = ActivityController(ApiLearningRepository(api), store: FilePendingEventStore(supportDir));
+  final activity = ActivityController(ApiLearningRepository(api), reports: ApiReportRepository(api), store: FilePendingEventStore(supportDir));
   controller.onDataErased = (ids) => activity.discardPending(profileIds: ids).catchError((Object _) {});
   controller.addListener(() {
     if (controller.mode != SessionMode.signedOut) return;

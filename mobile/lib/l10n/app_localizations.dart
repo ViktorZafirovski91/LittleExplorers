@@ -908,4 +908,70 @@ AppLocalizations lookupAppLocalizations(Locale locale) {
     'on GitHub with a reproducible sample app and the gen-l10n configuration '
     'that was used.',
   );
+
+  /// No description provided for @reportProblem.
+  ///
+  /// In en, this message translates to:
+  /// **'Report a problem'**
+  String get reportProblem;
+
+  /// No description provided for @reportTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'What is wrong?'**
+  String get reportTitle;
+
+  /// No description provided for @reportReasonWrongFact.
+  ///
+  /// In en, this message translates to:
+  /// **'Something is not true'**
+  String get reportReasonWrongFact;
+
+  /// No description provided for @reportReasonUnclear.
+  ///
+  /// In en, this message translates to:
+  /// **'I do not understand it'**
+  String get reportReasonUnclear;
+
+  /// No description provided for @reportReasonTypo.
+  ///
+  /// In en, this message translates to:
+  /// **'A word is wrong or has a typo'**
+  String get reportReasonTypo;
+
+  /// No description provided for @reportReasonQuiz.
+  ///
+  /// In en, this message translates to:
+  /// **'The quiz answer is wrong'**
+  String get reportReasonQuiz;
+
+  /// No description provided for @reportReasonInappropriate.
+  ///
+  /// In en, this message translates to:
+  /// **'It is not right for kids'**
+  String get reportReasonInappropriate;
+
+  /// No description provided for @reportReasonOther.
+  ///
+  /// In en, this message translates to:
+  /// **'Something else'**
+  String get reportReasonOther;
+
+  /// No description provided for @reportSent.
+  ///
+  /// In en, this message translates to:
+  /// **'Thank you! We will have a look.'**
+  String get reportSent;
+
+  /// No description provided for @reportRateLimited.
+  ///
+  /// In en, this message translates to:
+  /// **'You have sent a lot of reports. Please try again later.'**
+  String get reportRateLimited;
+
+  /// No description provided for @reportFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'That didn\'t work. Check your internet and try again.'**
+  String get reportFailed;
 }
