@@ -6,6 +6,7 @@
       <a routerLink="/questions" routerLinkActive="active">Questions</a>
       <a routerLink="/review" routerLinkActive="active">Review queue</a>
       <a routerLink="/reports" routerLinkActive="active">Reports@if (reports.open() > 0) { <span class="badge" aria-hidden="true">{{ reports.open() }}</span><span class="sr-only"> ({{ reports.open() }} open)</span> }</a>
+      <a routerLink="/glossary" routerLinkActive="active">Glossary</a>
       <a routerLink="/categories" routerLinkActive="active">Categories</a>
       <a routerLink="/releases" routerLinkActive="active">Releases</a>
       @if (session.caps().admin) { <a routerLink="/admin" routerLinkActive="active">Staff</a> }

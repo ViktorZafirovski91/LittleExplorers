@@ -27,3 +27,9 @@ export function errorMessage(err: unknown): string {
 export const isConflict = (err: unknown): boolean => err instanceof HttpErrorResponse && err.status === 409;
 
 export const CONFLICT_MESSAGE = 'Someone else changed this, or it is no longer in a state that allows this. Reload to see the latest version.';
+
+/** 409 from check/approve: findings exist that nobody has acknowledged for this revision (ADR-0006). */
+export const isChecksUnacknowledged = (err: unknown): boolean =>
+  isConflict(err) && (err as HttpErrorResponse).error?.code === 'checks_unacknowledged';
+
+export const CHECKS_UNACKNOWLEDGED_MESSAGE = 'This translation has automatic check findings that must be acknowledged first. Review them above and acknowledge with a note.';

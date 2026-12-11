@@ -5,6 +5,7 @@ import { ApiClient } from '../core/api-client';
 import { AsyncState } from '../core/async-state';
 import { SessionService } from '../core/session.service';
 import { Category, LOCALES, Locale, QuestionSummary, TranslationStatus } from '../models';
+import { ChecksBadgeComponent } from '../shared/checks-badge.component';
 import { StatusBadgeComponent } from '../shared/status-badge.component';
 
 interface ListData { questions: QuestionSummary[]; categories: Category[] }
@@ -12,7 +13,7 @@ interface ListData { questions: QuestionSummary[]; categories: Category[] }
 @Component({
   selector: 'app-question-list',
   standalone: true,
-  imports: [RouterLink, StatusBadgeComponent],
+  imports: [RouterLink, StatusBadgeComponent, ChecksBadgeComponent],
   template: `
     <div class="row"><h1>Questions</h1>
       @if (caps().write) { <a class="button" routerLink="/questions/new">New question</a> }
@@ -46,7 +47,7 @@ interface ListData { questions: QuestionSummary[]; categories: Category[] }
               <td><a [routerLink]="['/questions', q.id]">{{ titleOf(q) }}</a>@if (q.isFree) { <span class="tag">free</span> }@if (q.archived) { <span class="tag">archived</span> }</td>
               <td>{{ categoryName(d.categories, q.categoryId) }}</td>
               <td>{{ q.ageBands.join(', ') }}</td>
-              <td>@for (t of q.translations; track t.locale) { <app-status-badge [status]="t.status" [locale]="t.locale" /> }
+              <td>@for (t of q.translations; track t.locale) { <app-status-badge [status]="t.status" [locale]="t.locale" /><app-checks-badge [checks]="t.checks" /> }
                   @if (q.translations.length === 0) { <span class="muted">none yet</span> }</td>
             </tr>
           }

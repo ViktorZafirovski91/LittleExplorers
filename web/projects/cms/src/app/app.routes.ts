@@ -13,6 +13,7 @@ export const routes: Routes = [
       { path: 'questions/:id', loadComponent: () => import('./pages/question-editor.component').then((m) => m.QuestionEditorComponent), title: 'Edit question' },
       { path: 'review', loadComponent: () => import('./pages/review-queue.component').then((m) => m.ReviewQueueComponent), title: 'Review queue' },
       { path: 'reports', loadComponent: () => import('./pages/report-inbox.component').then((m) => m.ReportInboxComponent), title: 'Reports' },
+      { path: 'glossary', loadComponent: () => import('./pages/glossary.component').then((m) => m.GlossaryComponent), title: 'Glossary' },
       { path: 'categories', loadComponent: () => import('./pages/categories.component').then((m) => m.CategoriesComponent), title: 'Categories' },
       { path: 'releases', loadComponent: () => import('./pages/releases.component').then((m) => m.ReleasesComponent), title: 'Releases' },
       { path: 'admin', canActivate: [adminGuard], loadComponent: () => import('./pages/admin.component').then((m) => m.AdminComponent), title: 'Staff accounts' },
