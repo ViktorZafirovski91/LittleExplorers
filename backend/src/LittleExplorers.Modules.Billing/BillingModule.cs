@@ -15,12 +15,16 @@ public static class BillingModule
 {
     public const string Name = "Billing";
 
+    /// <summary>Staff grant endpoints: Admin only (ADR-0009 section 4). Role names come from SharedKernel; Identity issues the claims.</summary>
+    public const string AdminPolicy = "Billing.Admin";
+
     public static IServiceCollection AddBillingModule(this IServiceCollection services, IConfiguration config)
     {
         ArgumentNullException.ThrowIfNull(services);
         ArgumentNullException.ThrowIfNull(config);
 
         services.TryAddSingleton(TimeProvider.System);
+        services.AddAuthorizationBuilder().AddPolicy(AdminPolicy, p => p.RequireRole(StaffRoles.Admin));
 
         var connection = config.GetConnectionString("Billing") ?? config.GetConnectionString("Identity");
         if (!string.IsNullOrEmpty(connection))
@@ -39,6 +43,7 @@ public static class BillingModule
     {
         ArgumentNullException.ThrowIfNull(routes);
         EntitlementEndpoints.Map(routes);
+        GrantEndpoints.Map(routes);
         return routes;
     }
 }

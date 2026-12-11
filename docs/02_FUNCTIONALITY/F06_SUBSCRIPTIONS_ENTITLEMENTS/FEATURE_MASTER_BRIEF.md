@@ -82,6 +82,6 @@ Status: Not started / In progress / Done. Code and Tests: paths. Updated by `rev
 | F06-R6 | Not started | – | – |
 | F06-R7 | Not started | – | – |
 | F06-R8 | In progress (S2: profile limit + `GET /billing/entitlement`; downloads limit not started) | `backend/src/LittleExplorers.Modules.Billing/Services/PlanLimitProvider.cs`, `Endpoints/EntitlementEndpoints.cs` | `backend/tests/LittleExplorers.Billing.Tests/EntitlementApiTests.cs`, `HostWiringTests.cs` |
-| F06-R9 | Not started | – | – |
+| F06-R9 | In progress (S3: Admin-only grant/revoke/expiry endpoints; family-existence check waits for S2 `IFamilyDirectory`) | `Billing/Endpoints/GrantEndpoints.cs`, `BillingModule.cs` | `backend/tests/LittleExplorers.Content.Tests/GrantApiTests.cs` (not yet executed; CI) |
 | F06-R10 | Not started | – | – |
 | F06-R11 | Not started | – | – |
