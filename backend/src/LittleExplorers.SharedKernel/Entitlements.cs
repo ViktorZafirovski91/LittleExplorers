@@ -9,6 +9,31 @@ namespace LittleExplorers.SharedKernel;
 public interface IEntitlementReader
 {
     Task<bool> HasPremiumAsync(Guid familyId, CancellationToken ct = default);
+
+    /// <summary>What the family may access right now (ADR-0009 section 4). No row means <see cref="EffectiveEntitlement.Free"/>.</summary>
+    Task<EffectiveEntitlement> GetAsync(Guid familyId, CancellationToken ct = default);
+}
+
+/// <summary>Plans in ascending order of power (the resolver relies on the order). Free is the absence of a row.</summary>
+public enum EntitlementPlan
+{
+    Free = 0,
+    Premium = 1,
+    Family = 2,
+}
+
+/// <summary>
+/// The resolved entitlement of one family. <paramref name="Status"/> is <see cref="StatusActive"/> or <see cref="StatusNone"/>;
+/// <paramref name="Source"/> is the lower-case source name of the winning row (null for Free). No provider internals.
+/// </summary>
+public sealed record EffectiveEntitlement(EntitlementPlan Plan, string Status, DateTimeOffset? ExpiresAt, string? Source, bool CancelAtPeriodEnd)
+{
+    public const string StatusActive = "active";
+    public const string StatusNone = "none";
+
+    public static EffectiveEntitlement Free { get; } = new(EntitlementPlan.Free, StatusNone, null, null, false);
+
+    public bool IsPremium => Plan >= EntitlementPlan.Premium;
 }
 
 /// <summary>
@@ -25,4 +50,9 @@ public sealed class StubEntitlementReader(IConfiguration config) : IEntitlementR
         var ids = config.GetSection("Entitlements:Stub:PremiumFamilyIds").Get<string[]>() ?? [];
         return Task.FromResult(ids.Any(i => Guid.TryParse(i, out var id) && id == familyId));
     }
+
+    public async Task<EffectiveEntitlement> GetAsync(Guid familyId, CancellationToken ct = default) =>
+        await HasPremiumAsync(familyId, ct)
+            ? new EffectiveEntitlement(EntitlementPlan.Premium, EffectiveEntitlement.StatusActive, null, null, false)
+            : EffectiveEntitlement.Free;
 }

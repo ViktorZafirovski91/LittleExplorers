@@ -4,10 +4,12 @@ using System.Net.Http.Json;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
+using LittleExplorers.Modules.Billing.Services;
 using LittleExplorers.Modules.Content.Services;
 using LittleExplorers.SharedKernel;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace LittleExplorers.Content.Tests;
 
@@ -18,8 +20,6 @@ public sealed class PremiumGateTests
     private const string FreeText = "FREE-ТЕКСТ";
     private const string Secret = "TAJNA-ПРЕМИУМ";
     private static readonly string[] SecretFields = ["shortAnswer", "levels", "learningObjective", "sources", "quiz", "revision"];
-
-    private static Dictionary<string, string> PremiumFamily(Guid id) => new() { ["Entitlements:Stub:PremiumFamilyIds:0"] = id.ToString() };
 
     /// <summary>Publishes Macedonian release 1 with one free and one premium question; every premium text field carries <see cref="Secret"/>.</summary>
     private static async Task<(HttpClient Admin, Guid Free, Guid Premium)> PublishMixedAsync(ContentApiFactory f)
@@ -119,8 +119,9 @@ public sealed class PremiumGateTests
     public async Task An_entitled_family_gets_the_full_release_privately_with_its_own_checksum()
     {
         var familyId = Guid.NewGuid();
-        using var f = new ContentApiFactory(PremiumFamily(familyId));
+        using var f = new ContentApiFactory();
         var (admin, _, premiumId) = await PublishMixedAsync(f);
+        await f.GrantAsync(familyId); // an active Billing row: this is what opens the gate (F06-R1)
         var cms = (await admin.GetFromJsonAsync<JsonElement[]>($"{Base}/cms/releases"))!.Single();
         var parent = await f.ParentAsync("premium", familyId);
 
@@ -150,9 +151,46 @@ public sealed class PremiumGateTests
     }
 
     [Fact]
-    public async Task The_dev_switch_opens_all_premium_content_to_any_signed_in_family()
+    public async Task Billing_decides_when_it_is_registered_and_the_dev_switch_no_longer_opens_the_gate()
     {
         using var f = new ContentApiFactory(new() { ["Learning:AllPremiumOpen"] = "true" });
+        await PublishMixedAsync(f);
+        using (var scope = f.Services.CreateScope())
+            Assert.IsType<EntitlementService>(scope.ServiceProvider.GetRequiredService<IEntitlementReader>()); // host test: not the stub
+        Assert.Equal(HttpStatusCode.Forbidden, (await (await f.ParentAsync()).GetAsync($"{Base}/content/releases/mk/latest/full")).StatusCode);
+    }
+
+    [Theory]
+    [InlineData("family")]
+    [InlineData("expired")]
+    [InlineData("revoked")]
+    public async Task The_gate_follows_the_row_plan_expiry_and_revocation(string kind)
+    {
+        var familyId = Guid.NewGuid();
+        using var f = new ContentApiFactory();
+        await PublishMixedAsync(f);
+        var parent = await f.ParentAsync("row", familyId);
+        var expected = HttpStatusCode.Forbidden;
+        switch (kind)
+        {
+            case "family":
+                await f.GrantAsync(familyId, EntitlementPlan.Family, DateTime.UtcNow.AddDays(30));
+                expected = HttpStatusCode.OK;
+                break;
+            case "expired":
+                await f.GrantAsync(familyId, EntitlementPlan.Premium, DateTime.UtcNow.AddMinutes(-1));
+                break;
+            default:
+                await f.RevokeAsync(await f.GrantAsync(familyId));
+                break;
+        }
+        Assert.Equal(expected, (await parent.GetAsync($"{Base}/content/releases/mk/latest/full")).StatusCode);
+    }
+
+    [Fact]
+    public async Task The_dev_switch_opens_all_premium_content_to_any_signed_in_family()
+    {
+        using var f = new ContentApiFactory(new() { ["Learning:AllPremiumOpen"] = "true" }) { WithoutBilling = true };
         await PublishMixedAsync(f);
         var response = await (await f.ParentAsync()).GetAsync($"{Base}/content/releases/mk/latest/full");
         response.EnsureSuccessStatusCode();
@@ -166,10 +204,10 @@ public sealed class PremiumGateTests
     {
         using var ecdsa = ECDsa.Create(ECCurve.NamedCurves.nistP256);
         var familyId = Guid.NewGuid();
-        var settings = PremiumFamily(familyId);
-        settings["Content:Signing:PrivateKeyPem"] = ecdsa.ExportPkcs8PrivateKeyPem();
+        var settings = new Dictionary<string, string> { ["Content:Signing:PrivateKeyPem"] = ecdsa.ExportPkcs8PrivateKeyPem() };
         using var f = new ContentApiFactory(settings);
         await PublishMixedAsync(f);
+        await f.GrantAsync(familyId);
         var parent = await f.ParentAsync("premium", familyId);
         var publicPem = ecdsa.ExportSubjectPublicKeyInfoPem();
 

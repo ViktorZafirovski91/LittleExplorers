@@ -1,8 +1,12 @@
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
+using LittleExplorers.Modules.Billing.Data;
+using LittleExplorers.Modules.Billing.Domain;
+using LittleExplorers.Modules.Billing.Services;
 using LittleExplorers.Modules.Content.Data;
 using LittleExplorers.Modules.Identity.Data;
 using LittleExplorers.Modules.Identity.Domain;
+using LittleExplorers.SharedKernel;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
@@ -24,6 +28,12 @@ public sealed class ContentApiFactory : WebApplicationFactory<Program>
     private readonly SqliteConnection _connection;
     private readonly string? _file;
     private readonly Dictionary<string, string> _settings;
+
+    /// <summary>
+    /// Simulates a host without Billing (the dev setup): the SharedKernel stub is the entitlement reader again, so its config flags
+    /// (<c>Learning:AllPremiumOpen</c>, <c>Entitlements:Stub:PremiumFamilyIds</c>) work. Set before the first client is created.
+    /// </summary>
+    public bool WithoutBilling { get; init; }
 
     public ContentApiFactory() : this([]) { }
 
@@ -60,9 +70,18 @@ public sealed class ContentApiFactory : WebApplicationFactory<Program>
             services.RemoveAll<DbContextOptions<ContentDb>>();
             services.RemoveAll<ContentDb>();
             services.AddDbContext<ContentDb>(o => UseDb(o));
+            services.RemoveAll<DbContextOptions<BillingDb>>();
+            services.RemoveAll<BillingDb>();
+            services.AddDbContext<BillingDb>(o => UseDb(o));
+            if (WithoutBilling)
+            {
+                services.RemoveAll<IEntitlementReader>();
+                services.AddSingleton<IEntitlementReader, StubEntitlementReader>();
+            }
             using var scope = services.BuildServiceProvider().CreateScope();
             scope.ServiceProvider.GetRequiredService<IdentityDb>().Database.EnsureCreated();
             scope.ServiceProvider.GetRequiredService<ContentDb>().GetService<IRelationalDatabaseCreator>().CreateTables();
+            scope.ServiceProvider.GetRequiredService<BillingDb>().GetService<IRelationalDatabaseCreator>().CreateTables();
         });
     }
 
@@ -112,6 +131,21 @@ public sealed class ContentApiFactory : WebApplicationFactory<Program>
             Assert.True((await users.CreateAsync(account, Password)).Succeeded);
         }
         return await LoginAsync(email);
+    }
+
+    /// <summary>Seeds an entitlement row for a family through the Billing service (same audited path as production); null expiry = no end.</summary>
+    public async Task<Guid> GrantAsync(Guid familyId, EntitlementPlan plan = EntitlementPlan.Premium, DateTime? expiresAt = null)
+    {
+        using var scope = Services.CreateScope();
+        var row = await scope.ServiceProvider.GetRequiredService<EntitlementChanges>()
+            .GrantAsync(familyId, plan, EntitlementSource.Web, expiresAt, Actor.System);
+        return row.Id;
+    }
+
+    public async Task RevokeAsync(Guid entitlementId)
+    {
+        using var scope = Services.CreateScope();
+        await scope.ServiceProvider.GetRequiredService<EntitlementChanges>().RevokeAsync(entitlementId, Actor.System);
     }
 
     /// <summary>A second, independent ContentDb on the same database, to simulate two editors at once.</summary>
