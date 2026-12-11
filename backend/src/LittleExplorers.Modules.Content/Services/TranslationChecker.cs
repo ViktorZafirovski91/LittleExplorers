@@ -95,10 +95,12 @@ public static class TranslationChecker
             CompareGlossary(field, srcText, tgtText, glossary, findings);
         }
 
-        if (sourceRevision is { } current && sourceRevisionSeen is { } seen && current > seen)
+        // A null "seen" with a source present means the translation was saved before the source existed: it is behind too.
+        if (sourceRevision is { } current && current > (sourceRevisionSeen ?? 0))
             findings.Add(new Finding(FindingKinds.SourceChanged, "source_changed", Severities.Warning, "source",
                 "The Macedonian source was edited after this translation was last saved. Check that the translation still matches.",
-                $"Macedonian revision {current}", $"Translated from revision {seen}"));
+                $"Macedonian revision {current}",
+                sourceRevisionSeen is { } seen ? $"Translated from revision {seen}" : "Saved before the Macedonian text existed"));
         return findings;
     }
 

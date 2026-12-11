@@ -209,6 +209,52 @@ public sealed class TranslationCheckApiTests
     }
 
     [Fact]
+    public async Task Changing_sources_does_not_raise_a_false_source_changed_warning_on_an_in_sync_translation()
+    {
+        var (f, admin, q) = await SetupAsync(MkSized, EnRight);
+        using var _ = f;
+        Assert.Equal(HttpStatusCode.OK, (await Check(admin, q, "mk")).StatusCode); // mk leaves machine_draft, so a change bumps its revision
+        Assert.Equal(HttpStatusCode.OK, (await Check(admin, q)).StatusCode);
+
+        (await admin.PostAsJsonAsync($"{Base}/cms/questions/{q}/sources", new { citation = "ESA", url = "https://www.esa.int/", dateChecked = "2026-12-02" })).EnsureSuccessStatusCode();
+
+        var checks = await Checks(admin, q);
+        Assert.Equal(2, checks.GetProperty("sourceRevision").GetInt32()); // the source revision did move...
+        Assert.Equal(0, checks.GetProperty("findings").GetArrayLength());   // ...but that is not a text edit
+    }
+
+    [Fact]
+    public async Task A_translation_already_behind_the_source_keeps_its_warning_when_sources_change()
+    {
+        var (f, admin, q) = await SetupAsync(MkSized, EnRight);
+        using var _ = f;
+        (await SaveMk(admin, q, MkSized, title: "Висина на планина")).EnsureSuccessStatusCode(); // mk rev 2, en still saw rev 1
+        Assert.Equal(HttpStatusCode.OK, (await Check(admin, q, "mk")).StatusCode);
+
+        (await admin.PostAsJsonAsync($"{Base}/cms/questions/{q}/sources", new { citation = "ESA", url = "https://www.esa.int/", dateChecked = "2026-12-02" })).EnsureSuccessStatusCode();
+
+        var finding = Assert.Single((await Checks(admin, q)).GetProperty("findings").EnumerateArray());
+        Assert.Equal("source_changed", finding.GetProperty("kind").GetString());
+    }
+
+    [Fact]
+    public async Task A_translation_saved_before_the_source_existed_is_flagged_once_the_source_is_written()
+    {
+        var f = new ContentApiFactory();
+        using var _ = f;
+        var admin = await f.AdminAsync();
+        var q = await NewQuestionAsync(admin);
+        (await SaveEn(admin, q, EnRight)).EnsureSuccessStatusCode();
+        (await SaveMk(admin, q, MkSized)).EnsureSuccessStatusCode();
+
+        var finding = Assert.Single((await Checks(admin, q)).GetProperty("findings").EnumerateArray());
+        Assert.Equal("source_changed", finding.GetProperty("kind").GetString());
+
+        (await SaveEn(admin, q, EnRight)).EnsureSuccessStatusCode();
+        Assert.Equal(0, (await Checks(admin, q)).GetProperty("findings").GetArrayLength());
+    }
+
+    [Fact]
     public async Task Only_reviewers_can_acknowledge_or_edit_the_glossary_but_authors_can_read_them()
     {
         var (f, admin, q) = await SetupAsync(MkSized, EnWrong);

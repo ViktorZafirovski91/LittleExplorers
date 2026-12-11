@@ -69,10 +69,13 @@ public sealed class TranslationChecks(ContentDb db, IOptions<ContentOptions> opt
     }
 
     /// <summary>Check summaries (counts and whether acknowledged) for every translation of the given questions, keyed by translation id.</summary>
-    public async Task<Dictionary<Guid, CheckSummary>> SummariesAsync(IReadOnlyCollection<Guid> questionIds, CancellationToken ct = default)
+    public async Task<Dictionary<Guid, CheckSummary>> SummariesAsync(IReadOnlyCollection<Guid> questionIds, CancellationToken ct = default) =>
+        await SummariesAsync(await db.QuestionTranslations.AsNoTracking().Where(t => questionIds.Contains(t.QuestionId)).ToListAsync(ct), ct);
+
+    /// <summary>Same, for translations the caller has already loaded (avoids a second read).</summary>
+    public async Task<Dictionary<Guid, CheckSummary>> SummariesAsync(IReadOnlyList<QuestionTranslation> translations, CancellationToken ct = default)
     {
         var sourceLanguage = options.Value.SourceLanguage;
-        var translations = await db.QuestionTranslations.AsNoTracking().Where(t => questionIds.Contains(t.QuestionId)).ToListAsync(ct);
         var glossary = await ActiveGlossaryAsync(ct);
         var ids = translations.Select(t => t.Id).ToList();
         var acks = await db.TranslationCheckAcks.AsNoTracking().Where(a => ids.Contains(a.TranslationId)).ToListAsync(ct);

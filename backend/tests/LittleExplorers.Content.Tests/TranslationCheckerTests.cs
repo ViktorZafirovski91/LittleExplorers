@@ -143,7 +143,9 @@ public sealed class TranslationCheckerTests
         var found = TranslationChecker.Check(Text(), Text(), [], current, seen).Where(f => f.Kind == FindingKinds.SourceChanged).ToList();
         Assert.Equal(expected, found.Count);
         Assert.All(found, f => Assert.Equal(Severities.Warning, f.Severity));
-        Assert.Empty(TranslationChecker.Check(Text(), Text(), [], current, null)); // never seen: nothing to compare
+        // Saved before the source existed (never seen): behind by definition, so it is flagged. No source revision: nothing to compare.
+        Assert.Single(TranslationChecker.Check(Text(), Text(), [], current, null), f => f.Kind == FindingKinds.SourceChanged);
+        Assert.Empty(TranslationChecker.Check(Text(), Text(), [], null, seen));
     }
 
     [Fact]
