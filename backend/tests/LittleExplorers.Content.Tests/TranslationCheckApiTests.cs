@@ -190,7 +190,7 @@ public sealed class TranslationCheckApiTests
         var (f, admin, q) = await SetupAsync(MkSized, EnRight);
         using var _ = f;
         Assert.Equal(HttpStatusCode.OK, (await Check(admin, q)).StatusCode); // en: founder_checked
-        (await SaveMk(admin, q, MkSized, title: "Висина 2")).EnsureSuccessStatusCode(); // mk revision 2
+        (await SaveMk(admin, q, MkSized, title: "Висина на планина")).EnsureSuccessStatusCode(); // mk revision 2
 
         var checks = await Checks(admin, q);
         Assert.Equal(2, checks.GetProperty("sourceRevision").GetInt32());
