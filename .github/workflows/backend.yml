@@ -57,11 +57,11 @@ jobs:
         with:
           global-json-file: backend/global.json
       - run: dotnet tool install --global dotnet-ef --version 8.0.11
-      - name: Apply migrations (Identity, Content, Learning)
+      - name: Apply migrations (Identity, Content, Learning, Billing)
         working-directory: backend/src
         run: |
           set -euo pipefail
-          for m in Identity Content Learning; do
+          for m in Identity Content Learning Billing; do
             echo "::group::$m: database update"
             env "ConnectionStrings__$m=$CI_CONNECTION" \
               dotnet ef database update \
@@ -72,7 +72,7 @@ jobs:
         working-directory: backend/src
         run: |
           set -euo pipefail
-          for m in Identity Content Learning; do
+          for m in Identity Content Learning Billing; do
             env "ConnectionStrings__$m=$CI_CONNECTION" \
               dotnet ef migrations has-pending-model-changes \
                 --project "LittleExplorers.Modules.$m" --startup-project "LittleExplorers.Modules.$m"

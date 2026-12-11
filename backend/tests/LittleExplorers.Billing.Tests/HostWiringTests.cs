@@ -1,0 +1,68 @@
+using LittleExplorers.Modules.Billing;
+using LittleExplorers.Modules.Billing.Services;
+using LittleExplorers.SharedKernel;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Hosting;
+
+namespace LittleExplorers.Billing.Tests;
+
+/// <summary>ADR-0009 sections 4 and 7: Billing must win over the stub whatever the registration order (guards the TryAdd risk).</summary>
+public sealed class HostWiringTests
+{
+    private static IConfiguration Config(params (string Key, string Value)[] values) =>
+        new ConfigurationBuilder().AddInMemoryCollection(values.Select(v => new KeyValuePair<string, string?>(v.Key, v.Value))).Build();
+
+    private static ServiceProvider Build(IConfiguration config, bool stubFirst)
+    {
+        var services = new ServiceCollection();
+        services.AddSingleton(config);
+        if (stubFirst) services.TryAddSingleton<IEntitlementReader, StubEntitlementReader>();
+        services.AddBillingModule(config);
+        services.TryAddSingleton<IEntitlementReader, StubEntitlementReader>(); // what Content does, in either order
+        return services.BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true });
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void With_a_database_the_reader_is_the_entitlement_service_in_any_order(bool stubFirst)
+    {
+        using var provider = Build(Config(("ConnectionStrings:Billing", "Host=unused")), stubFirst);
+        using var scope = provider.CreateScope();
+        Assert.IsType<EntitlementService>(scope.ServiceProvider.GetRequiredService<IEntitlementReader>());
+    }
+
+    [Fact]
+    public void The_identity_connection_is_the_fallback_like_the_other_modules()
+    {
+        using var provider = Build(Config(("ConnectionStrings:Identity", "Host=unused")), stubFirst: true);
+        using var scope = provider.CreateScope();
+        Assert.IsType<EntitlementService>(scope.ServiceProvider.GetRequiredService<IEntitlementReader>());
+    }
+
+    [Fact]
+    public void Without_a_database_the_stub_stays_and_its_flags_work()
+    {
+        using var provider = Build(Config(("Learning:AllPremiumOpen", "true")), stubFirst: false);
+        using var scope = provider.CreateScope();
+        var reader = scope.ServiceProvider.GetRequiredService<IEntitlementReader>();
+        Assert.IsType<StubEntitlementReader>(reader);
+        Assert.True(reader.HasPremiumAsync(Guid.NewGuid()).GetAwaiter().GetResult());
+    }
+
+    [Fact]
+    public void The_full_host_resolves_the_entitlement_service()
+    {
+        using var factory = new WebApplicationFactory<Program>().WithWebHostBuilder(b =>
+        {
+            b.UseSetting("ConnectionStrings:Identity", "Host=unused");
+            b.ConfigureServices(s => s.RemoveAll<IHostedService>()); // no background work against the unused database
+        });
+        using var scope = factory.Services.CreateScope();
+        Assert.IsType<EntitlementService>(scope.ServiceProvider.GetRequiredService<IEntitlementReader>());
+    }
+}

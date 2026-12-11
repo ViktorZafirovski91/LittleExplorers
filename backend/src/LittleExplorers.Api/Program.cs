@@ -15,7 +15,7 @@ builder.Services
     .AddIdentityModule(builder.Configuration)
     .AddContentModule(builder.Configuration)
     .AddLearningModule(builder.Configuration)
-    .AddBillingModule()
+    .AddBillingModule(builder.Configuration)
     .AddMediaModule();
 
 var app = builder.Build();
