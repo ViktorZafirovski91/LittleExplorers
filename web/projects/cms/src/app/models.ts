@@ -60,6 +60,8 @@ export interface TranslationSummary {
   status: TranslationStatus;
   title: string;
   revision: number;
+  /** F02-R4 (ADR-0006): rule-check counts; absent from older API versions. */
+  checks?: CheckSummary;
 }
 
 export interface QuestionSummary {
@@ -178,3 +180,38 @@ export interface ReportDetail extends Omit<ReportSummary, 'resolutionRevision'> 
   events: ReportEvent[];
   translation: ReportTranslationInfo | null;
 }
+
+// ---- automatic translation checks (F02-R4, ADR-0006)
+export interface CheckSummary { errors: number; warnings: number; acknowledged: boolean }
+export type FindingSeverity = 'error' | 'warning' | 'info';
+export const FINDING_SEVERITIES: readonly FindingSeverity[] = ['error', 'warning', 'info'];
+export interface Finding {
+  kind: string;
+  code: string;
+  severity: FindingSeverity;
+  field: string;
+  message: string;
+  sourceExcerpt: string;
+  targetExcerpt: string;
+}
+export interface CheckAcknowledgement { by: string; at: string; note: string }
+export interface TranslationChecks {
+  revision: number;
+  sourceRevision: number;
+  findings: Finding[];
+  maxSeverity: FindingSeverity | null;
+  acknowledgement: CheckAcknowledgement | null;
+  requiresAcknowledgement: boolean;
+}
+export const ACK_NOTE_MIN = 10;
+
+export type GlossaryMatchMode = 'exact' | 'prefix';
+export interface GlossaryTerm {
+  id: string;
+  mkTerm: string;
+  enAccepted: string[];
+  matchMode: GlossaryMatchMode;
+  note: string | null;
+  active: boolean;
+}
+export interface GlossaryRequest { mkTerm: string; enAccepted: string[]; matchMode: GlossaryMatchMode; note: string | null; active: boolean }

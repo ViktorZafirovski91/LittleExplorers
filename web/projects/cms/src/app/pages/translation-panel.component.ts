@@ -3,8 +3,8 @@ import { Component, computed, effect, inject, input, output, signal, untracked }
 import { FormArray, FormBuilder, FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Observable } from 'rxjs';
 import { ApiClient } from '../core/api-client';
-import { CONFLICT_MESSAGE, errorMessage, isConflict } from '../core/errors';
-import { Capabilities, Locale, QuizItem, QuizKind, Revision, SOURCE_LOCALE, Translation, TranslationMethod, TranslationRequest } from '../models';
+import { CHECKS_UNACKNOWLEDGED_MESSAGE, CONFLICT_MESSAGE, errorMessage, isChecksUnacknowledged, isConflict } from '../core/errors';
+import { ACK_NOTE_MIN, Capabilities, FINDING_SEVERITIES, Finding, FindingSeverity, Locale, QuizItem, QuizKind, Revision, SOURCE_LOCALE, Translation, TranslationChecks, TranslationMethod, TranslationRequest } from '../models';
 import { validateQuiz } from '../shared/quiz';
 import { StatusBadgeComponent } from '../shared/status-badge.component';
 
@@ -14,6 +14,12 @@ type QuizGroup = FormGroup<{
   options: FormArray<FormControl<string>>;
   correctIndex: FormControl<number>;
 }>;
+
+const SEVERITY_VIEW: Record<FindingSeverity, { icon: string; heading: string; label: string }> = {
+  error: { icon: '✖', heading: 'Errors', label: 'Error' },
+  warning: { icon: '⚠', heading: 'Warnings', label: 'Warning' },
+  info: { icon: 'ℹ', heading: 'Notes', label: 'Note' },
+};
 
 const TRUE_FALSE_DEFAULTS: Record<Locale, [string, string]> = { mk: ['Точно', 'Неточно'], en: ['True', 'False'] };
 
@@ -83,15 +89,50 @@ const TRUE_FALSE_DEFAULTS: Record<Locale, [string, string]> = { mk: ['Точно
       <div class="row">
         @if (caps().write) { <button type="submit" [disabled]="busy()">Save draft</button> }
         @if (caps().review && translation(); as t) {
-          <button type="button" (click)="check()" [disabled]="busy() || form.dirty || t.status !== 'machine_draft'">Check</button>
-          <button type="button" (click)="approve()" [disabled]="busy() || form.dirty || t.status !== 'founder_checked'">Approve</button>
+          <button type="button" (click)="check()" [disabled]="busy() || form.dirty || t.status !== 'machine_draft' || needsAck()" [attr.aria-describedby]="needsAck() ? 'ack-hint-' + locale() : null">Check</button>
+          <button type="button" (click)="approve()" [disabled]="busy() || form.dirty || t.status !== 'founder_checked' || needsAck()" [attr.aria-describedby]="needsAck() ? 'ack-hint-' + locale() : null">Approve</button>
         }
       </div>
       @if (form.dirty && translation()) { <p class="muted">Save your changes before checking or approving.</p> }
+      @if (needsAck()) { <p class="muted" [id]="'ack-hint-' + locale()">Acknowledge the automatic check findings below to enable Check and Approve.</p> }
       @if (!caps().write) { <p class="muted">Editing needs the Author, Reviewer or Admin role.</p> }
     </form>
 
     @if (translation()) {
+      <section [attr.aria-labelledby]="'checks-h-' + locale()">
+        <h4 [id]="'checks-h-' + locale()">Automatic checks</h4>
+        @if (checksError()) { <p class="error" role="alert">{{ checksError() }}</p> }
+        @if (checks(); as c) {
+          @if (c.findings.length === 0) { <p class="ok">✔ No findings.</p> }
+          @for (g of groups(); track g.severity) {
+            <h5>{{ g.view.icon }} {{ g.view.heading }} ({{ g.items.length }})</h5>
+            <ul class="findings">
+              @for (f of g.items; track $index) {
+                <li><strong>{{ g.view.label }}:</strong> {{ f.message }}
+                  <small class="muted">({{ f.field }})</small>
+                  <dl class="excerpts">
+                    <dt>Macedonian (source)</dt><dd lang="mk">{{ f.sourceExcerpt }}</dd>
+                    <dt>This translation</dt><dd [lang]="locale()">{{ f.targetExcerpt }}</dd>
+                  </dl></li>
+              }
+            </ul>
+          }
+          @if (c.acknowledgement; as a) {
+            <p class="ok" role="status">✔ Acknowledged by {{ a.by }} on {{ a.at | date: 'medium' }}: {{ a.note }}</p>
+          }
+          @if (c.requiresAcknowledgement) {
+            @if (caps().review) {
+              <form (ngSubmit)="acknowledge()" class="stack">
+                <label>Acknowledgement note (at least {{ ackMin }} characters)
+                  <textarea [formControl]="ackNote" rows="2" maxlength="500" aria-describedby="ack-help"></textarea></label>
+                <p id="ack-help" class="muted">Say why these findings are acceptable. Your name and the time are recorded.</p>
+                @if (ackProblem()) { <p class="error" role="alert">{{ ackProblem() }}</p> }
+                <div><button type="submit" [disabled]="busy() || form.dirty">Acknowledge findings</button></div>
+              </form>
+            } @else { <p class="muted">A Reviewer or Admin must acknowledge these findings before this text can be checked or approved.</p> }
+          }
+        } @else if (!checksError()) { <p aria-live="polite" class="muted">Loading checks…</p> }
+      </section>
       <details (toggle)="toggleHistory($any($event.target).open)">
         <summary>Revision history</summary>
         @if (history() === null) { <p aria-live="polite">Loading…</p> }
@@ -134,6 +175,18 @@ export class TranslationPanelComponent {
   readonly notice = signal('');
   readonly conflict = signal(false);
   readonly history = signal<Revision[] | null>(null);
+  readonly checks = signal<TranslationChecks | null>(null);
+  readonly checksError = signal('');
+  readonly ackProblem = signal('');
+  readonly ackNote = new FormControl('', { nonNullable: true });
+  readonly ackMin = ACK_NOTE_MIN;
+  /** Findings exist that need an acknowledgement before Check/Approve (the API enforces it too). */
+  readonly needsAck = computed(() => this.checks()?.requiresAcknowledgement === true);
+  readonly groups = computed(() => {
+    const items = this.checks()?.findings ?? [];
+    return FINDING_SEVERITIES.map((severity) => ({ severity, view: SEVERITY_VIEW[severity], items: items.filter((f: Finding) => f.severity === severity) }))
+      .filter((g) => g.items.length > 0);
+  });
 
   constructor() {
     effect(() => {
@@ -150,8 +203,20 @@ export class TranslationPanelComponent {
         }
       });
     });
+    effect(() => {
+      const t = this.translation();
+      const key = `${this.questionId()}|${this.locale()}|${t?.revision ?? ''}|${t?.updatedAt ?? ''}`;
+      untracked(() => {
+        if (key === this.checksKey) return;
+        this.checksKey = key;
+        this.ackNote.reset('');
+        this.ackProblem.set('');
+        if (t) this.loadChecks(); else this.checks.set(null);
+      });
+    });
   }
   private loadedKey: string | null = null;
+  private checksKey: string | null = null;
 
   get quiz(): FormArray<QuizGroup> { return this.form.controls.quiz; }
 
@@ -226,6 +291,29 @@ export class TranslationPanelComponent {
   check(): void { this.run(this.api.checkTranslation(this.questionId(), this.locale()), () => 'Marked as checked.'); }
   approve(): void { this.run(this.api.approveTranslation(this.questionId(), this.locale()), () => 'Approved.'); }
 
+  private loadChecks(): void {
+    this.checksError.set('');
+    this.api.translationChecks(this.questionId(), this.locale()).subscribe({
+      next: (c) => this.checks.set(c),
+      error: (e: unknown) => { this.checks.set(null); this.checksError.set(errorMessage(e)); },
+    });
+  }
+
+  acknowledge(): void {
+    const note = this.ackNote.value.trim();
+    if (note.length < ACK_NOTE_MIN) { this.ackProblem.set(`Write at least ${ACK_NOTE_MIN} characters explaining why the findings are acceptable.`); return; }
+    this.ackProblem.set('');
+    this.busy.set(true);
+    this.api.acknowledgeChecks(this.questionId(), this.locale(), note).subscribe({
+      next: () => { this.busy.set(false); this.ackNote.reset(''); this.notice.set('Findings acknowledged.'); this.loadChecks(); this.changed.emit(); },
+      error: (e: unknown) => {
+        this.busy.set(false);
+        this.ackProblem.set(isConflict(e) ? `${CONFLICT_MESSAGE} (${errorMessage(e)})` : errorMessage(e));
+        if (isConflict(e)) this.conflict.set(true);
+      },
+    });
+  }
+
   private run(call: Observable<Translation>, success: (t: Translation) => string): void {
     this.busy.set(true);
     this.notice.set('');
@@ -235,7 +323,8 @@ export class TranslationPanelComponent {
       next: (t) => { this.busy.set(false); this.notice.set(success(t)); this.changed.emit(); },
       error: (e: unknown) => {
         this.busy.set(false);
-        if (isConflict(e)) { this.conflict.set(true); this.problems.set([`${CONFLICT_MESSAGE} (${errorMessage(e)})`]); }
+        if (isChecksUnacknowledged(e)) { this.problems.set([CHECKS_UNACKNOWLEDGED_MESSAGE]); this.loadChecks(); }
+        else if (isConflict(e)) { this.conflict.set(true); this.problems.set([`${CONFLICT_MESSAGE} (${errorMessage(e)})`]); }
         else this.problems.set([errorMessage(e)]);
       },
     });

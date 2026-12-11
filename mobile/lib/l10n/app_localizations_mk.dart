@@ -486,4 +486,54 @@ class AppLocalizationsMk extends AppLocalizations {
 
   @override
   String get reportFailed => 'Не успеа. Провери го интернетот и обиди се повторно.';
+
+  @override
+  String get dashboardTitle => 'Семејна табла';
+
+  @override
+  String get dashboardPeriodWeek => '7 дена';
+
+  @override
+  String get dashboardPeriodMonth => '30 дена';
+
+  @override
+  String get dashboardPeriodAll => 'Досега';
+
+  @override
+  String dashboardLastActivity(String date) {
+    return 'Последна активност: $date';
+  }
+
+  @override
+  String get dashboardNoActivityYet => 'Сè уште нема активност.';
+
+  @override
+  String get dashboardEmpty => 'Во овој период нема истражување.';
+
+  @override
+  String get dashboardRecentFavorites => 'Скорашни омилени';
+
+  @override
+  String get dashboardNoFavorites => 'Сè уште нема омилени.';
+
+  @override
+  String get dashboardRecentQuizzes => 'Скорашни квизови';
+
+  @override
+  String get dashboardNoQuizzes => 'Нема квизови во овој период.';
+
+  @override
+  String dashboardQuizScore(int correct, int total) {
+    return '$correct од $total';
+  }
+
+  @override
+  String get dashboardLoadFailed =>
+      'Активноста на ова дете не може да се вчита.';
+
+  @override
+  String get dashboardAccountSection => 'Сметка и податоци';
+
+  @override
+  String get dashboardAccountSettings => 'Поставки на сметката и бришење';
 }

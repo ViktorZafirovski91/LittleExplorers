@@ -2,30 +2,38 @@
 library;
 
 class QuizScore {
-  const QuizScore({required this.attempts, required this.total, required this.bestCorrect, required this.latestCorrect});
+  const QuizScore({required this.attempts, required this.total, required this.bestCorrect, required this.latestCorrect, this.latestQuizAt});
   factory QuizScore.fromJson(Map<String, dynamic> json) => QuizScore(
         attempts: json['attempts'] as int,
         total: json['total'] as int,
         bestCorrect: json['bestCorrect'] as int,
         latestCorrect: json['latestCorrect'] as int,
+        latestQuizAt: json['latestQuizAt'] == null ? null : DateTime.parse(json['latestQuizAt'] as String),
       );
   final int attempts;
   final int total;
   final int bestCorrect;
   final int latestCorrect;
+
+  /// When the newest quiz of this question was completed; null from an older server (F05 period counts).
+  final DateTime? latestQuizAt;
 }
 
 class QuestionProgress {
-  const QuestionProgress({required this.questionId, required this.openCount, this.meaningfullyViewedAt, this.quiz});
+  const QuestionProgress({required this.questionId, required this.openCount, this.meaningfullyViewedAt, this.lastOpenedAt, this.quiz});
   factory QuestionProgress.fromJson(Map<String, dynamic> json) => QuestionProgress(
         questionId: json['questionId'] as String,
         openCount: json['openCount'] as int? ?? 0,
         meaningfullyViewedAt: json['meaningfullyViewedAt'] == null ? null : DateTime.parse(json['meaningfullyViewedAt'] as String),
+        lastOpenedAt: json['lastOpenedAt'] == null ? null : DateTime.parse(json['lastOpenedAt'] as String),
         quiz: json['quiz'] == null ? null : QuizScore.fromJson(json['quiz'] as Map<String, dynamic>),
       );
   final String questionId;
   final int openCount;
   final DateTime? meaningfullyViewedAt;
+
+  /// Last time the question was opened; the parent dashboard's period filter uses it (F05).
+  final DateTime? lastOpenedAt;
   final QuizScore? quiz;
   bool get meaningfullyViewed => meaningfullyViewedAt != null;
 }

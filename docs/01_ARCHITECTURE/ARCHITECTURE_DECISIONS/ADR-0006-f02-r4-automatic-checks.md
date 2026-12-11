@@ -1,5 +1,5 @@
 # ADR-0006: Rule-based automatic translation checks (F02-R4, slice 1 of R4)
-Status: Proposed · Date: 2026-12-10 · Deciders: Founder (design questions answered 2026-12-10; ADR approval pending merge)
+Status: Accepted (approved by Viktor 2026-12-11) · Date: 2026-12-10 · Deciders: Founder (design questions answered 2026-12-10)
 
 ## Context
 F02-R4 wants automatic checks that flag a translation for closer review; acceptance 3: a flagged translation (e.g. mismatched numbers) is visibly marked in the review queue (`../../02_FUNCTIONALITY/F02_CONTENT_LIBRARY_CMS/FEATURE_MASTER_BRIEF.md`). ADR-0002 lists the checks (back-translation drift, two-engine disagreement, glossary/number match) but leaves the engine open. This slice covers only checks that need **no engine**: number/unit, glossary, structure. Drift and disagreement are deferred; we only reserve their place in the model.

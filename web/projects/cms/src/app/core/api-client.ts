@@ -2,8 +2,8 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable, catchError, map, throwError } from 'rxjs';
 import {
-  Category, CategoryRequest, CreateStaffRequest, CreatedStaff, Locale, Me, Question, QuestionFilter, QuestionRequest, QuestionSummary, Release,
-  ReportAction, ReportDetail, ReportFilter, ReportSummary, Revision, Source, SourceRequest, TokenResponse, Translation, TranslationRequest,
+  Category, CategoryRequest, CreateStaffRequest, CreatedStaff, GlossaryRequest, GlossaryTerm, Locale, Me, Question, QuestionFilter, QuestionRequest, QuestionSummary, Release,
+  ReportAction, ReportDetail, ReportFilter, ReportSummary, Revision, Source, SourceRequest, TokenResponse, Translation, TranslationChecks, TranslationRequest,
 } from '../models';
 
 export const API = '/api/v1';
@@ -88,6 +88,26 @@ export class ApiClient {
   }
   revisions(id: string, locale: Locale): Observable<Revision[]> {
     return this.http.get<Revision[]>(`${API}/cms/questions/${id}/translations/${locale}/revisions`);
+  }
+
+  // ---- automatic checks and glossary (F02-R4)
+  translationChecks(id: string, locale: Locale): Observable<TranslationChecks> {
+    return this.http.get<TranslationChecks>(`${API}/cms/questions/${id}/translations/${locale}/checks`);
+  }
+  acknowledgeChecks(id: string, locale: Locale, note: string): Observable<void> {
+    return this.http.post<void>(`${API}/cms/questions/${id}/translations/${locale}/checks/acknowledge`, { note });
+  }
+  glossary(): Observable<GlossaryTerm[]> {
+    return this.http.get<GlossaryTerm[]>(`${API}/cms/glossary`);
+  }
+  createGlossaryTerm(req: GlossaryRequest): Observable<GlossaryTerm> {
+    return this.http.post<GlossaryTerm>(`${API}/cms/glossary`, req);
+  }
+  updateGlossaryTerm(id: string, req: GlossaryRequest): Observable<GlossaryTerm> {
+    return this.http.put<GlossaryTerm>(`${API}/cms/glossary/${id}`, req);
+  }
+  deactivateGlossaryTerm(id: string): Observable<void> {
+    return this.http.post<void>(`${API}/cms/glossary/${id}/deactivate`, null);
   }
 
   // ---- sources

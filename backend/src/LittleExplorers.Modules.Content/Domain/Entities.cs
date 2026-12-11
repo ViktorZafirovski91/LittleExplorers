@@ -66,6 +66,8 @@ public sealed class QuestionTranslation
     public Guid? ApprovedById { get; set; }
     public DateTimeOffset? ApprovedAt { get; set; }
     public DateTimeOffset UpdatedAt { get; set; }
+    /// <summary>For a translation (not the source language): the source's <see cref="Revision"/> when this text was last saved (ADR-0006 source_changed). Null for the source itself and when no source existed.</summary>
+    public int? SourceRevisionSeen { get; set; }
 }
 
 /// <summary>Append-only history: a snapshot after every edit and every status change (F02-R5).</summary>
@@ -166,5 +168,43 @@ public sealed class ContentReportEvent
     public Guid ActorId { get; set; }
     public string ActorName { get; set; } = string.Empty;
     public string? Note { get; set; }
+    public DateTimeOffset At { get; set; }
+}
+
+public static class GlossaryMatchModes
+{
+    public const string Exact = "exact";
+    public const string Prefix = "prefix";
+    public static readonly IReadOnlyList<string> All = [Exact, Prefix];
+}
+
+/// <summary>A Macedonian term with the English renderings a reviewer accepts (F02-R4, ADR-0006). Deactivated, never deleted.</summary>
+public sealed class GlossaryTerm
+{
+    public Guid Id { get; set; }
+    public string MkTerm { get; set; } = string.Empty;
+    /// <summary>Lower-cased <see cref="MkTerm"/>: the unique key (case-insensitive uniqueness that works on every database).</summary>
+    public string MkTermKey { get; set; } = string.Empty;
+    public string EnAcceptedJson { get; set; } = "[]";
+    public string MatchMode { get; set; } = GlossaryMatchModes.Exact;
+    public string? Note { get; set; }
+    public bool Active { get; set; } = true;
+    public Guid UpdatedBy { get; set; }
+    public DateTimeOffset UpdatedAt { get; set; }
+}
+
+/// <summary>
+/// A reviewer's recorded decision to go ahead despite check findings (ADR-0006 decision 4). Append-only: it only counts while
+/// the translation is still at <see cref="Revision"/> and the findings still have the same <see cref="FindingsFingerprint"/>.
+/// </summary>
+public sealed class TranslationCheckAck
+{
+    public Guid Id { get; set; }
+    public Guid TranslationId { get; set; }
+    public int Revision { get; set; }
+    public string FindingsFingerprint { get; set; } = string.Empty;
+    public Guid ActorId { get; set; }
+    public string ActorName { get; set; } = string.Empty;
+    public string Note { get; set; } = string.Empty;
     public DateTimeOffset At { get; set; }
 }

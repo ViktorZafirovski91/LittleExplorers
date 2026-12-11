@@ -245,6 +245,52 @@ namespace LittleExplorers.Modules.Content.Data.Migrations
                     b.ToTable("content_report_event", "content");
                 });
 
+            modelBuilder.Entity("LittleExplorers.Modules.Content.Domain.GlossaryTerm", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<bool>("Active")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("EnAcceptedJson")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("MatchMode")
+                        .IsRequired()
+                        .HasMaxLength(8)
+                        .HasColumnType("character varying(8)");
+
+                    b.Property<string>("MkTerm")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<string>("MkTermKey")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<string>("Note")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("UpdatedBy")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("MkTermKey")
+                        .IsUnique();
+
+                    b.ToTable("glossary_term", "content");
+                });
+
             modelBuilder.Entity("LittleExplorers.Modules.Content.Domain.Question", b =>
                 {
                     b.Property<Guid>("Id")
@@ -359,6 +405,9 @@ namespace LittleExplorers.Modules.Content.Data.Migrations
                         .HasMaxLength(500)
                         .HasColumnType("character varying(500)");
 
+                    b.Property<int?>("SourceRevisionSeen")
+                        .HasColumnType("integer");
+
                     b.Property<string>("Status")
                         .IsConcurrencyToken()
                         .IsRequired()
@@ -407,6 +456,46 @@ namespace LittleExplorers.Modules.Content.Data.Migrations
                     b.HasIndex("QuestionId");
 
                     b.ToTable("source_reference", "content");
+                });
+
+            modelBuilder.Entity("LittleExplorers.Modules.Content.Domain.TranslationCheckAck", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("ActorId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("ActorName")
+                        .IsRequired()
+                        .HasMaxLength(256)
+                        .HasColumnType("character varying(256)");
+
+                    b.Property<DateTimeOffset>("At")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("FindingsFingerprint")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<string>("Note")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
+
+                    b.Property<int>("Revision")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid>("TranslationId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TranslationId", "Revision");
+
+                    b.ToTable("translation_check_ack", "content");
                 });
 
             modelBuilder.Entity("LittleExplorers.Modules.Content.Domain.TranslationRevision", b =>
@@ -504,6 +593,15 @@ namespace LittleExplorers.Modules.Content.Data.Migrations
                     b.HasOne("LittleExplorers.Modules.Content.Domain.Question", null)
                         .WithMany()
                         .HasForeignKey("QuestionId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("LittleExplorers.Modules.Content.Domain.TranslationCheckAck", b =>
+                {
+                    b.HasOne("LittleExplorers.Modules.Content.Domain.QuestionTranslation", null)
+                        .WithMany()
+                        .HasForeignKey("TranslationId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });

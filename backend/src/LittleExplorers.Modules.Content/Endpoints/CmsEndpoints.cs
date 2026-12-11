@@ -38,6 +38,13 @@ internal static class CmsEndpoints
         review.MapPost("/questions/{id:guid}/translations/{locale}/check", Check);
         review.MapPost("/questions/{id:guid}/translations/{locale}/approve", Approve);
         read.MapGet("/questions/{id:guid}/translations/{locale}/revisions", Revisions);
+        read.MapGet("/questions/{id:guid}/translations/{locale}/checks", GetChecks);
+        review.MapPost("/questions/{id:guid}/translations/{locale}/checks/acknowledge", AcknowledgeChecks);
+
+        read.MapGet("/glossary", ListGlossary);
+        review.MapPost("/glossary", CreateGlossaryTerm);
+        review.MapPut("/glossary/{id:guid}", UpdateGlossaryTerm);
+        review.MapPost("/glossary/{id:guid}/deactivate", DeactivateGlossaryTerm);
 
         write.MapPost("/questions/{id:guid}/sources", AddSource);
         write.MapDelete("/questions/{id:guid}/sources/{sourceId:guid}", RemoveSource);
@@ -57,6 +64,8 @@ internal static class CmsEndpoints
         Failure.NotFound => Results.NotFound(),
         Failure.Forbidden => Results.Problem(o.Error, statusCode: StatusCodes.Status403Forbidden),
         Failure.Conflict => Results.Problem(o.Error, statusCode: StatusCodes.Status409Conflict),
+        Failure.ChecksUnacknowledged => Results.Problem(o.Error, statusCode: StatusCodes.Status409Conflict,
+            extensions: new Dictionary<string, object?> { ["code"] = "checks_unacknowledged" }),
         _ => Results.Problem(o.Error, statusCode: StatusCodes.Status400BadRequest),
     };
 
@@ -176,7 +185,7 @@ internal static class CmsEndpoints
         return o.Ok ? Results.NoContent() : Map(o, _ => null!);
     }
 
-    private static async Task<IResult> ListQuestions(ContentDb db, string? locale, string? status, bool? includeArchived)
+    private static async Task<IResult> ListQuestions(ContentDb db, TranslationChecks checks, string? locale, string? status, bool? includeArchived)
     {
         TranslationStatus? wanted = null;
         if (status is not null)
@@ -197,13 +206,14 @@ internal static class CmsEndpoints
         var qs = await query.Select(q => new { q.Id, q.CategoryId, q.Tags, q.AgeBands, q.IsFree, q.Archived, q.CreatedAt }).ToListAsync();
         var ids = qs.Select(q => q.Id).ToList();
         var ts = await db.QuestionTranslations.AsNoTracking().Where(t => ids.Contains(t.QuestionId))
-            .Select(t => new { t.QuestionId, t.Locale, t.Status, t.Title, t.Revision }).ToListAsync();
+            .Select(t => new { t.Id, t.QuestionId, t.Locale, t.Status, t.Title, t.Revision }).ToListAsync();
+        var summaries = await checks.SummariesAsync(ids);
         return Results.Ok(qs.OrderBy(q => q.CreatedAt).Select(q => new
         {
             q.Id, q.CategoryId, Tags = q.Tags.Split(',', StringSplitOptions.RemoveEmptyEntries),
             AgeBands = q.AgeBands.Split(',', StringSplitOptions.RemoveEmptyEntries), q.IsFree, q.Archived,
             Translations = ts.Where(t => t.QuestionId == q.Id)
-                .Select(t => new { t.Locale, Status = ToWire(t.Status), t.Title, t.Revision }).ToList(),
+                .Select(t => new { t.Locale, Status = ToWire(t.Status), t.Title, t.Revision, Checks = summaries[t.Id] }).ToList(),
         }).ToList());
     }
 
@@ -243,6 +253,86 @@ internal static class CmsEndpoints
         {
             r.Revision, r.Action, r.ActorId, r.ActorName, r.At, Snapshot = JsonSerializer.Deserialize<JsonElement>(r.SnapshotJson),
         }));
+    }
+
+    // ---- automatic checks (F02-R4, ADR-0006)
+    private static async Task<IResult> GetChecks(Guid id, string locale, TranslationChecks checks)
+    {
+        var report = await checks.ReportAsync(id, locale);
+        if (report is null) return Results.NotFound();
+        return Results.Ok(report);
+    }
+
+    private static async Task<IResult> AcknowledgeChecks(Guid id, string locale, AcknowledgeRequest req, ClaimsPrincipal user, TranslationChecks checks) =>
+        Map(await checks.AcknowledgeAsync(id, locale, req.Note, ActorOf(user)), r => r);
+
+    private static object GlossaryView(GlossaryTerm g) => new
+    {
+        g.Id, g.MkTerm, EnAccepted = JsonSerializer.Deserialize<string[]>(g.EnAcceptedJson, TranslationWorkflow.Json) ?? [],
+        g.MatchMode, g.Note, g.Active, g.UpdatedBy, g.UpdatedAt,
+    };
+
+    private static async Task<IResult> ListGlossary(ContentDb db)
+    {
+        var rows = await db.GlossaryTerms.AsNoTracking().ToListAsync();
+        return Results.Ok(rows.OrderBy(g => g.MkTermKey, StringComparer.Ordinal).Select(GlossaryView));
+    }
+
+    /// <summary>Normalises and validates a glossary request into <paramref name="g"/>; returns an error result when invalid.</summary>
+    private static IResult? ApplyGlossary(GlossaryTerm g, GlossaryRequest req)
+    {
+        var term = req.MkTerm?.Trim() ?? string.Empty;
+        if (term.Length is 0 or > 100) return Problems.Validation("mkTerm", "The Macedonian term is required (max 100 characters).");
+        var renderings = (req.EnAccepted ?? []).Select(r => r?.Trim() ?? string.Empty).ToArray();
+        if (renderings.Length is 0 or > 10 || renderings.Any(r => r.Length is 0 or > 100))
+            return Problems.Validation("enAccepted", "Give 1-10 accepted English renderings, each 1-100 characters.");
+        var mode = req.MatchMode ?? GlossaryMatchModes.Exact;
+        if (!GlossaryMatchModes.All.Contains(mode)) return Problems.Validation("matchMode", "Match mode must be exact or prefix.");
+        if ((req.Note?.Length ?? 0) > 500) return Problems.Validation("note", "The note is too long (max 500 characters).");
+        g.MkTerm = term;
+        g.MkTermKey = term.ToLowerInvariant();
+        g.EnAcceptedJson = JsonSerializer.Serialize(renderings.Distinct(StringComparer.OrdinalIgnoreCase).ToArray(), TranslationWorkflow.Json);
+        g.MatchMode = mode;
+        g.Note = string.IsNullOrWhiteSpace(req.Note) ? null : req.Note.Trim();
+        return null;
+    }
+
+    private static IResult DuplicateTerm() => Results.Problem("A glossary term with this Macedonian text already exists.", statusCode: StatusCodes.Status409Conflict);
+
+    private static async Task<IResult> CreateGlossaryTerm(GlossaryRequest req, ClaimsPrincipal user, ContentDb db, TimeProvider clock)
+    {
+        var g = new GlossaryTerm { Id = Guid.NewGuid(), Active = true, UpdatedBy = ActorOf(user).Id, UpdatedAt = clock.GetUtcNow() };
+        if (ApplyGlossary(g, req) is { } bad) return bad;
+        if (await db.GlossaryTerms.AnyAsync(x => x.MkTermKey == g.MkTermKey)) return DuplicateTerm();
+        db.GlossaryTerms.Add(g);
+        try { await db.SaveChangesAsync(); }
+        catch (DbUpdateException ex) when (DbErrors.IsUniqueViolation(ex)) { return DuplicateTerm(); }
+        return Results.Created($"/api/v1/cms/glossary/{g.Id}", GlossaryView(g));
+    }
+
+    private static async Task<IResult> UpdateGlossaryTerm(Guid id, GlossaryRequest req, ClaimsPrincipal user, ContentDb db, TimeProvider clock)
+    {
+        var g = await db.GlossaryTerms.FirstOrDefaultAsync(x => x.Id == id);
+        if (g is null) return Results.NotFound();
+        if (ApplyGlossary(g, req) is { } bad) return bad;
+        if (req.Active is { } active) g.Active = active;
+        if (await db.GlossaryTerms.AnyAsync(x => x.MkTermKey == g.MkTermKey && x.Id != id)) return DuplicateTerm();
+        g.UpdatedBy = ActorOf(user).Id; g.UpdatedAt = clock.GetUtcNow();
+        try { await db.SaveChangesAsync(); }
+        catch (DbUpdateException ex) when (DbErrors.IsUniqueViolation(ex)) { return DuplicateTerm(); }
+        return Results.Ok(GlossaryView(g));
+    }
+
+    private static async Task<IResult> DeactivateGlossaryTerm(Guid id, ClaimsPrincipal user, ContentDb db, TimeProvider clock)
+    {
+        var g = await db.GlossaryTerms.FirstOrDefaultAsync(x => x.Id == id);
+        if (g is null) return Results.NotFound();
+        if (g.Active)
+        {
+            g.Active = false; g.UpdatedBy = ActorOf(user).Id; g.UpdatedAt = clock.GetUtcNow();
+            await db.SaveChangesAsync();
+        }
+        return Results.Ok(GlossaryView(g));
     }
 
     // ---- sources

@@ -28,6 +28,7 @@ section { margin: 1.5rem 0; } .card { border: 1px solid var(--line); border-radi
 .tabs button { background: #fff; color: var(--accent); } .tabs button[aria-selected=true] { background: var(--accent); color: #fff; }
 .muted { color: var(--muted); } .error { color: var(--err); } .ok { color: var(--ok); } .empty { color: var(--muted); font-style: italic; }
 .badge { display: inline-block; margin-right: .35rem; padding: 0 .5rem; border-radius: 1rem; font-size: .85rem; border: 1px solid var(--line); background: #fff; }
+.badge.check-error { background: #fee4e2; border-color: #b42318; } .badge.check-warning { background: #fef0c7; border-color: #b54708; } .badge.check-ack { background: #e4e7ec; }
 .badge.approved { background: #d1fadf; } .badge.founder_checked { background: #fef0c7; } .badge.machine_draft { background: #e4e7ec; }
 .tag { margin-left: .4rem; font-size: .8rem; color: var(--muted); } .who { margin-left: auto; }
 abbr { text-decoration: none; }

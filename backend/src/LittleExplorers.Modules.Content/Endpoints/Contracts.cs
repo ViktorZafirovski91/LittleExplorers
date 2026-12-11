@@ -25,3 +25,9 @@ public sealed record ReportRequest(string? ReasonCode, string? Locale, int? Revi
 
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record ReportActionRequest(string? Note);
+
+[JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
+public sealed record AcknowledgeRequest(string? Note);
+
+[JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
+public sealed record GlossaryRequest(string MkTerm, string[]? EnAccepted, string? MatchMode, string? Note, bool? Active);

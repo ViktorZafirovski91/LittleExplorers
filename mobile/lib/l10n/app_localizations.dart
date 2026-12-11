@@ -986,4 +986,94 @@ AppLocalizations lookupAppLocalizations(Locale locale) {
   /// In en, this message translates to:
   /// **'That didn\'t work. Check your internet and try again.'**
   String get reportFailed;
+
+  /// No description provided for @dashboardTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Family dashboard'**
+  String get dashboardTitle;
+
+  /// No description provided for @dashboardPeriodWeek.
+  ///
+  /// In en, this message translates to:
+  /// **'7 days'**
+  String get dashboardPeriodWeek;
+
+  /// No description provided for @dashboardPeriodMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'30 days'**
+  String get dashboardPeriodMonth;
+
+  /// No description provided for @dashboardPeriodAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All time'**
+  String get dashboardPeriodAll;
+
+  /// No description provided for @dashboardLastActivity.
+  ///
+  /// In en, this message translates to:
+  /// **'Last activity: {date}'**
+  String dashboardLastActivity(String date);
+
+  /// No description provided for @dashboardNoActivityYet.
+  ///
+  /// In en, this message translates to:
+  /// **'No activity yet.'**
+  String get dashboardNoActivityYet;
+
+  /// No description provided for @dashboardEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing explored in this period.'**
+  String get dashboardEmpty;
+
+  /// No description provided for @dashboardRecentFavorites.
+  ///
+  /// In en, this message translates to:
+  /// **'Recent favourites'**
+  String get dashboardRecentFavorites;
+
+  /// No description provided for @dashboardNoFavorites.
+  ///
+  /// In en, this message translates to:
+  /// **'No favourites yet.'**
+  String get dashboardNoFavorites;
+
+  /// No description provided for @dashboardRecentQuizzes.
+  ///
+  /// In en, this message translates to:
+  /// **'Recent quizzes'**
+  String get dashboardRecentQuizzes;
+
+  /// No description provided for @dashboardNoQuizzes.
+  ///
+  /// In en, this message translates to:
+  /// **'No quizzes in this period.'**
+  String get dashboardNoQuizzes;
+
+  /// No description provided for @dashboardQuizScore.
+  ///
+  /// In en, this message translates to:
+  /// **'{correct} of {total}'**
+  String dashboardQuizScore(int correct, int total);
+
+  /// No description provided for @dashboardLoadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'This child\'s activity could not be loaded.'**
+  String get dashboardLoadFailed;
+
+  /// No description provided for @dashboardAccountSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Account and data'**
+  String get dashboardAccountSection;
+
+  /// No description provided for @dashboardAccountSettings.
+  ///
+  /// In en, this message translates to:
+  /// **'Account settings and deletion'**
+  String get dashboardAccountSettings;
 }
