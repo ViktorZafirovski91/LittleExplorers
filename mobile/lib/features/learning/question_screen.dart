@@ -59,6 +59,10 @@ class _QuestionScreenState extends State<QuestionScreen> with WidgetsBindingObse
   late String _band = defaultBand(widget.ageBand);
   final _scroll = ScrollController();
 
+  // F03-R4/R5: the language shown for this question, or null for both at once. In memory for this view only; the question
+  // (same id) stays on screen when it changes, so the child keeps their place, quiz and favourite.
+  late String? _language = widget.item.language;
+
   // One question_opened per visit, sent when the child leaves or the app goes to the background.
   bool _meaningful = false;
   bool _reported = false;
@@ -125,6 +129,15 @@ class _QuestionScreenState extends State<QuestionScreen> with WidgetsBindingObse
     super.dispose();
   }
 
+  /// The version in the chosen language (the first one when both are shown).
+  LibraryQuestion get _current {
+    final versions = widget.library.versions(widget.item.question.id);
+    for (final v in versions) {
+      if (v.language == (_language ?? widget.item.language)) return v;
+    }
+    return widget.item;
+  }
+
   Future<void> _toggleFavorite() async {
     final t = AppLocalizations.of(context)!;
     final messenger = ScaffoldMessenger.of(context);
@@ -135,12 +148,27 @@ class _QuestionScreenState extends State<QuestionScreen> with WidgetsBindingObse
       ..showSnackBar(SnackBar(content: Text(outcome == FavoriteOutcome.limitReached ? t.favoriteLimit : t.saveFailed)));
   }
 
+  Widget _levelPicker(AppLocalizations t) => Semantics(
+        label: t.levelPickerLabel,
+        child: SegmentedButton<String>(
+          key: const Key('level-picker'),
+          showSelectedIcon: false,
+          segments: [
+            for (final band in ageBands) ButtonSegment(value: band, label: Text(t.levelAges(band)), tooltip: t.levelAges(band)),
+          ],
+          selected: {_band},
+          onSelectionChanged: (s) => setState(() => _band = s.first),
+        ),
+      );
+
   @override
   Widget build(BuildContext context) {
     final t = AppLocalizations.of(context)!;
     final theme = Theme.of(context);
-    final question = widget.item.question;
-    final levels = question.levels!; // locked questions never open this screen
+    final shown = _current;
+    final question = shown.question;
+    final versions = widget.library.versions(question.id);
+    final bilingual = _language == null && versions.length > 1;
     final related = widget.library.related(question.id);
     return Scaffold(
       appBar: AppBar(title: Text(question.title), actions: [
@@ -160,35 +188,33 @@ class _QuestionScreenState extends State<QuestionScreen> with WidgetsBindingObse
         ),
       ]),
       body: ListView(controller: _scroll, padding: const EdgeInsets.all(16), children: [
-        Text(question.title, style: theme.textTheme.headlineSmall),
-        if (widget.item.isFallback) ...[
-          const SizedBox(height: 8),
-          Row(key: const Key('fallback-label'), children: [
-            const NotInYourLanguageLabel(),
-            const SizedBox(width: 8),
-            Expanded(child: Text(t.fallbackLabel(languageName(t, widget.item.language)))),
-          ]),
-        ],
-        if ((question.shortAnswer ?? '').isNotEmpty) ...[
-          const SizedBox(height: 12),
-          Text(question.shortAnswer!, key: const Key('short-answer'), style: theme.textTheme.titleMedium),
-        ],
-        const SizedBox(height: 16),
-        Semantics(
-          label: t.levelPickerLabel,
-          child: SegmentedButton<String>(
-            key: const Key('level-picker'),
-            showSelectedIcon: false,
-            segments: [
-              for (final band in ageBands)
-                ButtonSegment(value: band, label: Text(t.levelAges(band)), tooltip: t.levelAges(band)),
-            ],
-            selected: {_band},
-            onSelectionChanged: (s) => setState(() => _band = s.first),
+        if (versions.length > 1) ...[
+          Semantics(
+            label: t.languageSwitchLabel,
+            child: SegmentedButton<String?>(
+              key: const Key('language-switch'),
+              showSelectedIcon: false,
+              segments: [
+                for (final v in versions) ButtonSegment<String?>(value: v.language, label: Text(languageName(t, v.language))),
+                ButtonSegment<String?>(value: null, label: Text(t.bothLanguages)),
+              ],
+              selected: {_language},
+              onSelectionChanged: (s) => setState(() => _language = s.first),
+            ),
           ),
-        ),
-        const SizedBox(height: 12),
-        Text(levels.forBand(_band), key: const Key('level-text'), style: theme.textTheme.bodyLarge),
+          const SizedBox(height: 16),
+        ],
+        if (bilingual) ...[
+          _levelPicker(t),
+          const SizedBox(height: 16),
+          for (final v in versions)
+            Container(
+              key: Key('bilingual-${v.language}'),
+              margin: const EdgeInsetsDirectional.only(bottom: 16),
+              child: _QuestionText(item: v, band: _band, heading: languageName(t, v.language)),
+            ),
+        ] else
+          _QuestionText(key: const Key('single-text'), item: shown, band: _band, picker: _levelPicker(t)),
         if ((question.learningObjective ?? '').isNotEmpty) ...[
           const SizedBox(height: 16),
           Text(t.learningGoal, style: theme.textTheme.titleSmall),
@@ -203,7 +229,7 @@ class _QuestionScreenState extends State<QuestionScreen> with WidgetsBindingObse
             onPressed: () {
               _meaningful = true; // starting the quiz counts as meaningfully viewed
               Navigator.of(context).push(MaterialPageRoute<void>(
-                builder: (_) => QuizScreen(item: widget.item, activity: widget.activity),
+                builder: (_) => QuizScreen(item: shown, activity: widget.activity),
               ));
             },
           ),
@@ -216,7 +242,7 @@ class _QuestionScreenState extends State<QuestionScreen> with WidgetsBindingObse
               key: const Key('report-problem'),
               icon: const Icon(Icons.flag_outlined),
               label: Text(t.reportProblem),
-              onPressed: () => reportProblem(context, widget.activity.reports!, questionId: question.id, locale: widget.item.language),
+              onPressed: () => reportProblem(context, widget.activity.reports!, questionId: question.id, locale: shown.language),
             ),
           ),
         ],
@@ -236,5 +262,41 @@ class _QuestionScreenState extends State<QuestionScreen> with WidgetsBindingObse
         ],
       ]),
     );
+  }
+}
+
+/// Title, fallback label, short answer and the chosen level of one language version. With [picker] (single-language view) the
+/// level picker sits between the short answer and the level text; [heading] names the language in the bilingual view.
+class _QuestionText extends StatelessWidget {
+  const _QuestionText({super.key, required this.item, required this.band, this.picker, this.heading});
+  final LibraryQuestion item;
+  final String band;
+  final Widget? picker;
+  final String? heading;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = AppLocalizations.of(context)!;
+    final theme = Theme.of(context);
+    final question = item.question;
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      if (heading != null) Text(heading!, style: theme.textTheme.labelLarge),
+      Text(question.title, style: theme.textTheme.headlineSmall),
+      if (item.isFallback) ...[
+        const SizedBox(height: 8),
+        Row(key: const Key('fallback-label'), children: [
+          const NotInYourLanguageLabel(),
+          const SizedBox(width: 8),
+          Expanded(child: Text(t.fallbackLabel(languageName(t, item.language)))),
+        ]),
+      ],
+      if ((question.shortAnswer ?? '').isNotEmpty) ...[
+        const SizedBox(height: 12),
+        Text(question.shortAnswer!, key: const Key('short-answer'), style: theme.textTheme.titleMedium),
+      ],
+      if (picker != null) ...[const SizedBox(height: 16), picker!],
+      const SizedBox(height: 12),
+      Text(question.levels!.forBand(band), key: const Key('level-text'), style: theme.textTheme.bodyLarge),
+    ]);
   }
 }
