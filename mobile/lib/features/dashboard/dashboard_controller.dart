@@ -61,7 +61,11 @@ class DashboardController extends ChangeNotifier {
       result = LoadState.failed; // the card shows a retry; the failure kind adds nothing for the parent here
     }
     if (generation != _generation) return;
-    if (activity != null) _data[id] = activity;
+    if (activity != null) {
+      _data[id] = activity;
+    } else {
+      _data.remove(id); // never show stale numbers next to a failure
+    }
     _states[id] = result;
     notifyListeners();
   }

@@ -165,7 +165,7 @@ class _ChildCard extends StatelessWidget {
               ]),
             const SizedBox(height: 12),
             Text(t.dashboardRecentFavorites, style: theme.textTheme.titleSmall),
-            if (summary.favorites.isEmpty) Text(t.dashboardNoFavorites, key: Key('dash-no-favorites-$id')),
+            if (summary.favorites.isEmpty && screen.learning.library != null) Text(t.dashboardNoFavorites, key: Key('dash-no-favorites-$id')),
             for (final f in summary.favorites)
               ListTile(
                 key: Key('dash-fav-$id-${f.questionId}'),
@@ -177,7 +177,7 @@ class _ChildCard extends StatelessWidget {
               ),
             const SizedBox(height: 8),
             Text(t.dashboardRecentQuizzes, style: theme.textTheme.titleSmall),
-            if (summary.recentQuizzes.isEmpty) Text(t.dashboardNoQuizzes, key: Key('dash-no-quizzes-$id')),
+            if (summary.recentQuizzes.isEmpty && screen.learning.library != null) Text(t.dashboardNoQuizzes, key: Key('dash-no-quizzes-$id')),
             for (final q in summary.recentQuizzes)
               ListTile(
                 key: Key('dash-quiz-$id-${q.questionId}'),
