@@ -110,6 +110,22 @@ public sealed class LearningTests(LearningApiFactory factory) : IClassFixture<Le
         Assert.Equal(3, quiz.GetProperty("bestCorrect").GetInt32());
     }
 
+    [Fact] // F05: latestQuizAt is the newest quiz_completed time, independent of arrival order and of question opens
+    public async Task LatestQuizAt_is_the_newest_quiz_completion_time()
+    {
+        var (c, p) = await ParentWithProfileAsync();
+        var newest = DateTimeOffset.UtcNow.AddMinutes(-5);
+        await Send(c, p, Ev("quiz_completed", Q1, e => { e["correct"] = 3; e["total"] = 3; e["occurredAt"] = newest; }));
+        await Send(c, p, Ev("quiz_completed", Q1, e => { e["correct"] = 0; e["total"] = 3; e["occurredAt"] = DateTimeOffset.UtcNow.AddMinutes(-60); }));
+        await Send(c, p, Ev("question_opened", Q1, e => e["occurredAt"] = DateTimeOffset.UtcNow.AddMinutes(-1)));
+        await Send(c, p, Ev("question_opened", Q2));
+
+        var progress = await ProgressAsync(c, p);
+        var at = Question(progress, Q1).GetProperty("quiz").GetProperty("latestQuizAt").GetDateTimeOffset();
+        Assert.True(Math.Abs((at - newest).TotalSeconds) < 1, $"latestQuizAt {at} should be {newest}");
+        Assert.False(Question(progress, Q2).TryGetProperty("quiz", out var none) && none.ValueKind != JsonValueKind.Null); // no quiz, no timestamp
+    }
+
     [Fact] // a quiz that changed size between releases restarts "best"
     public async Task Best_restarts_when_the_quiz_size_changes()
     {

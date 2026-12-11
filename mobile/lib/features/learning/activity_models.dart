@@ -2,17 +2,21 @@
 library;
 
 class QuizScore {
-  const QuizScore({required this.attempts, required this.total, required this.bestCorrect, required this.latestCorrect});
+  const QuizScore({required this.attempts, required this.total, required this.bestCorrect, required this.latestCorrect, this.latestQuizAt});
   factory QuizScore.fromJson(Map<String, dynamic> json) => QuizScore(
         attempts: json['attempts'] as int,
         total: json['total'] as int,
         bestCorrect: json['bestCorrect'] as int,
         latestCorrect: json['latestCorrect'] as int,
+        latestQuizAt: json['latestQuizAt'] == null ? null : DateTime.parse(json['latestQuizAt'] as String),
       );
   final int attempts;
   final int total;
   final int bestCorrect;
   final int latestCorrect;
+
+  /// When the newest quiz of this question was completed; null from an older server (F05 period counts).
+  final DateTime? latestQuizAt;
 }
 
 class QuestionProgress {

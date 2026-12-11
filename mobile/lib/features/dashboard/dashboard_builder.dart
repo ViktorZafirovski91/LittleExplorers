@@ -64,8 +64,9 @@ const dashboardListLimit = 5;
 
 /// Pure aggregation for one child, no I/O (F05-R1, R2).
 ///
-/// Known data limit: progress has no per-quiz timestamp, so the period filter uses the question's `lastOpenedAt` for both
-/// question and quiz counts. A question without `lastOpenedAt` only counts in [DashboardPeriod.all]. The window is
+/// Question counts use the question's `lastOpenedAt`; quiz counts use the quiz's own `latestQuizAt` (exact: questions whose
+/// newest quiz is in the period). Fallback for an older server without `latestQuizAt`: the question's `lastOpenedAt`.
+/// An item without a usable date only counts in [DashboardPeriod.all]. The window is
 /// inclusive: activity exactly `days` days before [now] still counts. [library] may be null (release not loaded yet):
 /// then categories and titles are unavailable and counted as zero / skipped.
 DashboardSummary buildDashboard({
@@ -77,11 +78,9 @@ DashboardSummary buildDashboard({
 }) {
   final days = period.days;
   final cutoff = days == null ? null : now.subtract(Duration(days: days));
-  bool inPeriod(QuestionProgress q) {
-    if (cutoff == null) return true;
-    final at = q.lastOpenedAt;
-    return at != null && !at.isBefore(cutoff);
-  }
+  bool within(DateTime? at) => cutoff == null || (at != null && !at.isBefore(cutoff));
+  bool inPeriod(QuestionProgress q) => within(q.lastOpenedAt);
+  DateTime? quizAt(QuestionProgress q) => q.quiz?.latestQuizAt ?? q.lastOpenedAt;
 
   final active = progress.questions.where(inPeriod).toList();
   final categories = <String>{};
@@ -98,9 +97,9 @@ DashboardSummary buildDashboard({
     if (at != null && (lastActivity == null || at.isAfter(lastActivity))) lastActivity = at;
   }
 
-  final withQuiz = active.where((q) => q.quiz != null).toList()
+  final withQuiz = progress.questions.where((q) => q.quiz != null && within(quizAt(q))).toList()
     ..sort((a, b) {
-      final x = a.lastOpenedAt, y = b.lastOpenedAt;
+      final x = quizAt(a), y = quizAt(b);
       if (x == null || y == null) return x == null && y == null ? 0 : (x == null ? 1 : -1);
       return y.compareTo(x);
     });
@@ -126,7 +125,7 @@ DashboardSummary buildDashboard({
     quizzes: withQuiz.length,
     categories: categories.length,
     lastActivity: lastActivity,
-    hasActivity: active.isNotEmpty,
+    hasActivity: active.isNotEmpty || withQuiz.isNotEmpty,
     favorites: favorites,
     recentQuizzes: recentQuizzes,
   );
