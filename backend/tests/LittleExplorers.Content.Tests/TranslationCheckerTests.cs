@@ -51,6 +51,15 @@ public sealed class TranslationCheckerTests
     [InlineData("5 и 7", "5", "number_missing:error")]                                // a lost number
     [InlineData("пет", "six", "number_missing:warning,number_extra:warning")]         // word-only differences are warnings
     [InlineData("5 деца", "six children", "number_missing:error,number_extra:warning")] // a digit is involved: error
+    // QA re-run (F02): a dropped minus sign and a changed scale word used to pass silently.
+    [InlineData("-18 °C", "-18 °C", "")]
+    [InlineData("−18 °C", "-18 °C", "")]                                              // Unicode minus = hyphen-minus
+    [InlineData("-18 °C", "18 °C", "number_missing:error,number_extra:error")]        // sign lost: a different temperature
+    [InlineData("Од 2-3 дена", "From 2-3 days", "")]                                  // a range hyphen is not a minus
+    [InlineData("150 милиони км", "150 million km", "")]
+    [InlineData("1,5 милијарди луѓе", "1.5 billion people", "")]
+    [InlineData("2 милиони", "2 billion", "number_missing:error,number_extra:error")] // scale changed
+    [InlineData("2 милиони", "2", "number_missing:error,number_extra:error")]         // scale lost
     public void Numbers_and_units_are_compared_as_multisets(string mk, string en, string expected) =>
         Assert.Equal(expected, Numbers(mk, en));
 

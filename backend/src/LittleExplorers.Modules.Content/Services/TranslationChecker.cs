@@ -207,11 +207,27 @@ public static class TranslationChecker
         foreach (Match m in NumberToken.Matches(text))
         {
             var values = ParseNumberToken(m.Value);
-            var (unit, unitEnd) = UnitAfter(text, m.Index + m.Length);
+            // A minus sign directly before the number ("-5 °C", "−18 °C") is part of the value; a hyphen in a range ("2-3") is not.
+            var negative = m.Index > 0 && text[m.Index - 1] is '-' or '\u2212'
+                && (m.Index == 1 || char.IsWhiteSpace(text[m.Index - 2]) || text[m.Index - 2] is '(' or '[');
+            var start = negative ? m.Index - 1 : m.Index;
+            if (negative) values[0] = Normalize("-" + values[0]);
+            // "150 милиони" / "2 million": the scale word multiplies the last number, so 2 million and 2 billion differ.
+            var end = m.Index + m.Length;
+            if (ScaleAfter(text, end) is { } scale)
+            {
+                if (decimal.TryParse(values[^1], NumberStyles.AllowDecimalPoint | NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out var d)
+                    && Math.Abs(d) < 1_000_000_000_000m)
+                    values[^1] = Normalize((d * scale.Factor).ToString(CultureInfo.InvariantCulture));
+                else
+                    values[^1] += scale.Factor == 1_000_000m ? "e6" : "e9";
+                end = scale.End;
+            }
+            var (unit, unitEnd) = UnitAfter(text, end);
             for (var i = 0; i < values.Count; i++)
             {
                 var last = i == values.Count - 1;
-                result.Add(new Quantity(values[i], last ? unit : null, QuantityKind.Digits, Context(text, m.Index, (last ? unitEnd : m.Index + m.Length) - m.Index)));
+                result.Add(new Quantity(values[i], last ? unit : null, QuantityKind.Digits, Context(text, start, (last ? unitEnd : m.Index + m.Length) - start)));
             }
         }
         result.AddRange(ExtractNumberWords(text));
@@ -270,7 +286,7 @@ public static class TranslationChecker
     }
 
     private static string Normalize(string number) =>
-        decimal.TryParse(number, NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out var d)
+        decimal.TryParse(number, NumberStyles.AllowDecimalPoint | NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out var d)
             ? d.ToString("0.############################", CultureInfo.InvariantCulture)
             : number.TrimStart('0');
 
@@ -303,6 +319,17 @@ public static class TranslationChecker
         .Select(x => (x.Canonical, new Regex(@"\G(?:" + (x.Spelling.Contains('(') ? x.Spelling : Regex.Escape(x.Spelling)) + @")(?![\p{L}\d])",
             RegexOptions.Compiled | RegexOptions.CultureInvariant | RegexOptions.IgnoreCase)))
         .ToArray();
+
+    private static readonly Regex ScalePattern = new(@"\G(?:(?<m>милион(?:а|и)?|million)|(?<b>милијард(?:а|и)|billion))(?![\p{L}\d])",
+        RegexOptions.Compiled | RegexOptions.CultureInvariant | RegexOptions.IgnoreCase);
+
+    private static (decimal Factor, int End)? ScaleAfter(string text, int position)
+    {
+        var start = position < text.Length && text[position] is ' ' or '\u00A0' ? position + 1 : position;
+        var m = ScalePattern.Match(text, start);
+        if (!m.Success) return null;
+        return (m.Groups["m"].Success ? 1_000_000m : 1_000_000_000m, start + m.Length);
+    }
 
     private static (string? Unit, int End) UnitAfter(string text, int position)
     {
