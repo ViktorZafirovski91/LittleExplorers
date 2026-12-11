@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 
+import '../../core/bilingual_store.dart';
 import '../../core/locale_store.dart';
 import '../../core/token_store.dart';
 import '../language/locale_resolution.dart';
@@ -10,14 +11,25 @@ enum SessionMode { loading, chooseLanguage, signedOut, parent, child }
 
 /// App-level state for F01: who is signed in and whether the device is in parent or child mode.
 class SessionController extends ChangeNotifier {
-  SessionController(this.repository, {ModeStore? modeStore, LocaleStore? localeStore, String? deviceLocale})
+  SessionController(this.repository, {ModeStore? modeStore, LocaleStore? localeStore, BilingualStore? bilingualStore, String? deviceLocale})
       : _modeStore = modeStore ?? MemoryModeStore(),
         _localeStore = localeStore ?? MemoryLocaleStore(),
+        _bilingualStore = bilingualStore ?? MemoryBilingualStore(),
         deviceLanguage = matchSupportedLanguage(deviceLocale ?? PlatformDispatcher.instance.locale.toLanguageTag()) ?? 'en';
 
   final AccountsRepository repository;
   final ModeStore _modeStore;
   final LocaleStore _localeStore;
+  final BilingualStore _bilingualStore;
+
+  /// Parent setting for the bilingual "Both" view on the question screen (F03-R4). On unless a parent turned it off.
+  bool bilingualEnabled = true;
+
+  Future<void> setBilingualEnabled(bool enabled) async {
+    bilingualEnabled = enabled;
+    notifyListeners();
+    await _bilingualStore.write(enabled);
+  }
 
   /// Supported language closest to the device locale (English if unsupported); pre-selects the first-launch picker.
   final String deviceLanguage;
@@ -54,6 +66,7 @@ class SessionController extends ChangeNotifier {
 
   Future<void> start() async {
     appLanguageChoice ??= matchSupportedLanguage(await _localeStore.read());
+    bilingualEnabled = await _bilingualStore.read() ?? true;
     if (appLanguageChoice == null) {
       mode = SessionMode.chooseLanguage;
       notifyListeners();

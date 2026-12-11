@@ -301,6 +301,12 @@ class AppLocalizationsMk extends AppLocalizations {
   String get languageSwitchLabel => 'Јазик на ова прашање';
 
   @override
+  String get bilingualSetting => 'Прикажи ги двата јазика';
+
+  @override
+  String get bilingualSettingHelp => 'Дозволува детето да го види прашањето на два јазика одеднаш. Исклучи за еден јазик по прашање.';
+
+  @override
   String get bothLanguages => 'Двата';
 
   @override

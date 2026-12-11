@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:little_explorers/features/learning/activity_controller.dart';
+import 'package:little_explorers/features/learning/bilingual_scope.dart';
 import 'package:little_explorers/features/learning/library.dart';
 import 'package:little_explorers/features/learning/question_screen.dart';
 import 'package:little_explorers/l10n/app_localizations.dart';
@@ -17,12 +18,13 @@ ContentLibrary buildLibrary({String requested = 'mk'}) => ContentLibrary(request
       'en': releaseOf('en', 1, [questionJson(both, suffix: ' EN'), questionJson('c0000000-0000-4000-8000-000000000003', suffix: ' EN')]),
     });
 
-Future<ActivityController> open(WidgetTester tester, ContentLibrary library, String id) async {
+Future<ActivityController> open(WidgetTester tester, ContentLibrary library, String id, {bool bilingual = true}) async {
   final activity = ActivityController(FakeLearningRepository());
   await tester.pumpWidget(MaterialApp(
     locale: const Locale('en'),
     localizationsDelegates: [AppLocalizations.delegate, ...GlobalMaterialLocalizations.delegates],
     supportedLocales: AppLocalizations.supportedLocales,
+    builder: (context, child) => BilingualScope(enabled: bilingual, child: child!),
     home: QuestionScreen(library: library, item: library.byId(id)!, ageBand: '5-7', activity: activity),
   ));
   await tester.pumpAndSettle();
@@ -73,6 +75,22 @@ void main() {
       expect(find.byKey(const Key('level-picker')), findsOneWidget);
       expect(find.text('Kid $both MK'), findsOneWidget);
       expect(find.text('Kid $both EN'), findsOneWidget);
+    });
+
+    testWidgets('parent setting off: no Both option, single-language switch still works (F03-R4/R5)', (tester) async {
+      await open(tester, buildLibrary(), both, bilingual: false);
+      final switcher = find.byKey(const Key('language-switch'));
+      expect(find.descendant(of: switcher, matching: find.text('Both')), findsNothing);
+      expect(find.byKey(const Key('bilingual-mk')), findsNothing);
+      await tester.tap(find.descendant(of: switcher, matching: find.text('English')));
+      await tester.pumpAndSettle();
+      expect(find.text('Title $both EN'), findsWidgets);
+      expect(find.byKey(const Key('bilingual-en')), findsNothing);
+    });
+
+    testWidgets('parent setting on (default without a scope) keeps the Both option', (tester) async {
+      await open(tester, buildLibrary(), both);
+      expect(find.descendant(of: find.byKey(const Key('language-switch')), matching: find.text('Both')), findsOneWidget);
     });
 
     testWidgets('no switch when only one language has text', (tester) async {

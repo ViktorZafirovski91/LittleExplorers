@@ -88,6 +88,8 @@
   "tryAgain": "Обиди се повторно",
   "levelAges": "Возраст {band}",
   "languageSwitchLabel": "Јазик на ова прашање",
+  "bilingualSetting": "Прикажи ги двата јазика",
+  "bilingualSettingHelp": "Дозволува детето да го види прашањето на два јазика одеднаш. Исклучи за еден јазик по прашање.",
   "bothLanguages": "Двата",
   "levelPickerLabel": "Ниво на објаснување",
   "learningGoal": "Што ќе научиш",
