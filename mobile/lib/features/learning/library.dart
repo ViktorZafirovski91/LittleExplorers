@@ -45,6 +45,16 @@ class ContentLibrary {
   List<LibraryQuestion> get all => _byId.values.toList();
   LibraryQuestion? byId(String id) => _byId[id];
 
+  /// F03-R4/R5: the same question (same language-neutral id) in every language that has readable text for it, learning
+  /// language first. Only questions already in the loaded releases appear, so unapproved text is never offered.
+  List<LibraryQuestion> versions(String id) {
+    final order = [requested, ...supportedLanguages.where((l) => l != requested)];
+    return [
+      for (final language in order)
+        if (_index[language]?[id] case final q? when q.hasText) LibraryQuestion(q, language, isFallback: language != requested),
+    ];
+  }
+
   List<LibraryQuestion> inCategory(String categoryId) => [for (final q in _byId.values) if (q.question.categoryId == categoryId) q];
 
   /// F04-R1 daily question (ADR-0007 section 1): the free question with text whose hash of (date, id) is lowest, so it is the

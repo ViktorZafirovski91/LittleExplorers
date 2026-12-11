@@ -87,6 +87,8 @@
   "loadFailed": "Прашањата не можеа да се вчитаат во моментов.",
   "tryAgain": "Обиди се повторно",
   "levelAges": "Возраст {band}",
+  "languageSwitchLabel": "Јазик на ова прашање",
+  "bothLanguages": "Двата",
   "levelPickerLabel": "Ниво на објаснување",
   "learningGoal": "Што ќе научиш",
   "sourcesTitle": "Од каде е ова",

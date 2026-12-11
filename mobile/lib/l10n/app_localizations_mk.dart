@@ -298,6 +298,12 @@ class AppLocalizationsMk extends AppLocalizations {
   }
 
   @override
+  String get languageSwitchLabel => 'Јазик на ова прашање';
+
+  @override
+  String get bothLanguages => 'Двата';
+
+  @override
   String get levelPickerLabel => 'Ниво на објаснување';
 
   @override
