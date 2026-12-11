@@ -1,10 +1,6 @@
-namespace LittleExplorers.Modules.Identity.Services;
+using LittleExplorers.SharedKernel;
 
-/// <summary>Plan limit on child profiles. F06 (subscriptions) will provide the real implementation.</summary>
-public interface IProfileLimitProvider
-{
-    Task<int> GetLimitAsync(Guid familyId, CancellationToken ct = default);
-}
+namespace LittleExplorers.Modules.Identity.Services;
 
 public sealed class FamilyOptions
 {
@@ -16,6 +12,7 @@ public sealed class FamilyOptions
     public string[] Avatars { get; set; } = ["fox", "owl", "bear", "cat", "dog", "panda", "lion", "frog"];
 }
 
+/// <summary>Fallback for hosts without Billing; Billing replaces it with plan-based limits (ADR-0009 section 4).</summary>
 public sealed class ConfiguredProfileLimitProvider(Microsoft.Extensions.Options.IOptions<FamilyOptions> options)
     : IProfileLimitProvider
 {

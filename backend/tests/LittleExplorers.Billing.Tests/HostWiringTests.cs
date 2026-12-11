@@ -65,4 +65,53 @@ public sealed class HostWiringTests
         using var scope = factory.Services.CreateScope();
         Assert.IsType<EntitlementService>(scope.ServiceProvider.GetRequiredService<IEntitlementReader>());
     }
+
+    [Fact]
+    public void The_full_host_resolves_the_plan_based_profile_limit_not_the_configured_fallback()
+    {
+        using var factory = new WebApplicationFactory<Program>().WithWebHostBuilder(b =>
+        {
+            b.UseSetting("ConnectionStrings:Identity", "Host=unused");
+            b.ConfigureServices(s => s.RemoveAll<IHostedService>());
+        });
+        using var scope = factory.Services.CreateScope();
+        Assert.IsType<PlanLimitProvider>(scope.ServiceProvider.GetRequiredService<IProfileLimitProvider>());
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void Billing_wins_the_profile_limit_in_any_order_and_Identitys_fallback_stays_without_a_database(bool fallbackFirst)
+    {
+        var withDb = Config(("ConnectionStrings:Billing", "Host=unused"));
+        var services = new ServiceCollection();
+        services.AddSingleton(withDb);
+        if (fallbackFirst) services.TryAddScoped<IProfileLimitProvider, FallbackLimit>();
+        services.AddBillingModule(withDb);
+        services.TryAddScoped<IProfileLimitProvider, FallbackLimit>();
+        using var provider = services.BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true });
+        using var scope = provider.CreateScope();
+        Assert.IsType<PlanLimitProvider>(scope.ServiceProvider.GetRequiredService<IProfileLimitProvider>());
+
+        var noDb = new ServiceCollection();
+        var empty = Config();
+        noDb.AddSingleton(empty);
+        noDb.AddBillingModule(empty);
+        noDb.TryAddScoped<IProfileLimitProvider, FallbackLimit>();
+        using var plain = noDb.BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true });
+        using var plainScope = plain.CreateScope();
+        Assert.IsType<FallbackLimit>(plainScope.ServiceProvider.GetRequiredService<IProfileLimitProvider>());
+    }
+
+    private sealed class FallbackLimit : IProfileLimitProvider
+    {
+        public Task<int> GetLimitAsync(Guid familyId, CancellationToken ct = default) => Task.FromResult(1);
+    }
+
+    [Theory]
+    [InlineData(EntitlementPlan.Free, 1)]
+    [InlineData(EntitlementPlan.Premium, 1)]
+    [InlineData(EntitlementPlan.Family, 4)]
+    public void Plan_limits_match_the_accepted_defaults(EntitlementPlan plan, int expected) =>
+        Assert.Equal(expected, PlanLimits.MaxProfiles(plan));
 }

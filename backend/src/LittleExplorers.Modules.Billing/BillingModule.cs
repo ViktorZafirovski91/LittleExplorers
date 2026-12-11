@@ -1,4 +1,5 @@
 using LittleExplorers.Modules.Billing.Data;
+using LittleExplorers.Modules.Billing.Endpoints;
 using LittleExplorers.Modules.Billing.Services;
 using LittleExplorers.SharedKernel;
 using Microsoft.AspNetCore.Routing;
@@ -29,9 +30,15 @@ public static class BillingModule
             // Replace, not TryAdd: Billing wins whatever the registration order, so the stub is never kept by accident (ADR-0009 section 4).
             // Without a connection (no database) the stub from SharedKernel stays and its config flags keep working.
             services.Replace(ServiceDescriptor.Scoped<IEntitlementReader, EntitlementService>());
+            services.Replace(ServiceDescriptor.Scoped<IProfileLimitProvider, PlanLimitProvider>());
         }
         return services;
     }
 
-    public static IEndpointRouteBuilder MapBillingEndpoints(this IEndpointRouteBuilder routes) => routes;
+    public static IEndpointRouteBuilder MapBillingEndpoints(this IEndpointRouteBuilder routes)
+    {
+        ArgumentNullException.ThrowIfNull(routes);
+        EntitlementEndpoints.Map(routes);
+        return routes;
+    }
 }

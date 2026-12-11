@@ -74,14 +74,14 @@ F01 · F04 · F05 · F07.
 Status: Not started / In progress / Done. Code and Tests: paths. Updated by `reviewer` at the end of each change; `planner` checks it before writing a task.
 | Requirement | Status | Code | Tests |
 |---|---|---|---|
-| F06-R1 | In progress (S1: resolver + reader, PR 55) | `backend/src/LittleExplorers.Modules.Billing/Services/EntitlementService.cs`, `EntitlementResolver.cs` | `backend/tests/LittleExplorers.Billing.Tests/`, `LittleExplorers.Content.Tests/PremiumGateTests.cs` |
+| F06-R1 | In progress (S1 resolver + reader, PR 55; S2 read endpoint) | `backend/src/LittleExplorers.Modules.Billing/Services/EntitlementService.cs`, `EntitlementResolver.cs` | `backend/tests/LittleExplorers.Billing.Tests/`, `LittleExplorers.Content.Tests/PremiumGateTests.cs` |
 | F06-R2 | In progress (S1: tables + audit, PR 55; sources other than the model are later slices) | `Billing/Domain/Entities.cs`, `Billing/Data/` (migration `InitialBilling`) | `Billing.Tests/EntitlementServiceTests.cs` |
 | F06-R3 | Not started | – | – |
 | F06-R4 | Not started | – | – |
 | F06-R5 | Not started | – | – |
 | F06-R6 | Not started | – | – |
 | F06-R7 | Not started | – | – |
-| F06-R8 | Not started | – | – |
+| F06-R8 | In progress (S2: profile limit + `GET /billing/entitlement`; downloads limit not started) | `backend/src/LittleExplorers.Modules.Billing/Services/PlanLimitProvider.cs`, `Endpoints/EntitlementEndpoints.cs` | `backend/tests/LittleExplorers.Billing.Tests/EntitlementApiTests.cs`, `HostWiringTests.cs` |
 | F06-R9 | Not started | – | – |
 | F06-R10 | Not started | – | – |
 | F06-R11 | Not started | – | – |
