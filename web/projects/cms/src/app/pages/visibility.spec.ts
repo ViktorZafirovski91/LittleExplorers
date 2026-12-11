@@ -85,6 +85,18 @@ describe('role-based visibility', () => {
     }
   });
 
+  it('review queue sorts flagged translations first (errors, warnings, acknowledged, clean)', () => {
+    const tr = (title: string, checks?: { errors: number; warnings: number; acknowledged: boolean }) =>
+      ({ locale: 'en' as const, status: 'machine_draft' as const, title, revision: 1, checks });
+    const q = (id: string, t: ReturnType<typeof tr>) => ({ id, categoryId: 'c', tags: [], ageBands: ['5-7' as const], isFree: false, archived: false, translations: [t] });
+    const rows = toQueue([
+      q('clean', tr('A')), q('ack', tr('B', { errors: 1, warnings: 0, acknowledged: true })),
+      q('warn', tr('C', { errors: 0, warnings: 1, acknowledged: false })), q('err', tr('D', { errors: 2, warnings: 0, acknowledged: false })),
+      q('clean2', tr('E', { errors: 0, warnings: 0, acknowledged: false })),
+    ]);
+    expect(rows.map((r) => r.questionId)).toEqual(['err', 'warn', 'ack', 'clean', 'clean2']);
+  });
+
   it('review queue lists only non-approved translations and shows empty state', () => {
     const rows = toQueue([
       { id: 'q1', categoryId: 'c', tags: [], ageBands: ['5-7'], isFree: false, archived: false,

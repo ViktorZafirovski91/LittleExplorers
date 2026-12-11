@@ -1,7 +1,7 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { Capabilities, Translation } from '../models';
+import { Capabilities, Finding, Translation, TranslationChecks } from '../models';
 import { TranslationPanelComponent } from './translation-panel.component';
 
 const all: Capabilities = { write: true, review: true, publish: false, admin: false };
@@ -11,13 +11,23 @@ const t = (over: Partial<Translation> = {}): Translation => ({
   checkedById: null, checkedAt: null, approvedById: null, approvedAt: null, updatedAt: '2026-12-09T10:00:00Z', ...over,
 });
 
+const clean: TranslationChecks = { revision: 1, sourceRevision: 1, findings: [], maxSeverity: null, acknowledgement: null, requiresAcknowledgement: false };
+const finding = (over: Partial<Finding> = {}): Finding => ({
+  kind: 'number_unit', code: 'number_mismatch', severity: 'error', field: 'level5To7', message: 'The number 5 is missing in English.',
+  sourceExcerpt: 'пет километри', targetExcerpt: 'a few kilometres', ...over,
+});
+const flagged = (over: Partial<TranslationChecks> = {}): TranslationChecks => ({
+  ...clean, findings: [finding(), finding({ severity: 'warning', kind: 'glossary', code: 'glossary_missing', message: 'Glossary term missing.' })],
+  maxSeverity: 'error', requiresAcknowledgement: true, ...over,
+});
+
 describe('TranslationPanelComponent', () => {
   let fixture: ComponentFixture<TranslationPanelComponent>;
   let http: HttpTestingController;
   let el: HTMLElement;
   const url = '/api/v1/cms/questions/q1/translations/mk';
 
-  function setup(translation: Translation | null, caps: Capabilities = all) {
+  function setup(translation: Translation | null, caps: Capabilities = all, checks: TranslationChecks | null = clean) {
     TestBed.configureTestingModule({ imports: [TranslationPanelComponent], providers: [provideHttpClient(), provideHttpClientTesting()] });
     fixture = TestBed.createComponent(TranslationPanelComponent);
     http = TestBed.inject(HttpTestingController);
@@ -27,6 +37,8 @@ describe('TranslationPanelComponent', () => {
     fixture.componentRef.setInput('caps', caps);
     fixture.detectChanges();
     el = fixture.nativeElement;
+    if (translation) http.expectOne(`${url}/checks`).flush(checks);
+    fixture.detectChanges();
   }
   const button = (label: string) => Array.from(el.querySelectorAll('button')).find((b) => b.textContent?.trim() === label) as HTMLButtonElement | undefined;
   afterEach(() => http.verify());
@@ -153,6 +165,7 @@ describe('TranslationPanelComponent', () => {
     setup(t({ locale: 'en', method: 'machine' }));
     fixture.componentRef.setInput('locale', 'en');
     fixture.detectChanges();
+    http.expectOne('/api/v1/cms/questions/q1/translations/en/checks').flush(clean);
     const c = fixture.componentInstance;
     c.form.controls.title.setValue('Unsaved English');
     c.form.markAsDirty();
@@ -170,6 +183,7 @@ describe('TranslationPanelComponent', () => {
     c.form.markAsDirty();
     fixture.componentRef.setInput('translation', t({ revision: 2, title: 'Server v2', updatedAt: '2026-12-09T11:00:00Z' }));
     fixture.detectChanges();
+    http.expectOne(`${url}/checks`).flush(clean);
     expect(c.form.controls.title.value).toBe('Server v2');
     expect(c.form.dirty).toBeFalse();
   });
@@ -179,5 +193,56 @@ describe('TranslationPanelComponent', () => {
     fixture.componentRef.setInput('translation', t({ title: 'Changed same rev' }));
     fixture.detectChanges();
     expect(fixture.componentInstance.form.controls.title.value).toBe('Changed same rev');
+  });
+
+  describe('automatic checks (F02-R4)', () => {
+    it('lists findings by severity with both excerpts and disables Check until acknowledged', () => {
+      setup(t(), all, flagged());
+      const text = el.textContent!;
+      expect(text).toContain('Errors (1)');
+      expect(text).toContain('Warnings (1)');
+      expect(text.indexOf('Errors (1)')).toBeLessThan(text.indexOf('Warnings (1)'));
+      expect(text).toContain('пет километри');
+      expect(text).toContain('a few kilometres');
+      expect(button('Check')!.disabled).toBeTrue();
+      expect(button('Acknowledge findings')).toBeDefined();
+    });
+
+    it('rejects a short note locally and sends a valid one, then enables Check', () => {
+      setup(t(), all, flagged());
+      const c = fixture.componentInstance;
+      c.ackNote.setValue('too short');
+      c.acknowledge();
+      http.expectNone(`${url}/checks/acknowledge`);
+      expect(c.ackProblem()).toContain('at least 10');
+      c.ackNote.setValue('  Checked against the source book.  ');
+      c.acknowledge();
+      const r = http.expectOne(`${url}/checks/acknowledge`);
+      expect(r.request.method).toBe('POST');
+      expect(r.request.body).toEqual({ note: 'Checked against the source book.' });
+      r.flush(null);
+      http.expectOne(`${url}/checks`).flush(flagged({ requiresAcknowledgement: false, acknowledgement: { by: 'Ann', at: '2026-12-10T10:00:00Z', note: 'Checked against the source book.' } }));
+      fixture.detectChanges();
+      expect(button('Check')!.disabled).toBeFalse();
+      expect(el.textContent).toContain('Acknowledged by Ann');
+    });
+
+    it('shows no acknowledge form to non-reviewers', () => {
+      setup(t(), { write: true, review: false, publish: false, admin: false }, flagged());
+      expect(button('Acknowledge findings')).toBeUndefined();
+      expect(el.textContent).toContain('A Reviewer or Admin must acknowledge');
+    });
+
+    it('409 checks_unacknowledged shows a clear message and refreshes the findings', () => {
+      setup(t(), all, clean); // checks looked clean (e.g. a glossary change landed meanwhile)
+      button('Check')!.click();
+      http.expectOne(`${url}/check`).flush({ detail: 'x', code: 'checks_unacknowledged' }, { status: 409, statusText: 'Conflict' });
+      http.expectOne(`${url}/checks`).flush(flagged());
+      fixture.detectChanges();
+      expect(el.querySelector('[role=alert]')?.textContent).toContain('must be acknowledged');
+      expect(fixture.componentInstance.conflict()).toBeFalse();
+      expect(button('Reload latest version')).toBeUndefined();
+      expect(button('Acknowledge findings')).toBeDefined();
+    });
   });
 });

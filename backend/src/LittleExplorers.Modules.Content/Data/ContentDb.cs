@@ -16,6 +16,8 @@ public sealed class ContentDb(DbContextOptions<ContentDb> options) : DbContext(o
     public DbSet<ContentRelease> ContentReleases => Set<ContentRelease>();
     public DbSet<ContentReport> ContentReports => Set<ContentReport>();
     public DbSet<ContentReportEvent> ContentReportEvents => Set<ContentReportEvent>();
+    public DbSet<GlossaryTerm> GlossaryTerms => Set<GlossaryTerm>();
+    public DbSet<TranslationCheckAck> TranslationCheckAcks => Set<TranslationCheckAck>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -65,6 +67,26 @@ public sealed class ContentDb(DbContextOptions<ContentDb> options) : DbContext(o
             e.Property(x => x.Revision).IsConcurrencyToken();
             e.HasIndex(x => new { x.QuestionId, x.Locale }).IsUnique();
             e.HasOne<Question>().WithMany().HasForeignKey(x => x.QuestionId).OnDelete(DeleteBehavior.Cascade);
+        });
+        modelBuilder.Entity<GlossaryTerm>(e =>
+        {
+            e.ToTable("glossary_term");
+            e.HasKey(x => x.Id);
+            e.Property(x => x.MkTerm).HasMaxLength(100);
+            e.Property(x => x.MkTermKey).HasMaxLength(100);
+            e.Property(x => x.MatchMode).HasMaxLength(8);
+            e.Property(x => x.Note).HasMaxLength(500);
+            e.HasIndex(x => x.MkTermKey).IsUnique();
+        });
+        modelBuilder.Entity<TranslationCheckAck>(e =>
+        {
+            e.ToTable("translation_check_ack");
+            e.HasKey(x => x.Id);
+            e.Property(x => x.FindingsFingerprint).HasMaxLength(64);
+            e.Property(x => x.ActorName).HasMaxLength(256);
+            e.Property(x => x.Note).HasMaxLength(1000);
+            e.HasIndex(x => new { x.TranslationId, x.Revision });
+            e.HasOne<QuestionTranslation>().WithMany().HasForeignKey(x => x.TranslationId).OnDelete(DeleteBehavior.Cascade);
         });
         modelBuilder.Entity<TranslationRevision>(e =>
         {

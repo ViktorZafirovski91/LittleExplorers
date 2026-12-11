@@ -56,6 +56,7 @@ public static class ContentModule
                 _ => new ReportRateLimiter(reports.PerMinute, reports.PerDay)));
         });
 
+        services.AddScoped<TranslationChecks>();
         services.AddScoped<TranslationWorkflow>();
         services.AddScoped<ReportService>();
         services.AddScoped<ReportNotePurger>();

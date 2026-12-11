@@ -16,6 +16,7 @@ Hand-maintained index of reusable code. **Check it before creating anything new;
 | `StaffBootstrapper`, `AdminEndpoints` | `LittleExplorers.Modules.Identity/Services/Staff.cs`, `Endpoints/AdminEndpoints.cs` | First Admin from config; Admin creates staff accounts |
 | `ContentDb` | `LittleExplorers.Modules.Content/Data/ContentDb.cs` | Content tables + migrations (`Data/Migrations`) |
 | `TranslationWorkflow` | `LittleExplorers.Modules.Content/Services/Workflow.cs` | Save/check/approve rules, revisions, independence rule; `Outcome` result type |
+| `TranslationChecker`, `TranslationChecks` | `LittleExplorers.Modules.Content/Services/TranslationChecker.cs`, `Services/TranslationChecks.cs` | F02-R4 (ADR-0006): pure rule-based checker (numbers/units, glossary, structure, source_changed; findings never stored) and the service that computes reports/summaries on read and records append-only acknowledgements; gates `CheckAsync`/`ApproveAsync` (409 `checks_unacknowledged`) |
 | `ReleasePublisher` | `LittleExplorers.Modules.Content/Services/ReleasePublisher.cs` | Builds immutable per-language releases from approved text |
 | `ReleaseSigner`, `ReleaseSignature.Verify` | `LittleExplorers.Modules.Content/Services/ReleaseSigning.cs` | ES256 signing of release payloads (key from `Content:Signing:*`), verification helper, public key list (ADR-0004 addendum) |
 | `ReleaseCatalog` | `LittleExplorers.Modules.Content/Services/ReleaseCatalog.cs` | Public catalog view of a release (premium questions title-only), lazy back-fill for old releases (ADR-0007 S1) |

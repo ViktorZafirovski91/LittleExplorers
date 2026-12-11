@@ -22,7 +22,8 @@ public sealed record TranslationInput(
     string Title, string ShortAnswer, string Level5To7, string Level8To10, string Level11To12,
     string LearningObjective, string Method, string? Engine, QuizItem[]? Quiz);
 
-public enum Failure { None, NotFound, Invalid, Forbidden, Conflict }
+/// <summary><see cref="ChecksUnacknowledged"/> is a conflict (HTTP 409, code <c>checks_unacknowledged</c>): the check findings need an acknowledgement first (ADR-0006).</summary>
+public enum Failure { None, NotFound, Invalid, Forbidden, Conflict, ChecksUnacknowledged }
 
 public sealed record Outcome<T>(Failure Failure, string? Error, T? Value)
 {
@@ -39,10 +40,13 @@ public static class Outcome
 /// Enforces the review workflow of ADR-0002/0004: forward-only status, edits reset to draft,
 /// author independence for approval, and an append-only revision history.
 /// </summary>
-public sealed class TranslationWorkflow(ContentDb db, IStaffDirectory staff, IOptions<ContentOptions> options, TimeProvider clock)
+public sealed class TranslationWorkflow(ContentDb db, IStaffDirectory staff, TranslationChecks checks, IOptions<ContentOptions> options, TimeProvider clock)
 {
     /// <summary>History actions that change what a reviewer approves (text, sources, metadata).</summary>
     private static readonly string[] ContentChangeActions = ["created", "edited", "sources_changed", "metadata_changed"];
+
+    internal const string ChecksUnacknowledgedMessage =
+        "This translation has check findings that nobody has acknowledged yet. Review them and acknowledge them with a note first.";
 
     private static readonly string[] QuizKinds = ["multiple_choice", "true_false"];
 
@@ -187,6 +191,9 @@ public sealed class TranslationWorkflow(ContentDb db, IStaffDirectory staff, IOp
         t.LearningObjective = (input.LearningObjective ?? string.Empty).Trim();
         t.QuizJson = JsonSerializer.Serialize(input.Quiz ?? [], Json);
         t.Method = input.Method;
+        if (locale != options.Value.SourceLanguage)
+            t.SourceRevisionSeen = await db.QuestionTranslations.AsNoTracking()
+                .Where(x => x.QuestionId == questionId && x.Locale == options.Value.SourceLanguage).Select(x => (int?)x.Revision).FirstOrDefaultAsync(ct);
         t.Engine = string.IsNullOrWhiteSpace(input.Engine) ? null : input.Engine.Trim();
         // Every edit puts the text back into review.
         t.Status = TranslationStatus.MachineDraft;
@@ -209,6 +216,8 @@ public sealed class TranslationWorkflow(ContentDb db, IStaffDirectory staff, IOp
             return Outcome.Fail<QuestionTranslation>(Failure.Invalid, "A learning objective is required before review.");
         if (!await db.SourceReferences.AnyAsync(s => s.QuestionId == questionId, ct))
             return Outcome.Fail<QuestionTranslation>(Failure.Invalid, "At least one source reference is required before review.");
+        if ((await checks.ReportAsync(t, ct)).RequiresAcknowledgement)
+            return Outcome.Fail<QuestionTranslation>(Failure.ChecksUnacknowledged, ChecksUnacknowledgedMessage);
 
         t.Status = TranslationStatus.FounderChecked;
         t.CheckedById = actor.Id; t.CheckedAt = clock.GetUtcNow();
@@ -234,6 +243,8 @@ public sealed class TranslationWorkflow(ContentDb db, IStaffDirectory staff, IOp
         var selfApproval = t.AuthorId == actor.Id || lastChange?.ActorId == actor.Id;
         if (selfApproval && await staff.AnotherReviewerExistsAsync(actor.Id, ct))
             return Outcome.Fail<QuestionTranslation>(Failure.Forbidden, "Independent review: whoever wrote or last changed the text, its sources or its metadata cannot approve it while another reviewer exists.");
+        if ((await checks.ReportAsync(t, ct)).RequiresAcknowledgement)
+            return Outcome.Fail<QuestionTranslation>(Failure.ChecksUnacknowledged, ChecksUnacknowledgedMessage);
 
         t.Status = TranslationStatus.Approved;
         t.ApprovedById = actor.Id; t.ApprovedAt = clock.GetUtcNow();
