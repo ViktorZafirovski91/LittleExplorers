@@ -81,6 +81,9 @@ Hand-maintained index of reusable code. **Check it before creating anything new;
 | `foldForSearch`, `searchTokens` | `features/learning/search_fold.dart` | Cyrillic/Latin folding to one Latin skeleton ("zosto" = "зошто"); the shared spec for the web port; pure, no I/O (S5, F03-R8) |
 | `SearchIndex` | `features/learning/search_index.dart` | In-memory search over the library: word-prefix, all words must match, ranked title > short answer > tags; locked questions by title only (S5, F04-R8) |
 | `SearchScreen` | `features/learning/search_screen.dart` | Typed search UI; the query stays in the widget (never sent, stored or logged); opened from the home body (S5) |
+| `buildDashboard`, `DashboardPeriod`, `DashboardSummary` | `features/dashboard/dashboard_builder.dart` | F05 pure per-child aggregation (explored, quizzes, categories, last activity, recent favourites/quizzes) for 7 / 30 days / all; period filter on `lastOpenedAt` (known data limit, see `MOBILE_SLICE_PLAN.md`) |
+| `DashboardController` | `features/dashboard/dashboard_controller.dart` | F05 in-memory state: one progress + favourites request pair per own profile id; period choice; `reset` on sign-out |
+| `DashboardScreen` | `features/dashboard/dashboard_screen.dart` | F05 parent dashboard: child cards, period chips, entries to profile edit, language, export, account settings/deletion; opened from `ProfilesScreen` behind `showParentGate` (key `open-dashboard`) |
 | ARB files | `l10n/app_en.arb`, `app_mk.arb` | UI strings (single source for strings) |
 
 ## Shared contracts

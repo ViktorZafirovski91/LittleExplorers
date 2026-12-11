@@ -227,5 +227,37 @@
   "reportReasonOther": "Something else",
   "reportSent": "Thank you! We will have a look.",
   "reportRateLimited": "You have sent a lot of reports. Please try again later.",
-  "reportFailed": "That didn't work. Check your internet and try again."
+  "reportFailed": "That didn't work. Check your internet and try again.",
+  "dashboardTitle": "Family dashboard",
+  "dashboardPeriodWeek": "7 days",
+  "dashboardPeriodMonth": "30 days",
+  "dashboardPeriodAll": "All time",
+  "dashboardLastActivity": "Last activity: {date}",
+  "@dashboardLastActivity": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "dashboardNoActivityYet": "No activity yet.",
+  "dashboardEmpty": "Nothing explored in this period.",
+  "dashboardRecentFavorites": "Recent favourites",
+  "dashboardNoFavorites": "No favourites yet.",
+  "dashboardRecentQuizzes": "Recent quizzes",
+  "dashboardNoQuizzes": "No quizzes in this period.",
+  "dashboardQuizScore": "{correct} of {total}",
+  "@dashboardQuizScore": {
+    "placeholders": {
+      "correct": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "dashboardLoadFailed": "This child's activity could not be loaded.",
+  "dashboardAccountSection": "Account and data",
+  "dashboardAccountSettings": "Account settings and deletion"
 }

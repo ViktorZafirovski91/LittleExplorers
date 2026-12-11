@@ -485,4 +485,54 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get reportFailed => 'That didn\'t work. Check your internet and try again.';
+
+  @override
+  String get dashboardTitle => 'Family dashboard';
+
+  @override
+  String get dashboardPeriodWeek => '7 days';
+
+  @override
+  String get dashboardPeriodMonth => '30 days';
+
+  @override
+  String get dashboardPeriodAll => 'All time';
+
+  @override
+  String dashboardLastActivity(String date) {
+    return 'Last activity: $date';
+  }
+
+  @override
+  String get dashboardNoActivityYet => 'No activity yet.';
+
+  @override
+  String get dashboardEmpty => 'Nothing explored in this period.';
+
+  @override
+  String get dashboardRecentFavorites => 'Recent favourites';
+
+  @override
+  String get dashboardNoFavorites => 'No favourites yet.';
+
+  @override
+  String get dashboardRecentQuizzes => 'Recent quizzes';
+
+  @override
+  String get dashboardNoQuizzes => 'No quizzes in this period.';
+
+  @override
+  String dashboardQuizScore(int correct, int total) {
+    return '$correct of $total';
+  }
+
+  @override
+  String get dashboardLoadFailed =>
+      'This child\'s activity could not be loaded.';
+
+  @override
+  String get dashboardAccountSection => 'Account and data';
+
+  @override
+  String get dashboardAccountSettings => 'Account settings and deletion';
 }
