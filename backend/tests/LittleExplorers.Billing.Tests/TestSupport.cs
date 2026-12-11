@@ -17,7 +17,7 @@ public sealed class FakeTime(DateTimeOffset start) : TimeProvider
 }
 
 /// <summary>An in-memory SQLite BillingDb; every <see cref="NewContext"/> is an independent context on the same database.</summary>
-public sealed class TestDb : IDisposable
+internal sealed class TestDb : IDisposable
 {
     public static readonly DateTimeOffset Start = new(2026, 12, 11, 12, 0, 0, TimeSpan.Zero);
 
