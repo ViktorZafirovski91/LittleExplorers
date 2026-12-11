@@ -98,7 +98,7 @@ internal static class LearningEndpoints
             .Select(p => new QuestionProgressItem(
                 p.QuestionId, p.CategoryId, p.FirstOpenedAt, p.LastOpenedAt, p.OpenCount, p.MeaningfullyViewedAt,
                 p.QuizAttempts > 0 && p.QuizTotal is { } total
-                    ? new QuizSummary(p.QuizAttempts, total, p.BestCorrect ?? 0, p.LatestCorrect ?? 0)
+                    ? new QuizSummary(p.QuizAttempts, total, p.BestCorrect ?? 0, p.LatestCorrect ?? 0, p.LatestQuizAt)
                     : null))
             .ToArray();
         var totals = new ProgressTotals(

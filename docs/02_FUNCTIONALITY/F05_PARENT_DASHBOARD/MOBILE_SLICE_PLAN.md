@@ -15,7 +15,7 @@ Parent dashboard screen in the mobile parent area, opened from the profiles scre
 - **Web portal** (R7 web half): blocked on the portal-stack decision (ADR-0001 open question).
 
 ## Known data limits (recorded, not worked around)
-- Progress has no per-quiz timestamp and `categoryId` is null: the period filter applies to question activity (`lastOpenedAt`); quiz counts in a period use the question's `lastOpenedAt` as a proxy; categories come from the release. A backend field (`latestQuizAt`) is a follow-up for exact numbers.
+- Progress has no per-quiz timestamp and `categoryId` is null: the period filter applies to question activity (`lastOpenedAt`); quiz counts in a period use `quiz.latestQuizAt` from the Learning API (questions whose newest quiz is in the period; falls back to `lastOpenedAt` for an older server); categories come from the release. Per-attempt counts would need a new aggregate and are not built.
 - Loads one request pair per child; no server-side aggregate yet (< 2 s target to be measured on a device).
 
 ## Work packages
