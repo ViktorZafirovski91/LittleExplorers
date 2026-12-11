@@ -108,6 +108,35 @@ void main() {
     expect(build(p, DashboardPeriod.month).quizzes, 3);
   });
 
+  test('quiz counts use latestQuizAt, not the question last-opened date', () {
+    final p = Progress(questions: [
+      // opened 2 days ago, but the quiz was taken 20 days ago: not in the week
+      viewed('q1', now.subtract(const Duration(days: 2)),
+          quiz: QuizScore(attempts: 2, total: 3, bestCorrect: 3, latestCorrect: 2, latestQuizAt: now.subtract(const Duration(days: 20)))),
+      // opened 20 days ago, quiz 1 day ago: in the week although the question is not
+      viewed('q2', now.subtract(const Duration(days: 20)),
+          quiz: QuizScore(attempts: 1, total: 4, bestCorrect: 4, latestCorrect: 4, latestQuizAt: now.subtract(const Duration(days: 1)))),
+    ]);
+    final week = build(p, DashboardPeriod.week);
+    expect(week.quizzes, 1);
+    expect([for (final q in week.recentQuizzes) q.questionId], ['q2']);
+    expect(build(p, DashboardPeriod.month).quizzes, 2);
+    expect([for (final q in build(p, DashboardPeriod.month).recentQuizzes) q.questionId], ['q2', 'q1']); // by quiz time
+    expect(build(p, DashboardPeriod.week).hasActivity, isTrue);
+  });
+
+  test('quiz period boundary on latestQuizAt is inclusive', () {
+    QuestionProgress at(String id, Duration ago) => viewed(id, null,
+        quiz: QuizScore(attempts: 1, total: 3, bestCorrect: 3, latestCorrect: 3, latestQuizAt: now.subtract(ago)));
+    expect(build(Progress(questions: [at('q1', const Duration(days: 7))]), DashboardPeriod.week).quizzes, 1);
+    expect(build(Progress(questions: [at('q1', const Duration(days: 7, seconds: 1))]), DashboardPeriod.week).quizzes, 0);
+  });
+
+  test('an older server without latestQuizAt falls back to the last-opened date', () {
+    final p = Progress(questions: [viewed('q1', now.subtract(const Duration(days: 3)), quiz: score)]);
+    expect(build(p, DashboardPeriod.week).quizzes, 1);
+  });
+
   test('favourites keep their order, show titles, mark locked premium, skip unknown ids and ignore the period', () {
     final s = build(const Progress(), DashboardPeriod.week, favorites: ['q-locked', 'unknown', 'q1']);
     expect([for (final f in s.favorites) f.questionId], ['q-locked', 'q1']);

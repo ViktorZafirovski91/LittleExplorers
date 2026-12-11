@@ -19,7 +19,7 @@ public sealed record FavoriteItem(Guid QuestionId, DateTime AddedAt);
 
 public sealed record FavoritesResponse(FavoriteItem[] Items);
 
-public sealed record QuizSummary(int Attempts, int Total, int BestCorrect, int LatestCorrect);
+public sealed record QuizSummary(int Attempts, int Total, int BestCorrect, int LatestCorrect, DateTime? LatestQuizAt);
 
 public sealed record QuestionProgressItem(
     Guid QuestionId, Guid? CategoryId, DateTime? FirstOpenedAt, DateTime? LastOpenedAt, int OpenCount,

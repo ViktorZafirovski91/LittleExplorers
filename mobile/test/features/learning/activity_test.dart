@@ -199,7 +199,7 @@ void main() {
           {
             'questionId': q1, 'categoryId': null, 'firstOpenedAt': null, 'lastOpenedAt': null, 'openCount': 2,
             'meaningfullyViewedAt': '2026-12-10T10:00:00Z',
-            'quiz': {'attempts': 2, 'total': 3, 'bestCorrect': 3, 'latestCorrect': 2},
+            'quiz': {'attempts': 2, 'total': 3, 'bestCorrect': 3, 'latestCorrect': 2, 'latestQuizAt': '2026-12-10T11:00:00Z'},
           },
           {'questionId': q2, 'openCount': 1, 'meaningfullyViewedAt': null, 'quiz': null},
         ],
@@ -207,6 +207,7 @@ void main() {
       expect(p.totals.questionsMeaningfullyViewed, 2);
       expect(p.questions.first.meaningfullyViewed, isTrue);
       expect(p.questions.first.quiz!.bestCorrect, 3);
+      expect(p.questions.first.quiz!.latestQuizAt, DateTime.utc(2026, 12, 10, 11));
       expect(p.questions.last.meaningfullyViewed, isFalse);
       expect(p.questions.last.quiz, isNull);
     });

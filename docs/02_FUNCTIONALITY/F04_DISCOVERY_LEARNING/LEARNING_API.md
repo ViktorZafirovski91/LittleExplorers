@@ -34,9 +34,9 @@ Favourites are keyed by question id, so they survive restarts, reinstalls and la
 { "totals": { "questionsOpened": 0, "questionsMeaningfullyViewed": 0, "quizzesCompleted": 0, "quizAttempts": 0, "favorites": 0 },
   "questions": [ { "questionId": "GUID", "categoryId": null, "firstOpenedAt": "ts|null", "lastOpenedAt": "ts|null", "openCount": 0,
                    "meaningfullyViewedAt": "ts|null",
-                   "quiz": { "attempts": 1, "total": 3, "bestCorrect": 3, "latestCorrect": 2 } } ] }
+                   "quiz": { "attempts": 1, "total": 3, "bestCorrect": 3, "latestCorrect": 2, "latestQuizAt": "ts" } } ] }
 ```
-`quiz` is null until a quiz was completed. `bestCorrect` restarts if the quiz size (`total`) changes between releases; `latestCorrect` follows event time, not arrival order. `categoryId` is **null for now** (no Content lookup port yet), so "categories explored" is not in `totals`; derive it on the device from the release for the child's screen. Newest activity first, no paging in the MVP.
+`quiz` is null until a quiz was completed. `bestCorrect` restarts if the quiz size (`total`) changes between releases; `latestCorrect` and `latestQuizAt` follow event time, not arrival order: `latestQuizAt` is the `occurredAt` (clamped as for events) of the newest `quiz_completed` for that question, and is the time the parent dashboard (F05) uses for exact 7/30-day quiz counts. It is per question, not per attempt, so a period count is "questions whose latest quiz falls in the period". Added after S3; clients must treat a missing `latestQuizAt` (older server) as unknown. `categoryId` is **null for now** (no Content lookup port yet), so "categories explored" is not in `totals`; derive it on the device from the release for the child's screen. Newest activity first, no paging in the MVP.
 
 ## Not in this API
 No search endpoint or search events (queries stay on the device); no rewards; no per-category pack data (F07); no F03-R6 demand counter (ADR-0007 open question 7).
