@@ -109,6 +109,17 @@ class SettingsScreen extends StatelessWidget {
             onTap: () => showLanguageDialog(context, controller),
           ),
         ),
+        ListenableBuilder(
+          listenable: controller,
+          builder: (context, _) => SwitchListTile(
+            key: const Key('bilingual-setting'),
+            secondary: const Icon(Icons.translate),
+            title: Text(t.bilingualSetting),
+            subtitle: Text(t.bilingualSettingHelp),
+            value: controller.bilingualEnabled,
+            onChanged: controller.setBilingualEnabled,
+          ),
+        ),
         ListTile(key: const Key('change-pin'), leading: const Icon(Icons.pin), title: Text(t.changePin), onTap: () => _changePin(context)),
         ListTile(
           key: const Key('export-data'),

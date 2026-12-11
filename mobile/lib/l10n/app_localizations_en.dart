@@ -300,6 +300,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get languageSwitchLabel => 'Language of this question';
 
   @override
+  String get bilingualSetting => 'Show both languages';
+
+  @override
+  String get bilingualSettingHelp => 'Lets a child see a question in two languages at once. Turn off to keep one language per question.';
+
+  @override
   String get bothLanguages => 'Both';
 
   @override

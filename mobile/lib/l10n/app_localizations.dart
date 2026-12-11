@@ -623,6 +623,18 @@ abstract class AppLocalizations {
   /// **'Language of this question'**
   String get languageSwitchLabel;
 
+  /// No description provided for @bilingualSetting.
+  ///
+  /// In en, this message translates to:
+  /// **'Show both languages'**
+  String get bilingualSetting;
+
+  /// No description provided for @bilingualSettingHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Lets a child see a question in two languages at once. Turn off to keep one language per question.'**
+  String get bilingualSettingHelp;
+
   /// No description provided for @bothLanguages.
   ///
   /// In en, this message translates to:

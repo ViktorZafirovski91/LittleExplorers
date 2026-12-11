@@ -7,6 +7,7 @@ import '../accounts/models.dart';
 import '../accounts/ui_helpers.dart';
 import '../language/language_ui.dart';
 import 'activity_controller.dart';
+import 'bilingual_scope.dart';
 import 'learning_screens.dart';
 import 'library.dart';
 import 'quiz_screen.dart';
@@ -168,7 +169,12 @@ class _QuestionScreenState extends State<QuestionScreen> with WidgetsBindingObse
     final shown = _current;
     final question = shown.question;
     final versions = widget.library.versions(question.id);
-    final bilingual = _language == null && versions.length > 1;
+    // Parent setting off (F03-R4): no "Both" option, and a view that was already on Both falls back to the question's language.
+    final bothAllowed = BilingualScope.enabledOf(context);
+    final selected = _language == null && !bothAllowed
+        ? (versions.any((v) => v.language == widget.item.language) ? widget.item.language : versions.first.language)
+        : _language;
+    final bilingual = selected == null && versions.length > 1;
     final related = widget.library.related(question.id);
     return Scaffold(
       appBar: AppBar(title: Text(question.title), actions: [
@@ -196,9 +202,9 @@ class _QuestionScreenState extends State<QuestionScreen> with WidgetsBindingObse
               showSelectedIcon: false,
               segments: [
                 for (final v in versions) ButtonSegment<String?>(value: v.language, label: Text(languageName(t, v.language))),
-                ButtonSegment<String?>(value: null, label: Text(t.bothLanguages)),
+                if (bothAllowed) ButtonSegment<String?>(value: null, label: Text(t.bothLanguages)),
               ],
-              selected: {_language},
+              selected: {selected},
               onSelectionChanged: (s) => setState(() => _language = s.first),
             ),
           ),

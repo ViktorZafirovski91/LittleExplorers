@@ -109,6 +109,8 @@
     }
   },
   "languageSwitchLabel": "Language of this question",
+  "bilingualSetting": "Show both languages",
+  "bilingualSettingHelp": "Lets a child see a question in two languages at once. Turn off to keep one language per question.",
   "bothLanguages": "Both",
   "levelPickerLabel": "Explanation level",
   "learningGoal": "What you will learn",
