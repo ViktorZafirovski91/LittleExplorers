@@ -1,5 +1,5 @@
 # ADR-0009: Provider-agnostic entitlement service for F06 (R1, R2, R8, audited grants R9)
-Status: Proposed · Date: 2026-12-11 · Deciders: Founder (approval pending; questions for Viktor at the end)
+Status: Accepted (Viktor, 2026-12-11, "ok" with the defaults below: Premium 1 profile, Admin-only grants, grants must expire, audit kept while the family exists, legal check pending) · Date: 2026-12-11 · Deciders: Founder
 
 ## Context
 F06 (`../../02_FUNCTIONALITY/F06_SUBSCRIPTIONS_ENTITLEMENTS/FEATURE_MASTER_BRIEF.md`) needs one place that answers "what can this family access?" (R1) whatever the source. Plan: `ENTITLEMENT_SERVICE_PLAN.md` (slices S1-S3). **Not decided here:** payment provider, checkout route, webhooks, receipts, reconciliation (R3-R7, R10, R11); that is ADR-0008 (Proposed, Viktor's). Providers will later write rows through this service as source adapters; nothing below depends on which one.
