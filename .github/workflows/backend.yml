@@ -29,3 +29,51 @@ jobs:
       - run: dotnet restore
       - run: dotnet build --no-restore -c Release
       - run: dotnet test --no-build -c Release
+
+  migrations-postgres:
+    # Applies every module's EF migrations to a real PostgreSQL 16 (unit tests run on SQLite,
+    # so this is the only place the migrations and the release trigger run on PostgreSQL).
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: ci
+          POSTGRES_PASSWORD: ci-only-password
+          POSTGRES_DB: migrations_ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U ci -d migrations_ci"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      CI_CONNECTION: Host=localhost;Port=5432;Database=migrations_ci;Username=ci;Password=ci-only-password
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: backend/global.json
+      - run: dotnet tool install --global dotnet-ef --version 8.0.11
+      - name: Apply migrations (Identity, Content, Learning)
+        working-directory: backend/src
+        run: |
+          set -euo pipefail
+          for m in Identity Content Learning; do
+            echo "::group::$m: database update"
+            env "ConnectionStrings__$m=$CI_CONNECTION" \
+              dotnet ef database update \
+                --project "LittleExplorers.Modules.$m" --startup-project "LittleExplorers.Modules.$m"
+            echo "::endgroup::"
+          done
+      - name: Model matches migrations (no pending model changes)
+        working-directory: backend/src
+        run: |
+          set -euo pipefail
+          for m in Identity Content Learning; do
+            env "ConnectionStrings__$m=$CI_CONNECTION" \
+              dotnet ef migrations has-pending-model-changes \
+                --project "LittleExplorers.Modules.$m" --startup-project "LittleExplorers.Modules.$m"
+          done
