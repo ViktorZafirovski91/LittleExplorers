@@ -20,7 +20,7 @@ Not executed: CMS in a real browser against the live API; load/p95 target; the F
 |---|---|---|
 | R1, R2, R3, R5, R7, R9 | PASS (earlier D1-D6 fixes confirmed) | Live: concurrent first save now 409 not 500 (D1); archive Reviewer/Admin only with history entry (D3); `/auth/me` used by the CMS (D2); publish without change 409 and release immutability enforced by a trigger that works on PostgreSQL (D5) |
 | R4 rule-based checks (ADR-0006) | PASS with gaps G1, G2 (fixed here) and L1-L4 (documented) | Gating, ack invalidation by edit, `source_changed`, roles and glossary behave as the ADR says, on PostgreSQL |
-| R8 reports | not re-run in this pass beyond the 139 passing backend tests | |
+| R8 reports | NOT re-verified: only the existing passing backend tests ran; no live R8 probing | |
 | ADR-0006 conformance | PASS | Pure checker (no I/O), derived on read, append-only acks, migration additive |
 
 ## Findings
@@ -36,4 +36,4 @@ Not executed: CMS in a real browser against the live API; load/p95 target; the F
 | L6 | Info | CMS not exercised in a browser against the live API; Admin has no 2FA (F01 scope); migrations are not applied at startup. | Known |
 
 ## Verdict
-F02 slice 1, R8 and R4 meet their requirements and ADRs. No Critical or High finding. The "not independently verified" note can be removed; traceability may read "verified (re-QA 2026-12-11)". G1/G2 are fixed in the accompanying PR; L1-L5 are recommendations for Viktor or a later slice.
+F02 slice 1 (R1-R3, R5, R7, R9) and R4 meet their requirements and ADRs. No Critical or High finding. The "not independently verified" note can be removed; traceability may read "verified (re-QA 2026-12-11)". G1/G2 are fixed in the accompanying PR; L1-L5 are recommendations for Viktor or a later slice.
