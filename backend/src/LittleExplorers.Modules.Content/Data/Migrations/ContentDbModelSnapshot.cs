@@ -181,9 +181,6 @@ namespace LittleExplorers.Modules.Content.Data.Migrations
                     b.Property<int>("RevisionAtReport")
                         .HasColumnType("integer");
 
-                    b.Property<int?>("SourceRevisionSeen")
-                        .HasColumnType("integer");
-
                     b.Property<string>("Status")
                         .IsConcurrencyToken()
                         .IsRequired()
@@ -407,6 +404,9 @@ namespace LittleExplorers.Modules.Content.Data.Migrations
                         .IsRequired()
                         .HasMaxLength(500)
                         .HasColumnType("character varying(500)");
+
+                    b.Property<int?>("SourceRevisionSeen")
+                        .HasColumnType("integer");
 
                     b.Property<string>("Status")
                         .IsConcurrencyToken()
