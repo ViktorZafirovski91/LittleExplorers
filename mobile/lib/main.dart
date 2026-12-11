@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:path_provider/path_provider.dart';
 
 import 'core/api_client.dart';
+import 'core/bilingual_store.dart';
 import 'core/locale_store.dart';
 import 'core/token_store.dart';
 import 'features/accounts/accounts_repository.dart';
@@ -10,6 +11,7 @@ import 'features/accounts/child_home_screen.dart';
 import 'features/accounts/profile_screens.dart';
 import 'features/accounts/session_controller.dart';
 import 'features/dashboard/dashboard_controller.dart';
+import 'features/learning/bilingual_scope.dart';
 import 'features/language/language_ui.dart';
 import 'features/learning/activity_controller.dart';
 import 'features/learning/activity_repository.dart';
@@ -26,7 +28,7 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   final tokens = SecureTokenStore();
   final api = ApiClient(baseUrl: apiBaseUrl, tokens: tokens);
-  final controller = SessionController(ApiAccountsRepository(api, tokens), modeStore: SecureModeStore(), localeStore: SecureLocaleStore());
+  final controller = SessionController(ApiAccountsRepository(api, tokens), modeStore: SecureModeStore(), localeStore: SecureLocaleStore(), bilingualStore: SecureBilingualStore());
   api.onUnauthorized = controller.handleUnauthorized;
   final supportDir = await getApplicationSupportDirectory();
   final content = ApiContentRepository(api, FileReleaseCache(supportDir));
@@ -70,6 +72,7 @@ class WhyApp extends StatelessWidget {
         ],
         supportedLocales: AppLocalizations.supportedLocales,
         theme: ThemeData(colorSchemeSeed: Colors.teal, useMaterial3: true),
+        builder: (context, child) => BilingualScope(enabled: controller.bilingualEnabled, child: child!),
         home: switch (controller.mode) {
           SessionMode.loading => const Scaffold(body: Center(child: CircularProgressIndicator())),
           SessionMode.chooseLanguage => LanguagePickerScreen(controller: controller),
