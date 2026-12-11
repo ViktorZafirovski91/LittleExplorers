@@ -1,4 +1,5 @@
 using LittleExplorers.Modules.Billing.Data;
+using LittleExplorers.Modules.Billing.Endpoints;
 using LittleExplorers.Modules.Billing.Services;
 using LittleExplorers.SharedKernel;
 using Microsoft.AspNetCore.Routing;
@@ -14,12 +15,16 @@ public static class BillingModule
 {
     public const string Name = "Billing";
 
+    /// <summary>Staff grant endpoints: Admin only (ADR-0009 section 4). Role names come from SharedKernel; Identity issues the claims.</summary>
+    public const string AdminPolicy = "Billing.Admin";
+
     public static IServiceCollection AddBillingModule(this IServiceCollection services, IConfiguration config)
     {
         ArgumentNullException.ThrowIfNull(services);
         ArgumentNullException.ThrowIfNull(config);
 
         services.TryAddSingleton(TimeProvider.System);
+        services.AddAuthorizationBuilder().AddPolicy(AdminPolicy, p => p.RequireRole(StaffRoles.Admin));
 
         var connection = config.GetConnectionString("Billing") ?? config.GetConnectionString("Identity");
         if (!string.IsNullOrEmpty(connection))
@@ -33,5 +38,10 @@ public static class BillingModule
         return services;
     }
 
-    public static IEndpointRouteBuilder MapBillingEndpoints(this IEndpointRouteBuilder routes) => routes;
+    public static IEndpointRouteBuilder MapBillingEndpoints(this IEndpointRouteBuilder routes)
+    {
+        ArgumentNullException.ThrowIfNull(routes);
+        GrantEndpoints.Map(routes);
+        return routes;
+    }
 }
