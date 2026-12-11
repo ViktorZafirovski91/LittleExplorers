@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:little_explorers/features/accounts/models.dart';
+import 'package:little_explorers/features/dashboard/dashboard_builder.dart';
 import 'package:little_explorers/features/dashboard/dashboard_controller.dart';
 import 'package:little_explorers/features/learning/activity_controller.dart';
 import 'package:little_explorers/features/learning/activity_models.dart';
