@@ -1,5 +1,5 @@
 # Current Status
-Updated: 2026-12-10 · Phase: Development (F01, F02 and F04 S1-S4 merged to `master`)
+Updated: 2026-12-11 · Phase: Development (F01, F02 and F04 S1-S4 merged to `master`)
 
 **Done (merged):**
 - F01 Accounts and family: backend (PR 10), mobile screens (PR 11), live run with PostgreSQL (PR 12). Web portal screens not started.
