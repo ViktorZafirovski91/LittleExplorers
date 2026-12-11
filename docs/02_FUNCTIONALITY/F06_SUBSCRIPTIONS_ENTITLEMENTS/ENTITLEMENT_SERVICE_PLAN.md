@@ -52,3 +52,7 @@ S1 first (blocks both). S2 and S3 then in parallel (disjoint files, except for t
 
 ## Tests needed
 Unit: precedence, expiry, status. Integration (Testcontainers/real DB as existing suites): migration applies, grant and audit transaction atomicity. API: criteria above (brief acceptance 5 and 7). Report tests as executed-passed/failed/not executed. On completion `reviewer` updates the Traceability rows (R1, R2, R8 Done; R9 partial) and `CODE_MAP.md`.
+
+## Carry-overs from the S1 review (PR 55)
+- S3 must enforce at the endpoint: manual/promo grants require a reason and an expiry (the S1 service accepts a null expiry for any source), return 400 for a blank reason, and map `DbUpdateConcurrencyException` to 409. Callers pass UTC.
+- Follow-ups, not blocking: fail startup in non-Development hosts that have no Billing connection string (the stub would otherwise stay); a statement-level TRUNCATE guard on the audit table.

@@ -74,8 +74,8 @@ F01 · F04 · F05 · F07.
 Status: Not started / In progress / Done. Code and Tests: paths. Updated by `reviewer` at the end of each change; `planner` checks it before writing a task.
 | Requirement | Status | Code | Tests |
 |---|---|---|---|
-| F06-R1 | Not started | – | – |
-| F06-R2 | Not started | – | – |
+| F06-R1 | In progress (S1: resolver + reader, PR 55) | `backend/src/LittleExplorers.Modules.Billing/Services/EntitlementService.cs`, `EntitlementResolver.cs` | `backend/tests/LittleExplorers.Billing.Tests/`, `LittleExplorers.Content.Tests/PremiumGateTests.cs` |
+| F06-R2 | In progress (S1: tables + audit, PR 55; sources other than the model are later slices) | `Billing/Domain/Entities.cs`, `Billing/Data/` (migration `InitialBilling`) | `Billing.Tests/EntitlementServiceTests.cs` |
 | F06-R3 | Not started | – | – |
 | F06-R4 | Not started | – | – |
 | F06-R5 | Not started | – | – |
