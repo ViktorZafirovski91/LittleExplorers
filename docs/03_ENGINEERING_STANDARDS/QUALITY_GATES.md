@@ -7,3 +7,5 @@ A significant change is complete only when applicable gates pass. Waiving a gate
 5. **Review** — `reviewer` (independent of the author) verdict; Critical/High resolved; security/privacy checked.
 6. **Documentation** — affected brief/ADR/architecture/status updated (single source of truth).
 7. **Completion** — Orchestrator verifies each acceptance criterion against the real diff and test output; limitations listed.
+
+Checklists for gates 3-7 (security, child privacy, slice-done and release): `../05_QUALITY/README.md`.
