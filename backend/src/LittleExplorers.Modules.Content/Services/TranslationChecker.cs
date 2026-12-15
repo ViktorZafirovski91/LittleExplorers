@@ -182,6 +182,7 @@ public static class TranslationChecker
             if (match is null) continue;
             srcLeft.Remove(s);
             tgtLeft.Remove(match);
+            if ((s.Unit is null) != (match.Unit is null) && TimeUnits.Contains(s.Unit ?? match.Unit!)) continue;
             Add("unit_mismatch", s, match,
                 $"The number matches but the unit differs: Macedonian has \"{s.Label}\", English has \"{match.Label}\".");
         }
@@ -304,6 +305,14 @@ public static class TranslationChecker
         ("l", ["l", "л", "литар", "литри", "литра", "litres", "litre", "liters", "liter"]),
         ("°C", ["°C", "°С", "степени целзиусови", "степен целзиусов", "degrees celsius", "degree celsius"]),
         ("%", ["%", "процент", "проценти", "percent", "per cent"]),
+        // Time units. Single letters only directly attached to a digit ("5s", "2h"), so "5 s" / "5 h" prose stays untouched.
+        ("second", [@"(?<=\d)s", "sec", "secs", "second", "seconds", "секунда", "секунди"]),
+        ("minute", ["min", "mins", "minute", "minutes", "минута", "минути"]),
+        ("hour", [@"(?<=\d)h", "hr", "hrs", "hour", "hours", "час", "часа", "часови"]),
+        ("day", ["day", "days", "ден", "дена", "денови"]),
+        ("week", ["week", "weeks", "недела", "недели"]),
+        ("month", ["month", "months", "месец", "месеци", "месеца"]),
+        ("year", ["year", "years", "година", "години"]),
         // Units that only make sense in an English text (a unit changed in translation):
         ("mi", ["miles", "mile"]),
         ("mph", ["mph", "miles per hour"]),
@@ -314,6 +323,9 @@ public static class TranslationChecker
         ("oz", ["ounces", "ounce", "oz"]),
         ("gal", ["gallons", "gallon"]),
     ];
+
+    // A time unit on one side only is not flagged: "На 5 години" / "At age 5", "Во 2024 година" / "In 2024", "во 5 часот" / "at 5 o'clock".
+    private static readonly HashSet<string> TimeUnits = ["second", "minute", "hour", "day", "week", "month", "year"];
 
     private static readonly (string Canonical, Regex Pattern)[] UnitPatterns = UnitTable
         .SelectMany(u => u.Spellings.Select(s => (u.Canonical, Spelling: s)))

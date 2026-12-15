@@ -60,6 +60,32 @@ public sealed class TranslationCheckerTests
     [InlineData("1,5 милијарди луѓе", "1.5 billion people", "")]
     [InlineData("2 милиони", "2 billion", "number_missing:error,number_extra:error")] // scale changed
     [InlineData("2 милиони", "2", "number_missing:error,number_extra:error")]         // scale lost
+    // Time units (F02-R4 gap L1): spelling variants are fine, another unit is an error, a one-sided time unit is not flagged.
+    [InlineData("5 минути", "5 minutes", "")]
+    [InlineData("5 минути", "5 min", "")]
+    [InlineData("1 час", "1 hour", "")]
+    [InlineData("2 часа", "2 hrs", "")]
+    [InlineData("2 часови", "2h", "")]
+    [InlineData("10 секунди", "10 sec", "")]
+    [InlineData("10 секунди", "10s", "")]
+    [InlineData("3 дена", "3 days", "")]
+    [InlineData("2 недели", "2 weeks", "")]
+    [InlineData("6 месеци", "6 months", "")]
+    [InlineData("7 години", "7 years", "")]
+    [InlineData("пет минути", "5 minutes", "")]
+    [InlineData("5 минути", "5 hours", "unit_mismatch:error")]
+    [InlineData("3 дена", "3 weeks", "unit_mismatch:error")]
+    [InlineData("2 месеци", "2 years", "unit_mismatch:error")]
+    [InlineData("10 секунди", "10 minutes", "unit_mismatch:error")]
+    [InlineData("5 минути", "6 minutes", "number_missing:error,number_extra:error")]
+    [InlineData("На 5 години", "At age 5", "")]                                       // one-sided time unit: not flagged
+    [InlineData("Во 2024 година", "In 2024", "")]
+    [InlineData("5 часот", "5 o'clock", "")]
+    [InlineData("5 км", "5 hours", "unit_mismatch:error")]                            // a distance is not a time
+    [InlineData("60 км/час", "60 km/h", "")]                                          // km/h unchanged by the "час"/"h" units
+    [InlineData("60 km/h", "60 km/h", "")]
+    [InlineData("5 m", "5 min", "unit_mismatch:error")]                               // metre is not minute
+    [InlineData("5s", "5 m", "unit_mismatch:error")]
     public void Numbers_and_units_are_compared_as_multisets(string mk, string en, string expected) =>
         Assert.Equal(expected, Numbers(mk, en));
 
