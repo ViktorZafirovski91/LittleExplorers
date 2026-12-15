@@ -1,5 +1,5 @@
 # F05-R5 proposal — "Report an error" from the parent dashboard
-Status: **Proposed** (docs only; nothing built until Viktor approves) · Date: 2026-12-15 · Brief: `FEATURE_MASTER_BRIEF.md` (R5, AC4) · Related: ADR-0005 (F02-R8), ADR-0007 (learning API), `MOBILE_SLICE_PLAN.md`
+Status: **Approved** (Viktor, 2026-12-15, with the recommendations to all four open questions: no parent note, child's learning language, 50 most recent plus search, one button per child). Docs only; M2 not yet built · Date: 2026-12-15 · Brief: `FEATURE_MASTER_BRIEF.md` (R5, AC4) · Related: ADR-0005 (F02-R8), ADR-0007 (learning API), `MOBILE_SLICE_PLAN.md`
 
 ## Problem
 R5: a parent can report an error in "any question the child has seen". The reader report button on the question screen exists (PR 42). The dashboard has no way to say *which* question, so R5 was deferred for a question-picker UX. This proposes that picker. No new ADR is needed: no new dependency, table, or contract (see "API and data").
@@ -38,13 +38,13 @@ One slice, **F05-M2 (mobile)**, three work packages: (1) pure `reportableQuestio
 - **Untested UI**: no device has run the Flutter UI; the slice would be verified by widget tests and CI only (same caveat as M1).
 - **Child access**: the picker lives only behind the parent gate; no change to child mode.
 
-## Open questions (Viktor's to decide)
+## Decided questions (Viktor, 2026-12-15: recommendations accepted)
 1. **Parent note**: ADR-0005 allows an optional note (max 280 characters) from a signed-in parent. The picker could offer it. Recommend **no** for now (keep six fixed reasons, simplest, no new free-text privacy handling); add later if editors ask for detail. Changing this touches the ADR-0005 privacy decisions, so it is yours.
 2. **Which language to report**: recommend sending the child's learning language automatically. Alternative: ask the parent each time (extra tap) or show both when the child has used the language switch.
 3. **Scope of the list**: recommend "questions the child opened at least once", most recent 50 plus search. Alternative: only favourites and recently opened (smaller, but misses older questions).
 4. **Per-child or family-wide**: recommend per child (button on each card). Alternative: one family-wide report entry (fewer buttons, but loses "which child saw this").
 
-None of these decide payments, portal stack, offline, font, signature verification, translation or email. If you approve with the recommendations above, I can start M2 in a new session.
+None of these decide payments, portal stack, offline, font, signature verification, translation or email. M2 can start in a new session.
 
 ## Not in this proposal
 R4 plan/billing, the web dashboard, any change to ADR-0005, the retention policy, or the reader report button.
