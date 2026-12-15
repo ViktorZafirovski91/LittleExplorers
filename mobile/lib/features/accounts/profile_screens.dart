@@ -4,6 +4,7 @@ import '../../l10n/app_localizations.dart';
 import '../dashboard/dashboard_controller.dart';
 import '../dashboard/dashboard_screen.dart';
 import '../learning/learning_controller.dart';
+import '../learning/report_repository.dart';
 import 'models.dart';
 import 'parent_gate.dart';
 import 'session_controller.dart';
@@ -11,12 +12,15 @@ import 'settings_screen.dart';
 import 'ui_helpers.dart';
 
 class ProfilesScreen extends StatelessWidget {
-  const ProfilesScreen({super.key, required this.controller, this.dashboard, this.learning});
+  const ProfilesScreen({super.key, required this.controller, this.dashboard, this.learning, this.reports});
   final SessionController controller;
 
   /// Parent dashboard (F05); the entry button appears only when both are given.
   final DashboardController? dashboard;
   final LearningController? learning;
+
+  /// Lets the dashboard offer "report a problem with a question" (F05-R5); null hides it.
+  final ReportRepository? reports;
 
   @override
   Widget build(BuildContext context) {
@@ -31,7 +35,7 @@ class ProfilesScreen extends StatelessWidget {
             onPressed: () async {
               if (await showParentGate(context, controller) && context.mounted) {
                 await Navigator.of(context).push(MaterialPageRoute<void>(
-                    builder: (_) => DashboardScreen(session: controller, dashboard: dashboard!, learning: learning!)));
+                    builder: (_) => DashboardScreen(session: controller, dashboard: dashboard!, learning: learning!, reports: reports)));
               }
             },
           ),

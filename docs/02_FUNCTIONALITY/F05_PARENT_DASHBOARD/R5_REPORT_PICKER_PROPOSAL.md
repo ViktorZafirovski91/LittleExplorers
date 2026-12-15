@@ -1,5 +1,5 @@
 # F05-R5 proposal — "Report an error" from the parent dashboard
-Status: **Approved** (Viktor, 2026-12-15, with the recommendations to all four open questions: no parent note, child's learning language, 50 most recent plus search, one button per child). Docs only; M2 not yet built · Date: 2026-12-15 · Brief: `FEATURE_MASTER_BRIEF.md` (R5, AC4) · Related: ADR-0005 (F02-R8), ADR-0007 (learning API), `MOBILE_SLICE_PLAN.md`
+Status: **Approved** (Viktor, 2026-12-15, with the recommendations to all four open questions: no parent note, child's learning language, 50 most recent plus search, one button per child). M2 built (mobile; Flutter widget tests and CI) · Date: 2026-12-15 · Brief: `FEATURE_MASTER_BRIEF.md` (R5, AC4) · Related: ADR-0005 (F02-R8), ADR-0007 (learning API), `MOBILE_SLICE_PLAN.md`
 
 ## Problem
 R5: a parent can report an error in "any question the child has seen". The reader report button on the question screen exists (PR 42). The dashboard has no way to say *which* question, so R5 was deferred for a question-picker UX. This proposes that picker. No new ADR is needed: no new dependency, table, or contract (see "API and data").

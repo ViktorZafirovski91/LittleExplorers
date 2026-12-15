@@ -77,7 +77,7 @@ class WhyApp extends StatelessWidget {
           SessionMode.loading => const Scaffold(body: Center(child: CircularProgressIndicator())),
           SessionMode.chooseLanguage => LanguagePickerScreen(controller: controller),
           SessionMode.signedOut => LoginScreen(controller: controller),
-          SessionMode.parent => ProfilesScreen(controller: controller, dashboard: dashboard, learning: learning),
+          SessionMode.parent => ProfilesScreen(controller: controller, dashboard: dashboard, learning: learning, reports: activity.reports),
           SessionMode.child => ChildHomeScreen(controller: controller, learning: learning, activity: activity),
         },
       ),

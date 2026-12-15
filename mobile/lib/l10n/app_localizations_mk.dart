@@ -304,7 +304,8 @@ class AppLocalizationsMk extends AppLocalizations {
   String get bilingualSetting => 'Прикажи ги двата јазика';
 
   @override
-  String get bilingualSettingHelp => 'Дозволува детето да го види прашањето на два јазика одеднаш. Исклучи за еден јазик по прашање.';
+  String get bilingualSettingHelp =>
+      'Дозволува детето да го види прашањето на два јазика одеднаш. Исклучи за еден јазик по прашање.';
 
   @override
   String get bothLanguages => 'Двата';
@@ -488,10 +489,40 @@ class AppLocalizationsMk extends AppLocalizations {
   String get reportSent => 'Благодарам! Ќе погледнеме.';
 
   @override
-  String get reportRateLimited => 'Испрати многу пријави. Обиди се повторно подоцна.';
+  String get reportRateLimited =>
+      'Испрати многу пријави. Обиди се повторно подоцна.';
 
   @override
-  String get reportFailed => 'Не успеа. Провери го интернетот и обиди се повторно.';
+  String get reportFailed =>
+      'Не успеа. Провери го интернетот и обиди се повторно.';
+
+  @override
+  String get reportPickerButton => 'Пријави проблем со прашање';
+
+  @override
+  String get reportPickerTitle => 'Пријави проблем';
+
+  @override
+  String get reportPickerSearchHint => 'Пребарај отворени прашања';
+
+  @override
+  String get reportPickerEmpty =>
+      'Сè уште нема што да се пријави: ова дете нема отворено ниту едно прашање.';
+
+  @override
+  String get reportPickerNoMatch => 'Ниедно отворено прашање не одговара.';
+
+  @override
+  String get reportPickerUnavailable =>
+      'Прашањата не можат да се вчитаат. Провери го интернетот и обиди се повторно.';
+
+  @override
+  String get reportPickerReported => 'Пријавено';
+
+  @override
+  String reportPickerLastOpened(String date) {
+    return 'Последно отворено: $date';
+  }
 
   @override
   String get dashboardTitle => 'Семејна табла';

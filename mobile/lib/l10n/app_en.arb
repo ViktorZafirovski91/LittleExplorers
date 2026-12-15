@@ -230,6 +230,21 @@
   "reportSent": "Thank you! We will have a look.",
   "reportRateLimited": "You have sent a lot of reports. Please try again later.",
   "reportFailed": "That didn't work. Check your internet and try again.",
+  "reportPickerButton": "Report a problem with a question",
+  "reportPickerTitle": "Report a problem",
+  "reportPickerSearchHint": "Search opened questions",
+  "reportPickerEmpty": "Nothing to report yet: this child has not opened a question.",
+  "reportPickerNoMatch": "No opened question matches.",
+  "reportPickerUnavailable": "The questions could not be loaded. Check your internet and try again.",
+  "reportPickerReported": "Reported",
+  "reportPickerLastOpened": "Last opened: {date}",
+  "@reportPickerLastOpened": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
   "dashboardTitle": "Family dashboard",
   "dashboardPeriodWeek": "7 days",
   "dashboardPeriodMonth": "30 days",
