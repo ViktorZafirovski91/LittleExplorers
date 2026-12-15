@@ -8,6 +8,8 @@ Link, don't copy: details live in the linked ADR or brief. Decider is **Viktor**
 | **Payments** (provider, web vs in-app purchase, MKD vs EUR, VAT, trial) | Viktor, 2026-12-15: go without payments for now. [ADR-0008](../01_ARCHITECTURE/ARCHITECTURE_DECISIONS/ADR-0008-f06-payment-provider.md) stays Proposed; 7 questions open | F06 R3-R7, R10, R11 (provider webhooks, receipts, lifecycle); F05-R4 plan/billing; real premium purchase (only Admin grants unlock premium) | Viktor |
 
 ## 2. Open founder decisions (not yet made)
+Option papers with recommendations for portal stack, offline, hosting/API address and email: [DECISION_PAPERS](../01_ARCHITECTURE/DECISION_PAPERS/README.md) (2026-12-15). They settle nothing.
+
 | Item | Why open | Blocks | Source |
 |---|---|---|---|
 | **Parent portal stack** (Angular vs Flutter Web) | Re-opens ADR-0001 question | F01 web UI, F05 web, F03-R9 web | ADR-0001, Master Brief |
