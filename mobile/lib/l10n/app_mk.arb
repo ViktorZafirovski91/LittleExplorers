@@ -145,6 +145,21 @@
   "reportSent": "Благодарам! Ќе погледнеме.",
   "reportRateLimited": "Испрати многу пријави. Обиди се повторно подоцна.",
   "reportFailed": "Не успеа. Провери го интернетот и обиди се повторно.",
+  "reportPickerButton": "Пријави проблем со прашање",
+  "reportPickerTitle": "Пријави проблем",
+  "reportPickerSearchHint": "Пребарај отворени прашања",
+  "reportPickerEmpty": "Сè уште нема што да се пријави: ова дете нема отворено ниту едно прашање.",
+  "reportPickerNoMatch": "Ниедно отворено прашање не одговара.",
+  "reportPickerUnavailable": "Прашањата не можат да се вчитаат. Провери го интернетот и обиди се повторно.",
+  "reportPickerReported": "Пријавено",
+  "reportPickerLastOpened": "Последно отворено: {date}",
+  "@reportPickerLastOpened": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
   "dashboardTitle": "Семејна табла",
   "dashboardPeriodWeek": "7 дена",
   "dashboardPeriodMonth": "30 дена",

@@ -12,8 +12,9 @@ String reportReasonLabel(AppLocalizations t, ReportReason reason) => switch (rea
       ReportReason.other => t.reportReasonOther,
     };
 
-/// Lets the child pick one fixed reason (no typing), sends the report and confirms in a snack bar. No retry, nothing stored.
-Future<void> reportProblem(BuildContext context, ReportRepository reports, {required String questionId, required String locale}) async {
+/// Lets the reader pick one fixed reason (no typing), sends the report and confirms in a snack bar. No retry, nothing stored.
+/// Returns the outcome, or null when the reader cancelled (the dashboard picker uses it for its per-visit "reported" tick).
+Future<ReportOutcome?> reportProblem(BuildContext context, ReportRepository reports, {required String questionId, required String locale}) async {
   final reason = await showDialog<ReportReason>(
     context: context,
     builder: (context) {
@@ -32,7 +33,7 @@ Future<void> reportProblem(BuildContext context, ReportRepository reports, {requ
       );
     },
   );
-  if (reason == null || !context.mounted) return;
+  if (reason == null || !context.mounted) return null;
   final t = AppLocalizations.of(context)!;
   final messenger = ScaffoldMessenger.of(context);
   final outcome = await reports.submit(questionId, locale, reason);
@@ -44,4 +45,5 @@ Future<void> reportProblem(BuildContext context, ReportRepository reports, {requ
   messenger
     ..hideCurrentSnackBar()
     ..showSnackBar(SnackBar(content: Text(message)));
+  return outcome;
 }

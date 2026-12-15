@@ -10,16 +10,21 @@ import '../accounts/ui_helpers.dart';
 import '../language/language_ui.dart';
 import '../learning/activity_controller.dart' show LoadState;
 import '../learning/learning_controller.dart';
+import '../learning/report_repository.dart';
 import 'dashboard_builder.dart';
 import 'dashboard_controller.dart';
+import 'report_picker_screen.dart';
 
 /// Parent dashboard (F05 R1, R2, R3, R6). Reached only from the profiles screen, behind the parent gate; the child never
 /// sees it. Shows the signed-in family's profiles only and requests progress for those profile ids only.
 class DashboardScreen extends StatefulWidget {
-  const DashboardScreen({super.key, required this.session, required this.dashboard, required this.learning});
+  const DashboardScreen({super.key, required this.session, required this.dashboard, required this.learning, this.reports});
   final SessionController session;
   final DashboardController dashboard;
   final LearningController learning;
+
+  /// Reader error reports (F02-R8); without it the cards have no "report a problem" button (F05-R5).
+  final ReportRepository? reports;
 
   @override
   State<DashboardScreen> createState() => _DashboardScreenState();
@@ -42,6 +47,15 @@ class _DashboardScreenState extends State<DashboardScreen> {
   Future<void> _push(Widget screen) async {
     await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => screen));
     if (mounted) await _reload(); // a profile may have been edited or deleted
+  }
+
+  /// Opens the question picker for [p]; null (button hidden) until that child's progress is loaded or when reports are off.
+  VoidCallback? _reportPicker(ChildProfile p) {
+    final reports = widget.reports;
+    final data = widget.dashboard.dataOf(p.id);
+    if (reports == null || data == null) return null;
+    return () => Navigator.of(context).push(MaterialPageRoute<void>(
+        builder: (_) => ReportPickerScreen(profile: p, progress: data.progress, learning: widget.learning, reports: reports)));
   }
 
   @override
@@ -68,7 +82,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 ),
             ]),
             if (widget.session.profiles.isEmpty) Padding(padding: const EdgeInsets.all(24), child: Text(t.noProfiles)),
-            for (final p in widget.session.profiles) _ChildCard(profile: p, screen: widget, onRetry: _reload, onEdit: () => _push(ProfileFormScreen(controller: widget.session, existing: p))),
+            for (final p in widget.session.profiles) _ChildCard(profile: p, screen: widget, onRetry: _reload, onEdit: () => _push(ProfileFormScreen(controller: widget.session, existing: p)), onReport: _reportPicker(p)),
             const SizedBox(height: 24),
             Text(t.dashboardAccountSection, style: Theme.of(context).textTheme.titleMedium),
             ListTile(
@@ -98,11 +112,12 @@ class _DashboardScreenState extends State<DashboardScreen> {
 }
 
 class _ChildCard extends StatelessWidget {
-  const _ChildCard({required this.profile, required this.screen, required this.onRetry, required this.onEdit});
+  const _ChildCard({required this.profile, required this.screen, required this.onRetry, required this.onEdit, this.onReport});
   final ChildProfile profile;
   final DashboardScreen screen;
   final VoidCallback onRetry;
   final VoidCallback onEdit;
+  final VoidCallback? onReport;
 
   static String _date(DateTime at) {
     final d = at.toLocal();
@@ -185,6 +200,16 @@ class _ChildCard extends StatelessWidget {
                 contentPadding: EdgeInsets.zero,
                 title: Text(q.title),
                 trailing: Text(t.dashboardQuizScore(q.correct, q.total)),
+              ),
+            if (onReport != null)
+              Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: TextButton.icon(
+                  key: Key('dash-report-$id'),
+                  onPressed: onReport,
+                  icon: const Icon(Icons.flag_outlined),
+                  label: Text(t.reportPickerButton),
+                ),
               ),
           ],
         ]),

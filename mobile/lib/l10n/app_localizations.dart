@@ -898,40 +898,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'No questions found. Try another word.'**
   String get searchNoResults;
-}
-
-class _AppLocalizationsDelegate
-    extends LocalizationsDelegate<AppLocalizations> {
-  const _AppLocalizationsDelegate();
-
-  @override
-  Future<AppLocalizations> load(Locale locale) {
-    return SynchronousFuture<AppLocalizations>(lookupAppLocalizations(locale));
-  }
-
-  @override
-  bool isSupported(Locale locale) =>
-      <String>['en', 'mk'].contains(locale.languageCode);
-
-  @override
-  bool shouldReload(_AppLocalizationsDelegate old) => false;
-}
-
-AppLocalizations lookupAppLocalizations(Locale locale) {
-  // Lookup logic when only language code is specified.
-  switch (locale.languageCode) {
-    case 'en':
-      return AppLocalizationsEn();
-    case 'mk':
-      return AppLocalizationsMk();
-  }
-
-  throw FlutterError(
-    'AppLocalizations.delegate failed to load unsupported locale "$locale". This is likely '
-    'an issue with the localizations generation tool. Please file an issue '
-    'on GitHub with a reproducible sample app and the gen-l10n configuration '
-    'that was used.',
-  );
 
   /// No description provided for @reportProblem.
   ///
@@ -998,6 +964,54 @@ AppLocalizations lookupAppLocalizations(Locale locale) {
   /// In en, this message translates to:
   /// **'That didn\'t work. Check your internet and try again.'**
   String get reportFailed;
+
+  /// No description provided for @reportPickerButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Report a problem with a question'**
+  String get reportPickerButton;
+
+  /// No description provided for @reportPickerTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Report a problem'**
+  String get reportPickerTitle;
+
+  /// No description provided for @reportPickerSearchHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Search opened questions'**
+  String get reportPickerSearchHint;
+
+  /// No description provided for @reportPickerEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing to report yet: this child has not opened a question.'**
+  String get reportPickerEmpty;
+
+  /// No description provided for @reportPickerNoMatch.
+  ///
+  /// In en, this message translates to:
+  /// **'No opened question matches.'**
+  String get reportPickerNoMatch;
+
+  /// No description provided for @reportPickerUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'The questions could not be loaded. Check your internet and try again.'**
+  String get reportPickerUnavailable;
+
+  /// No description provided for @reportPickerReported.
+  ///
+  /// In en, this message translates to:
+  /// **'Reported'**
+  String get reportPickerReported;
+
+  /// No description provided for @reportPickerLastOpened.
+  ///
+  /// In en, this message translates to:
+  /// **'Last opened: {date}'**
+  String reportPickerLastOpened(String date);
 
   /// No description provided for @dashboardTitle.
   ///
@@ -1088,4 +1102,38 @@ AppLocalizations lookupAppLocalizations(Locale locale) {
   /// In en, this message translates to:
   /// **'Account settings and deletion'**
   String get dashboardAccountSettings;
+}
+
+class _AppLocalizationsDelegate
+    extends LocalizationsDelegate<AppLocalizations> {
+  const _AppLocalizationsDelegate();
+
+  @override
+  Future<AppLocalizations> load(Locale locale) {
+    return SynchronousFuture<AppLocalizations>(lookupAppLocalizations(locale));
+  }
+
+  @override
+  bool isSupported(Locale locale) =>
+      <String>['en', 'mk'].contains(locale.languageCode);
+
+  @override
+  bool shouldReload(_AppLocalizationsDelegate old) => false;
+}
+
+AppLocalizations lookupAppLocalizations(Locale locale) {
+  // Lookup logic when only language code is specified.
+  switch (locale.languageCode) {
+    case 'en':
+      return AppLocalizationsEn();
+    case 'mk':
+      return AppLocalizationsMk();
+  }
+
+  throw FlutterError(
+    'AppLocalizations.delegate failed to load unsupported locale "$locale". This is likely '
+    'an issue with the localizations generation tool. Please file an issue '
+    'on GitHub with a reproducible sample app and the gen-l10n configuration '
+    'that was used.',
+  );
 }

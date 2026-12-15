@@ -94,6 +94,7 @@ Hand-maintained index of reusable code. **Check it before creating anything new;
 | `buildDashboard`, `DashboardPeriod`, `DashboardSummary` | `features/dashboard/dashboard_builder.dart` | F05 pure per-child aggregation (explored, quizzes, categories, last activity, recent favourites/quizzes) for 7 / 30 days / all; period filter on `lastOpenedAt` (known data limit, see `MOBILE_SLICE_PLAN.md`) |
 | `DashboardController` | `features/dashboard/dashboard_controller.dart` | F05 in-memory state: one progress + favourites request pair per own profile id; period choice; `reset` on sign-out |
 | `DashboardScreen` | `features/dashboard/dashboard_screen.dart` | F05 parent dashboard: child cards, period chips, entries to profile edit, language, export, account settings/deletion; opened from `ProfilesScreen` behind `showParentGate` (key `open-dashboard`) |
+| `reportableQuestions`, `filterReportable`, `ReportPickerScreen` | `features/dashboard/report_picker_builder.dart`, `report_picker_screen.dart` | F05-R5 (M2): questions a child opened (newest first, locked/missing left out, title in the learning language or the served fallback), title filter (Cyrillic/Latin folded; 50 recent, search reaches all); picker reuses `reportProblem` (returns the outcome) and `ReportRepository`; button `dash-report-<id>` on each card when `DashboardScreen.reports` is set |
 | ARB files | `l10n/app_en.arb`, `app_mk.arb` | UI strings (single source for strings) |
 
 ## Shared contracts

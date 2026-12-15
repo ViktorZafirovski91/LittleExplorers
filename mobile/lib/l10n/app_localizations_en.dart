@@ -303,7 +303,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get bilingualSetting => 'Show both languages';
 
   @override
-  String get bilingualSettingHelp => 'Lets a child see a question in two languages at once. Turn off to keep one language per question.';
+  String get bilingualSettingHelp =>
+      'Lets a child see a question in two languages at once. Turn off to keep one language per question.';
 
   @override
   String get bothLanguages => 'Both';
@@ -487,10 +488,40 @@ class AppLocalizationsEn extends AppLocalizations {
   String get reportSent => 'Thank you! We will have a look.';
 
   @override
-  String get reportRateLimited => 'You have sent a lot of reports. Please try again later.';
+  String get reportRateLimited =>
+      'You have sent a lot of reports. Please try again later.';
 
   @override
-  String get reportFailed => 'That didn\'t work. Check your internet and try again.';
+  String get reportFailed =>
+      'That didn\'t work. Check your internet and try again.';
+
+  @override
+  String get reportPickerButton => 'Report a problem with a question';
+
+  @override
+  String get reportPickerTitle => 'Report a problem';
+
+  @override
+  String get reportPickerSearchHint => 'Search opened questions';
+
+  @override
+  String get reportPickerEmpty =>
+      'Nothing to report yet: this child has not opened a question.';
+
+  @override
+  String get reportPickerNoMatch => 'No opened question matches.';
+
+  @override
+  String get reportPickerUnavailable =>
+      'The questions could not be loaded. Check your internet and try again.';
+
+  @override
+  String get reportPickerReported => 'Reported';
+
+  @override
+  String reportPickerLastOpened(String date) {
+    return 'Last opened: $date';
+  }
 
   @override
   String get dashboardTitle => 'Family dashboard';

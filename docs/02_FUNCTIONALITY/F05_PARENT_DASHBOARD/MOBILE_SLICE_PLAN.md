@@ -11,7 +11,7 @@ Parent dashboard screen in the mobile parent area, opened from the profiles scre
 
 ## Out / blocked (not built, not decided here)
 - **R4 plan, renewal, billing channel**: needs F06 and the payment-provider decision (Viktor). Shown as a clearly marked "not available yet" row only if a placeholder is already needed; otherwise omitted.
-- **R5 report an error from the dashboard**: the reader report button exists on the question screen (F02-R8); a dashboard entry needs a question-picker UX, deferred.
+- **R5 report an error from the dashboard**: the reader report button exists on the question screen (F02-R8); built as slice M2 (approved design `R5_REPORT_PICKER_PROPOSAL.md`): a "Report a problem with a question" button per child card opens a picker of the questions that child opened.
 - **Web portal** (R7 web half): blocked on the portal-stack decision (ADR-0001 open question).
 
 ## Known data limits (recorded, not worked around)
