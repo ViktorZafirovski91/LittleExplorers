@@ -5,7 +5,7 @@ Status: **Option paper, not a decision.** Decider: Viktor. Date: 2026-12-15. Sou
 
 | # | Question | Built today (assumption) | Recommended |
 |---|---|---|---|
-| 1 | "Meaningfully viewed" | 15 s foreground, or quiz started (`meaningfulViewDuration`, `question_screen.dart`) | Keep |
+| 1 | "Meaningfully viewed" | 15 s foreground, scrolled to the end, or quiz started (`question_screen.dart`) | Keep |
 | 2 | Free-tier size, daily limits | `isFree` per question (data); no daily cap | Keep; set number after pricing tests |
 | 3 | Locked item teaser | Title only | Keep title only |
 | 4 | Quiz types and pass rules | Multiple choice and true/false, no pass/fail, retakes, "x of y" | Keep |
@@ -16,9 +16,9 @@ Status: **Option paper, not a decision.** Decider: Viktor. Date: 2026-12-15. Sou
 | 9 | Daily question scope | Free questions only | Keep |
 
 ## Q1. Meaningfully viewed (F04-R7)
-Options: **A.** any of 15 s in foreground, scrolled to the end of the level, or quiz started (built: the 15 s and quiz parts; scroll-to-end is not built). **B.** every open counts. **C.** time only, with a different threshold (10 s or 30 s).
-A: honest progress, three small rules; cost to align: add scroll-to-end (about half a day). B: simplest, inflates progress and parent reports (F05 uses this flag). C: one constant change.
-Recommend A, with the current 15 s kept and scroll-to-end added later if parents ask. Unblocks: reliable F05 dashboard numbers. Changes if differ: constant or one rule in `question_screen.dart`, backend unaffected (the client sends the flag).
+Options: **A.** any of 15 s in foreground, scrolled to the end of the level, or quiz started (fully built). **B.** every open counts. **C.** time only, with a different threshold (10 s or 30 s).
+A: honest progress, three small rules, no change needed. B: simplest, inflates progress and parent reports (F05 uses this flag). C: one constant change.
+Recommend A with the current 15 s. Unblocks: reliable F05 dashboard numbers. Changes if differ: constant or one rule in `question_screen.dart`, backend unaffected (the client sends the flag).
 
 ## Q2. Free-tier size and daily limits
 Options: **A.** decide the number after pricing tests, no daily cap in MVP, daily question always free. **B.** fixed cap per category now (for example 5 free per category). **C.** daily limit of free questions per day.

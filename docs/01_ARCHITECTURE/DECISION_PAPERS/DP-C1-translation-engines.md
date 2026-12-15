@@ -28,3 +28,5 @@ F02-R4 remaining half (drift and disagreement findings), a machine-draft import 
 
 ## What we need from Viktor
 Pick an option (or "A then B"), and confirm the chosen vendor's terms allow commercial storage of output. After that a new ADR (or an ADR-0006 addendum) records it and a developer task is cut.
+
+**Unverified external facts:** licences, prices, free tiers, language support, package suitability and glyph coverage named in this paper come from general knowledge, not from primary pages checked in this session. Confirm them before deciding.

@@ -24,3 +24,5 @@ Closes F03-R8 font item and the ADR-0007 S6 open item; lets the MK label review 
 
 ## What we need from Viktor
 Choose A, B, C or D, or "recommendation, subject to the glyph check".
+
+**Unverified external facts:** licences, prices, free tiers, language support, package suitability and glyph coverage named in this paper come from general knowledge, not from primary pages checked in this session. Confirm them before deciding.

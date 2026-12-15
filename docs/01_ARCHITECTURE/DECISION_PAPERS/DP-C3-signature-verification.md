@@ -25,3 +25,5 @@ F07 content packs and offline start, a real "signed release" claim for the priva
 
 ## What we need from Viktor
 A, or B (earlier), plus whether release builds must reject unsigned content (recommended: yes once a key exists).
+
+**Unverified external facts:** licences, prices, free tiers, language support, package suitability and glyph coverage named in this paper come from general knowledge, not from primary pages checked in this session. Confirm them before deciding.
