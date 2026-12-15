@@ -30,7 +30,7 @@ def screens(k):
     return "; ".join(sorted(area(p) for p in usage[k])) or "(not found in code, check by hand)"
 
 def placeholders(k):
-    return ", ".join("{%s}" % p for p in re.findall(r"\{(\w+)(?:,|\})", mk[k]))
+    return ", ".join("{%s}" % p for p in dict.fromkeys(re.findall(r"\{(\w+)(?:,|\})", mk[k])))
 
 rows = []
 for k in keys:
@@ -40,6 +40,10 @@ rows.append(["cms:trueFalse.true", "True", "Точно", "CMS question editor, M
 rows.append(["cms:trueFalse.false", "False", "Неточно", "CMS question editor, Macedonian true/false quiz default (same file)", "", "", ""])
 
 out = root / "docs/05_QUALITY/MK_LABEL_REVIEW/MK_LABEL_REVIEW_SHEET.csv"
+if out.exists() and "--force" not in sys.argv:
+    with out.open(encoding="utf-8-sig", newline="") as fh:
+        if any(r[5].strip() or r[6].strip() for r in list(csv.reader(fh))[1:] if len(r) > 6):
+            sys.exit("the existing sheet has verdicts or corrections; copy it elsewhere first, or pass --force")
 with out.open("w", encoding="utf-8-sig", newline="") as fh:
     w = csv.writer(fh)
     w.writerow(["Key", "English text", "Macedonian text (current)", "Where it appears", "Keep unchanged in text", "Verdict (OK / Change / Unsure)", "Correction and comment"])

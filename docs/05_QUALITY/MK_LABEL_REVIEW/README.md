@@ -10,7 +10,7 @@ Status: waiting for a reviewer. Nothing here changes any translation; correction
 3. Check: correct spelling and grammar (standard Macedonian, not a literal translation of the English); natural, friendly tone; the same word for the same thing everywhere (profile, question, quiz, favourites, parent); text fits on a phone button (short is better); nothing sounds scolding to a child.
 4. Words in `{curly braces}` (column "Keep unchanged in text") are filled in by the app (a name, a number). Keep them exactly as written; you may move them within the sentence. Plural rows use ICU form such as `{count, plural, =1{...} other{...}}`; keep that structure and give each form.
 5. Key names (`mobile:...`) are internal. Do not edit them or the English column. If a row's English looks wrong, say so in the comment.
-6. Return the sheet to Viktor. Whoever applies the corrections edits `mobile/lib/l10n/app_mk.arb`, runs the Flutter tests, and re-generates the sheet with `python3 scripts/gen_mk_label_review.py`.
+6. Return the sheet to Viktor. Whoever applies the corrections edits `mobile/lib/l10n/app_mk.arb`, runs the Flutter tests, and can re-generate a fresh sheet with `python3 scripts/gen_mk_label_review.py`; the script refuses to overwrite a sheet that holds verdicts, so archive the completed sheet first (for example in `docs/05_QUALITY/MK_LABEL_REVIEW/completed/`).
 
 ## Reviewer details to record (once, when done)
 Reviewer name or role: ____ · Date: ____ · Dialect or register notes: ____
