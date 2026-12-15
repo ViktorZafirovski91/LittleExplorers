@@ -1,5 +1,5 @@
 # Deferred and postponed items
-Updated: 2026-12-15 · Source: tracker artifact, ADR-0001..0009, feature briefs, `CURRENT_STATUS.md`, merged PRs up to #58.
+Updated: 2026-12-15 · Source: tracker artifact, ADR-0001..0009, feature briefs, `CURRENT_STATUS.md`, merged PRs up to #74.
 Link, don't copy: details live in the linked ADR or brief. Decider is **Viktor** unless stated. Agents do not chase these decisions (see project memory); work on unblocked backlog tasks instead.
 
 ## 1. Deferred by Viktor
@@ -33,7 +33,7 @@ Link, don't copy: details live in the linked ADR or brief. Decider is **Viktor**
 | Item | Why postponed | Depends on |
 |---|---|---|
 | F07 offline and sync (not started) | "MVP if feasible" | Offline decision, signature verification, F06 core |
-| F05-R5 report-from-dashboard | Needs question-picker UX design | Design |
+| ~~F05-R5 report-from-dashboard~~ | Built 2026-12-15 (PR 63), pending device check | none |
 | F03-R6 demand logging | Needs backend endpoint (ADR-0007 Q7) | Viktor's answer |
 | F03 side-by-side bilingual layout | Needs UX testing | Real users or device |
 | F02-R4 time-unit check gap | Known gap, follow-up | Developer task, unblocked |
