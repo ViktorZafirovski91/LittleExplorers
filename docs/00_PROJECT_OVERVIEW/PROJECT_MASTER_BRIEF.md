@@ -16,7 +16,7 @@ Child explores a question → reads/answers quiz → follows related questions. 
 Flutter (mobile) · Angular (web portal, CMS) · ASP.NET Core LTS modular monolith (Identity/Family, Content, Learning, Billing/Entitlements, Media) · PostgreSQL + EF Core · SQLite offline · REST + OpenAPI · object storage/CDN. Decisions: ADR-0001.
 
 ## Non-functional requirements
-Privacy-by-design for child data (data minimisation, parent consent, no behavioural ads); security per `docs/05_QUALITY/SECURITY_CHECKLIST` (Stage 2); first question readable < 2 s on mid-range Android (target); crash-free sessions ≥ 99.5% (target); accessibility basics.
+Privacy-by-design for child data (data minimisation, parent consent, no behavioural ads); security per `docs/05_QUALITY/SECURITY_CHECKLIST.md`; first question readable < 2 s on mid-range Android (target); crash-free sessions ≥ 99.5% (target); accessibility basics.
 
 ## Constraints
 Bootstrapped (~€2.4–4.1k initial, ~€300/month); solo founder-developer; free translation workflow with founder review (ADR-0002); North Macedonia first.
