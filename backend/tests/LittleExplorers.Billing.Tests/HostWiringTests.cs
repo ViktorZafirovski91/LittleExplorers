@@ -7,6 +7,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
 
 namespace LittleExplorers.Billing.Tests;
 
@@ -52,6 +53,45 @@ public sealed class HostWiringTests
         var reader = scope.ServiceProvider.GetRequiredService<IEntitlementReader>();
         Assert.IsType<StubEntitlementReader>(reader);
         Assert.True(reader.HasPremiumAsync(Guid.NewGuid()).GetAwaiter().GetResult());
+    }
+
+    [Fact]
+    public async Task Without_a_database_one_clear_warning_is_logged_at_startup_and_with_a_database_none()
+    {
+        var logs = new CapturingLogs();
+        var none = new ServiceCollection();
+        var empty = Config();
+        none.AddSingleton(empty);
+        none.AddLogging(b => b.AddProvider(logs));
+        none.AddBillingModule(empty);
+        using var provider = none.BuildServiceProvider();
+        foreach (var service in provider.GetServices<IHostedService>()) await service.StartAsync(CancellationToken.None);
+        var warning = Assert.Single(logs.Warnings);
+        Assert.Contains("Billing has no database connection", warning);
+
+        var withDb = new ServiceCollection();
+        var configured = Config(("ConnectionStrings:Billing", "Host=unused"));
+        withDb.AddSingleton(configured);
+        withDb.AddBillingModule(configured);
+        using var other = withDb.BuildServiceProvider();
+        Assert.Empty(other.GetServices<IHostedService>());
+    }
+
+    private sealed class CapturingLogs : ILoggerProvider
+    {
+        public List<string> Warnings { get; } = [];
+        public ILogger CreateLogger(string categoryName) => new Capture(Warnings);
+        public void Dispose() { }
+
+        private sealed class Capture(List<string> warnings) : ILogger
+        {
+            public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
+            public bool IsEnabled(LogLevel logLevel) => true;
+            public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter)
+            {
+                if (logLevel == LogLevel.Warning) warnings.Add(formatter(state, exception));
+            }
+        }
     }
 
     [Fact]

@@ -1,7 +1,11 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
+using LittleExplorers.Modules.Identity.Data;
+using LittleExplorers.Modules.Identity.Domain;
 using LittleExplorers.SharedKernel;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace LittleExplorers.Billing.Tests;
 
@@ -31,6 +35,39 @@ public sealed class EntitlementApiTests : IClassFixture<BillingApiFactory>
         for (var i = 1; i <= 4; i++) Assert.Equal(HttpStatusCode.Created, await CreateProfileAsync(client, $"Kid{i}"));
         Assert.Equal(HttpStatusCode.Conflict, await CreateProfileAsync(client, "Kid5"));
     }
+
+    [Fact]
+    public async Task Two_creates_that_both_counted_before_either_saved_cannot_both_succeed()
+    {
+        var (client, familyId) = await _factory.SignedInParentAsync();
+        using var scopeA = _factory.Services.CreateScope();
+        using var scopeB = _factory.Services.CreateScope();
+        var a = scopeA.ServiceProvider.GetRequiredService<IdentityDb>();
+        var b = scopeB.ServiceProvider.GetRequiredService<IdentityDb>();
+        // The same steps as the create endpoint: read the family row, count, then insert and rewrite the stamp in one save.
+        var familyA = await a.Users.FirstAsync(u => u.Id == familyId);
+        var familyB = await b.Users.FirstAsync(u => u.Id == familyId);
+        Assert.Equal(0, await a.ChildProfiles.CountAsync(p => p.FamilyId == familyId));
+        Assert.Equal(0, await b.ChildProfiles.CountAsync(p => p.FamilyId == familyId));
+
+        a.ChildProfiles.Add(NewProfile(familyId));
+        familyA.ConcurrencyStamp = Guid.NewGuid().ToString();
+        await a.SaveChangesAsync();
+
+        b.ChildProfiles.Add(NewProfile(familyId));
+        familyB.ConcurrencyStamp = Guid.NewGuid().ToString();
+        await Assert.ThrowsAsync<DbUpdateConcurrencyException>(() => b.SaveChangesAsync());
+
+        Assert.Equal(HttpStatusCode.Conflict, await CreateProfileAsync(client, "Late"));
+        using var check = _factory.Services.CreateScope();
+        Assert.Equal(1, await check.ServiceProvider.GetRequiredService<IdentityDb>().ChildProfiles.CountAsync(p => p.FamilyId == familyId));
+    }
+
+    private static ChildProfile NewProfile(Guid familyId) => new()
+    {
+        Id = Guid.NewGuid(), FamilyId = familyId, DisplayName = "Kid", Avatar = "fox", AgeBand = AgeBand.Age5To7,
+        AppLanguage = "mk", LearningLanguage = "en", CreatedAt = DateTimeOffset.UtcNow,
+    };
 
     [Fact]
     public async Task The_limit_follows_the_entitlement_with_no_other_change()

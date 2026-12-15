@@ -17,6 +17,14 @@ public sealed class GrantApiTests
     private static object Body(string reason = "Pilot school", string plan = "Premium", string source = "manual", DateTimeOffset? expiresAt = null) =>
         new { plan, source, expiresAt = expiresAt ?? DateTimeOffset.UtcNow.AddDays(30), reason };
 
+    /// <summary>A real family account: grants for unknown families are refused.</summary>
+    private static async Task<Guid> FamilyAsync(ContentApiFactory f)
+    {
+        var id = Guid.NewGuid();
+        await f.ParentAsync($"family-{id:N}", id);
+        return id;
+    }
+
     private static async Task<(int Entitlements, int Audits)> CountsAsync(ContentApiFactory f)
     {
         using var scope = f.Services.CreateScope();
@@ -34,7 +42,7 @@ public sealed class GrantApiTests
     public async Task A_grant_with_a_reason_creates_the_entitlement_and_exactly_one_audit_row()
     {
         using var f = new ContentApiFactory();
-        var family = Guid.NewGuid();
+        var family = await FamilyAsync(f);
         var admin = await f.AdminAsync();
 
         var response = await admin.PostAsJsonAsync(GrantUrl(family), Body());
@@ -74,7 +82,7 @@ public sealed class GrantApiTests
 
         var missing = await admin.PostAsJsonAsync(GrantUrl(Guid.NewGuid()), new { plan = "Premium", source = "manual", expiresAt = DateTimeOffset.UtcNow.AddDays(1) });
         var tooLong = await admin.PostAsJsonAsync(GrantUrl(Guid.NewGuid()), Body(new string('x', 501)));
-        var maxLength = await admin.PostAsJsonAsync(GrantUrl(Guid.NewGuid()), Body(new string('x', 500)));
+        var maxLength = await admin.PostAsJsonAsync(GrantUrl(await FamilyAsync(f)), Body(new string('x', 500)));
 
         Assert.Equal(HttpStatusCode.BadRequest, missing.StatusCode);
         Assert.Equal(HttpStatusCode.BadRequest, tooLong.StatusCode);
@@ -142,7 +150,7 @@ public sealed class GrantApiTests
     public async Task Revoke_writes_one_more_audit_row_and_keeps_the_earlier_one_unchanged()
     {
         using var f = new ContentApiFactory();
-        var family = Guid.NewGuid();
+        var family = await FamilyAsync(f);
         var admin = await f.AdminAsync();
         var id = await IdOfAsync(await admin.PostAsJsonAsync(GrantUrl(family), Body()));
 
@@ -180,7 +188,7 @@ public sealed class GrantApiTests
     {
         using var f = new ContentApiFactory();
         var admin = await f.AdminAsync();
-        var id = await IdOfAsync(await admin.PostAsJsonAsync(GrantUrl(Guid.NewGuid()), Body()));
+        var id = await IdOfAsync(await admin.PostAsJsonAsync(GrantUrl(await FamilyAsync(f)), Body()));
         var url = $"/api/v1/billing/admin/entitlements/{id}/expiry";
         var later = DateTimeOffset.UtcNow.AddDays(90);
 
@@ -202,11 +210,40 @@ public sealed class GrantApiTests
     {
         using var f = new ContentApiFactory();
         var admin = await f.AdminAsync();
-        var id = await IdOfAsync(await admin.PostAsJsonAsync(GrantUrl(Guid.NewGuid()), Body()));
+        var id = await IdOfAsync(await admin.PostAsJsonAsync(GrantUrl(await FamilyAsync(f)), Body()));
         var parent = await f.ParentAsync();
 
         Assert.Equal(HttpStatusCode.Forbidden, (await parent.PostAsJsonAsync($"/api/v1/billing/admin/entitlements/{id}/revoke", new { reason = "x" })).StatusCode);
         Assert.Equal(HttpStatusCode.Forbidden, (await parent.PutAsJsonAsync($"/api/v1/billing/admin/entitlements/{id}/expiry", new { expiresAt = DateTimeOffset.UtcNow.AddDays(5), reason = "x" })).StatusCode);
+        Assert.Equal((1, 1), await CountsAsync(f));
+    }
+
+    [Fact]
+    public async Task A_grant_for_an_unknown_family_is_404_and_writes_nothing()
+    {
+        using var f = new ContentApiFactory();
+        var admin = await f.AdminAsync();
+
+        var response = await admin.PostAsJsonAsync(GrantUrl(Guid.NewGuid()), Body());
+
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+        Assert.Equal((0, 0), await CountsAsync(f));
+    }
+
+    [Fact]
+    public async Task An_expiry_beyond_the_five_year_cap_is_rejected_for_grants_and_for_changes()
+    {
+        using var f = new ContentApiFactory();
+        var admin = await f.AdminAsync();
+        var family = await FamilyAsync(f);
+
+        var tooFar = await admin.PostAsJsonAsync(GrantUrl(family), Body(expiresAt: DateTimeOffset.UtcNow.AddYears(5).AddDays(2)));
+        Assert.Equal(HttpStatusCode.BadRequest, tooFar.StatusCode);
+        Assert.Equal((0, 0), await CountsAsync(f));
+
+        var id = await IdOfAsync(await admin.PostAsJsonAsync(GrantUrl(family), Body(expiresAt: DateTimeOffset.UtcNow.AddYears(5).AddDays(-2))));
+        var url = $"/api/v1/billing/admin/entitlements/{id}/expiry";
+        Assert.Equal(HttpStatusCode.BadRequest, (await admin.PutAsJsonAsync(url, new { expiresAt = DateTimeOffset.UtcNow.AddYears(6), reason = "x" })).StatusCode);
         Assert.Equal((1, 1), await CountsAsync(f));
     }
 }

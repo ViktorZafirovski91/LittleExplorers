@@ -60,6 +60,10 @@ internal static class ProfileEndpoints
         if (Validate(req, options.Value) is { } errors) return Results.ValidationProblem(errors);
         var familyId = FamilyEndpoints.FamilyId(principal);
         var limit = await limits.GetLimitAsync(familyId);
+        // Read the family row (and its concurrency stamp) BEFORE counting. The save below rewrites the stamp, so a concurrent create
+        // that counted too early fails its UPDATE instead of exceeding the limit. Same on PostgreSQL and SQLite, no table lock.
+        var family = await db.Users.FirstOrDefaultAsync(u => u.Id == familyId);
+        if (family is null) return Results.NotFound();
         if (await db.ChildProfiles.CountAsync(p => p.FamilyId == familyId) >= limit)
             return Results.Problem($"Your plan allows up to {limit} child profile(s).", statusCode: StatusCodes.Status409Conflict);
 
@@ -70,7 +74,12 @@ internal static class ProfileEndpoints
             CreatedAt = clock.GetUtcNow(),
         };
         db.ChildProfiles.Add(p);
-        await db.SaveChangesAsync();
+        family.ConcurrencyStamp = Guid.NewGuid().ToString();
+        try { await db.SaveChangesAsync(); }
+        catch (DbUpdateConcurrencyException)
+        {
+            return Results.Problem("Your profiles were changed at the same time. Please try again.", statusCode: StatusCodes.Status409Conflict);
+        }
         return Results.Created($"/api/v1/profiles/{p.Id}", ToResponse(p));
     }
 

@@ -16,6 +16,9 @@ namespace LittleExplorers.Modules.Billing.Endpoints;
 /// </summary>
 internal static class GrantEndpoints
 {
+    /// <summary>Upper bound for a staff-set expiry, counted from now: a typo such as year 3026 must not become a permanent grant.</summary>
+    public const int MaxExpiryYears = 5;
+
     public sealed record GrantRequest(string? Plan, string? Source, DateTimeOffset? ExpiresAt, string? Reason);
     public sealed record RevokeRequest(string? Reason);
     public sealed record ExpiryRequest(DateTimeOffset? ExpiresAt, string? Reason);
@@ -28,7 +31,7 @@ internal static class GrantEndpoints
         admin.MapPut("/entitlements/{id:guid}/expiry", SetExpiry);
     }
 
-    private static async Task<IResult> Grant(Guid familyId, GrantRequest? body, ClaimsPrincipal user, EntitlementChanges changes, TimeProvider time, CancellationToken ct)
+    private static async Task<IResult> Grant(Guid familyId, GrantRequest? body, ClaimsPrincipal user, EntitlementChanges changes, IFamilyDirectory families, TimeProvider time, CancellationToken ct)
     {
         if (body is null) return Bad("A request body is required.");
         if (ParsePlan(body.Plan) is not { } plan) return Bad("plan must be Premium or Family.");
@@ -36,6 +39,7 @@ internal static class GrantEndpoints
         if (CheckReason(body.Reason) is { } reasonError) return Bad(reasonError);
         if (CheckExpiry(body.ExpiresAt, time) is { } expiryError) return Bad(expiryError);
         if (ActorOf(user) is not { } actor) return Results.Unauthorized();
+        if (!await families.ExistsAsync(familyId, ct)) return Results.NotFound(); // no entitlement or audit row for a family that does not exist
 
         return await Guard(async () =>
         {
@@ -108,6 +112,7 @@ internal static class GrantEndpoints
     private static string? CheckExpiry(DateTimeOffset? expiresAt, TimeProvider time) =>
         expiresAt is null ? "expiresAt is required for manual and promo grants."
         : expiresAt <= time.GetUtcNow() ? "expiresAt must be in the future."
+        : expiresAt > time.GetUtcNow().AddYears(MaxExpiryYears) ? $"expiresAt must be within {MaxExpiryYears} years from now."
         : null;
 
     /// <summary>What staff see after a grant: no provider reference, no reason.</summary>
