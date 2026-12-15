@@ -493,7 +493,9 @@ namespace LittleExplorers.Modules.Content.Data.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("TranslationId", "Revision");
+                    b.HasIndex("TranslationId", "Revision", "FindingsFingerprint")
+                        .IsUnique()
+                        .HasDatabaseName("UX_translation_check_ack_revision_fingerprint");
 
                     b.ToTable("translation_check_ack", "content");
                 });

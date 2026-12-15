@@ -111,7 +111,18 @@ public sealed class TranslationChecks(ContentDb db, IOptions<ContentOptions> opt
             ActorId = actor.Id, ActorName = actor.Name, Note = trimmed, At = clock.GetUtcNow(),
         };
         db.TranslationCheckAcks.Add(ack);
-        await db.SaveChangesAsync(ct);
+        try
+        {
+            await db.SaveChangesAsync(ct);
+        }
+        catch (DbUpdateException)
+        {
+            // A parallel identical acknowledgement won the race (unique index): keep theirs, report the current state.
+            db.Entry(ack).State = EntityState.Detached;
+            var current = await ReportAsync(t, ct);
+            if (current.RequiresAcknowledgement) throw; // not the duplicate case: a real failure
+            return Outcome.Success(current);
+        }
         return Outcome.Success(report with { Acknowledgement = new AckInfo(ack.ActorName, ack.At, ack.Note), RequiresAcknowledgement = false });
     }
 }

@@ -149,6 +149,36 @@ public sealed class TranslationCheckApiTests
         Assert.Equal(HttpStatusCode.OK, (await Approve(admin, q)).StatusCode);
     }
 
+    [Fact] // L4: the database itself refuses a duplicate (translation, revision, fingerprint)
+    public async Task The_database_rejects_a_duplicate_acknowledgement_row()
+    {
+        var (f, admin, q) = await SetupAsync(MkSized, EnWrong);
+        using var _ = f;
+        Assert.Equal(HttpStatusCode.OK, (await Ack(admin, q)).StatusCode);
+        using var db = f.NewContentDb();
+        var first = await db.TranslationCheckAcks.AsNoTracking().SingleAsync();
+        db.TranslationCheckAcks.Add(new LittleExplorers.Modules.Content.Domain.TranslationCheckAck
+        {
+            Id = Guid.NewGuid(), TranslationId = first.TranslationId, Revision = first.Revision, FindingsFingerprint = first.FindingsFingerprint,
+            ActorId = first.ActorId, ActorName = first.ActorName, Note = "A duplicate row.", At = DateTimeOffset.UtcNow,
+        });
+        await Assert.ThrowsAsync<DbUpdateException>(() => db.SaveChangesAsync());
+    }
+
+    [Fact] // L4: parallel identical acknowledgements all succeed and leave exactly one row
+    public async Task Parallel_identical_acknowledgements_succeed_and_write_one_row()
+    {
+        using var f = new ContentApiFactory([], fileBacked: true); // real concurrent connections, as in production
+        var admin = await f.AdminAsync();
+        var q = await NewQuestionAsync(admin);
+        (await SaveMk(admin, q, MkSized)).EnsureSuccessStatusCode();
+        (await SaveEn(admin, q, EnWrong)).EnsureSuccessStatusCode();
+        var responses = await Task.WhenAll(Enumerable.Range(0, 6).Select(_ => Ack(admin, q)));
+        Assert.All(responses, r => Assert.Equal(HttpStatusCode.OK, r.StatusCode));
+        using var db = f.NewContentDb();
+        Assert.Equal(1, await db.TranslationCheckAcks.CountAsync());
+    }
+
     [Fact]
     public async Task An_acknowledgement_is_invalidated_by_an_edit_and_a_repeat_is_not_recorded_twice()
     {

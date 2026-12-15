@@ -85,7 +85,8 @@ public sealed class ContentDb(DbContextOptions<ContentDb> options) : DbContext(o
             e.Property(x => x.FindingsFingerprint).HasMaxLength(64);
             e.Property(x => x.ActorName).HasMaxLength(256);
             e.Property(x => x.Note).HasMaxLength(1000);
-            e.HasIndex(x => new { x.TranslationId, x.Revision });
+            // One acknowledgement per revision and exact findings: makes acknowledging idempotent even under a race (the name stays under PostgreSQL's 63 characters).
+            e.HasIndex(x => new { x.TranslationId, x.Revision, x.FindingsFingerprint }).IsUnique().HasDatabaseName("UX_translation_check_ack_revision_fingerprint");
             e.HasOne<QuestionTranslation>().WithMany().HasForeignKey(x => x.TranslationId).OnDelete(DeleteBehavior.Cascade);
         });
         modelBuilder.Entity<TranslationRevision>(e =>
