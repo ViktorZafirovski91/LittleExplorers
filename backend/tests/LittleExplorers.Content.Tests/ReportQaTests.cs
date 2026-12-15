@@ -310,4 +310,42 @@ public sealed class ReportQaTests
         // The hourly job must actually be registered in the host (a purger nobody runs would silently keep notes forever).
         Assert.Contains(f.Services.GetServices<Microsoft.Extensions.Hosting.IHostedService>(), s => s is ReportNotePurgeService);
     }
+
+    private sealed class CaptureLogger : ILogger<ReportNotePurgeService>
+    {
+        public readonly List<(LogLevel Level, string Text, Exception? Ex)> Entries = [];
+        public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
+        public bool IsEnabled(LogLevel logLevel) => true;
+        public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter)
+            => Entries.Add((logLevel, formatter(state, exception), exception));
+    }
+
+    [Fact]
+    public async Task A_failing_purge_run_is_logged_as_a_warning_and_does_not_stop_the_service()
+    {
+        // ContentDb on an empty SQLite database has no tables, so the purge throws on its first run.
+        using var conn = new Microsoft.Data.Sqlite.SqliteConnection("Data Source=:memory:");
+        conn.Open();
+        var services = new ServiceCollection();
+        services.AddDbContext<ContentDb>(o => o.UseSqlite(conn));
+        services.AddSingleton(Options.Create(new ReportOptions()));
+        services.AddScoped<ReportNotePurger>();
+        using var sp = services.BuildServiceProvider();
+        var log = new CaptureLogger();
+        using var svc = new ReportNotePurgeService(sp.GetRequiredService<IServiceScopeFactory>(), TimeProvider.System, log);
+        await svc.StartAsync(CancellationToken.None);
+        for (var i = 0; i < 100 && log.Entries.Count == 0; i++) await Task.Delay(50);
+        await svc.StopAsync(CancellationToken.None);
+        var warn = Assert.Single(log.Entries, e => e.Level == LogLevel.Warning);
+        Assert.NotNull(warn.Ex);
+    }
+
+    [Fact]
+    public async Task Api_responses_carry_nosniff()
+    {
+        using var f = new ContentApiFactory();
+        using var res = await f.CreateClient().GetAsync(Base + "/");
+        Assert.True(res.Headers.TryGetValues("X-Content-Type-Options", out var v));
+        Assert.Equal("nosniff", Assert.Single(v!));
+    }
 }

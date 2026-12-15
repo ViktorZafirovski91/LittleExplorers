@@ -24,9 +24,9 @@ Date 2026-12-15 · Branch `claude/f02-r8-reqa` · Basis: ADR-0005 and F02 brief 
 - Not executed: mobile `report_test.dart` (no Flutter); live browser/E2E against Postgres + CMS; rate limiting behind a proxy/forwarded headers; the real hourly timer firing (only `PurgeAsync` and registration tested); load of >50,000 IP partitions beyond the existing unit test.
 
 ## Defects / findings (none Critical or High)
-1. **Low** - `ReportNotePurgeService` swallows every exception without logging (`ReportNotePurger.cs`); a permanently failing purge would silently retain notes past 12 months. Suggest a warning log with no note content.
-2. **Low** - `PurgeAsync` loads all closed reports with a note into memory and filters the date in C#; fine now, grows with history. Postgres could filter in SQL.
-3. **Info** - JSON API responses carry no `X-Content-Type-Options: nosniff`; reader HTML note is safe as JSON but hardening is cheap.
+1. **Low - fixed** (warning log, no note content, test added) - `ReportNotePurgeService` swallows every exception without logging (`ReportNotePurger.cs`); a permanently failing purge would silently retain notes past 12 months. Suggest a warning log with no note content.
+2. **Low - fixed** (single SQL `ExecuteUpdate` on PostgreSQL; SQLite test host keeps the in-memory filter because it cannot compare DateTimeOffset; PG test passes) - `PurgeAsync` loads all closed reports with a note into memory and filters the date in C#; fine now, grows with history. Postgres could filter in SQL.
+3. **Info - fixed** (`nosniff` middleware in `Program.cs`, test added) - JSON API responses carry no `X-Content-Type-Options: nosniff`; reader HTML note is safe as JSON but hardening is cheap.
 4. **Info (open decision already in ADR)** - staff resolution notes and event notes are never purged; "signed in" means any valid token (staff included), so staff can attach a reader note via the public route.
 5. **Info** - Test host logs repeated connection errors from the purge service against the unused Postgres connection string (noise only).
 

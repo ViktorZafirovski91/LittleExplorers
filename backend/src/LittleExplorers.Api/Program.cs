@@ -28,6 +28,11 @@ if (app.Environment.IsDevelopment())
 
 // Only loopback proxies are trusted by default; configure KnownProxies/KnownNetworks for the real proxy.
 app.UseForwardedHeaders(new ForwardedHeadersOptions { ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto });
+app.Use(async (ctx, next) =>
+{
+    ctx.Response.Headers.XContentTypeOptions = "nosniff";
+    await next();
+});
 app.UseRateLimiter();
 app.UseAuthentication();
 app.UseAuthorization();
