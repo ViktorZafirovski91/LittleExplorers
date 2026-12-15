@@ -1,6 +1,6 @@
 # Deferred and postponed items
 Updated: 2026-12-15 · Source: tracker artifact, ADR-0001..0009, feature briefs, `CURRENT_STATUS.md`, merged PRs up to #74.
-Link, don't copy: details live in the linked ADR or brief. Decider is **Viktor** unless stated. Agents do not chase these decisions (see project memory); work on unblocked backlog tasks instead.
+Link, don't copy: details live in the linked ADR or brief. Decider is **Viktor** unless stated. Agents do not chase these decisions (see project memory); work on unblocked backlog tasks instead. Option papers (options, cost, recommendation, what each unblocks; none settles anything): translation engines [C1](../01_ARCHITECTURE/DECISION_PAPERS/DP-C1-translation-engines.md), font [C2](../01_ARCHITECTURE/DECISION_PAPERS/DP-C2-font.md), signature verification [C3](../01_ARCHITECTURE/DECISION_PAPERS/DP-C3-signature-verification.md), the nine F04 questions [C4](../01_ARCHITECTURE/DECISION_PAPERS/DP-C4-f04-design-questions.md).
 
 ## 1. Deferred by Viktor
 | Item | Why deferred | Blocks | Decider |
