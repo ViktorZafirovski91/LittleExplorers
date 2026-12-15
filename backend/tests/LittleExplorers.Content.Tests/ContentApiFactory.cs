@@ -35,6 +35,9 @@ public sealed class ContentApiFactory : WebApplicationFactory<Program>
     /// </summary>
     public bool WithoutBilling { get; init; }
 
+    /// <summary>Optional extra logger provider, e.g. to assert nothing sensitive is logged.</summary>
+    public Microsoft.Extensions.Logging.ILoggerProvider? LogProvider { get; init; }
+
     public ContentApiFactory() : this([]) { }
 
     /// <summary>Extra configuration, e.g. <c>Content:Reports:RequireSignedIn</c>.</summary>
@@ -73,6 +76,7 @@ public sealed class ContentApiFactory : WebApplicationFactory<Program>
             services.RemoveAll<DbContextOptions<BillingDb>>();
             services.RemoveAll<BillingDb>();
             services.AddDbContext<BillingDb>(o => UseDb(o));
+            if (LogProvider is not null) services.AddSingleton(LogProvider);
             if (WithoutBilling)
             {
                 services.RemoveAll<IEntitlementReader>();
