@@ -77,6 +77,7 @@ public static class IdentityModule
         services.AddScoped<AccountPurger>();
         services.AddScoped<IStaffDirectory, StaffDirectory>();
         services.AddScoped<IProfileDirectory, ProfileDirectory>();
+        services.AddScoped<IFamilyDirectory, FamilyDirectory>();
         services.AddHostedService<StaffBootstrapper>();
         services.AddHostedService<AccountPurgeService>();
         return services;

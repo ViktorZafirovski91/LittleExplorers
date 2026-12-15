@@ -7,6 +7,8 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
 
 namespace LittleExplorers.Modules.Billing;
 
@@ -36,12 +38,34 @@ public static class BillingModule
             services.Replace(ServiceDescriptor.Scoped<IEntitlementReader, EntitlementService>());
             services.Replace(ServiceDescriptor.Scoped<IProfileLimitProvider, PlanLimitProvider>());
         }
+        else
+        {
+            // One clear line at startup instead of obscure failures later: grants and plan limits are unavailable in this host.
+            services.AddHostedService<NoDatabaseWarning>();
+        }
         return services;
+    }
+
+    /// <summary>Logs once at startup that Billing runs without a database (stub entitlements, configured profile limit). Logs no data.</summary>
+    internal sealed class NoDatabaseWarning(ILogger<NoDatabaseWarning> logger) : IHostedService
+    {
+        private static readonly Action<ILogger, Exception?> NoDatabase = LoggerMessage.Define(LogLevel.Warning, new EventId(1, nameof(NoDatabase)),
+            "Billing has no database connection (ConnectionStrings:Billing or :Identity). Using the stub entitlement reader and the configured profile limit; the billing endpoints are not mapped.");
+
+        public Task StartAsync(CancellationToken cancellationToken)
+        {
+            NoDatabase(logger, null);
+            return Task.CompletedTask;
+        }
+
+        public Task StopAsync(CancellationToken cancellationToken) => Task.CompletedTask;
     }
 
     public static IEndpointRouteBuilder MapBillingEndpoints(this IEndpointRouteBuilder routes)
     {
         ArgumentNullException.ThrowIfNull(routes);
+        // Without a database the endpoints could only fail with a 500 on first use; leave them out (the startup warning says why).
+        if (routes.ServiceProvider.GetService<IServiceProviderIsService>()?.IsService(typeof(EntitlementChanges)) == false) return routes;
         EntitlementEndpoints.Map(routes);
         GrantEndpoints.Map(routes);
         return routes;
