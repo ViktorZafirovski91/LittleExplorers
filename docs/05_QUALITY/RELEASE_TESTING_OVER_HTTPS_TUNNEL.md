@@ -2,7 +2,7 @@
 
 Why: a **release** build cannot call the default `http` API address (Android blocks cleartext, iOS ATS blocks `http`; see [device test plan](MOBILE_DEVICE_TEST_PLAN.md) section 3, TC-00). A temporary https tunnel to the backend on your computer gives the phone an https address **without any hosting decision**. This is for testing only: hosting, the permanent API address and any cleartext policy stay Viktor's open decision ([DP-03](../01_ARCHITECTURE/DECISION_PAPERS/03_HOSTING_AND_API_ADDRESS.md)). Nothing in the repository changes for this: the app already reads the address at build time (`mobile/lib/main.dart`, `String.fromEnvironment('API_BASE_URL')`; default `http://10.0.2.2:5000` is unchanged).
 
-**Privacy:** the tunnel makes your local API reachable from the internet while it runs. Use test data only (nicknames, throwaway e-mails; never real child data), keep the URL to yourself, and stop the tunnel when you finish. Do not put the tunnel URL, tokens or passwords in the repository, a PR or a ticket.
+**Privacy:** the tunnel makes your local API reachable from the internet while it runs. Use test data only (nicknames, throwaway e-mails; never real child data), keep the URL to yourself, and stop the tunnel when you finish. Use a throwaway Admin password you will not reuse (it is visible in shell history and the process list), and note the API runs in Development mode while exposed. Do not put the tunnel URL, tokens or passwords in the repository, a PR or a ticket.
 
 ## What you need (Viktor's hands)
 - A computer with Docker (or PostgreSQL 16), .NET 8 SDK and Flutter SDK, plus a tunnel tool, installed once: [`cloudflared`](https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/downloads/) (quick tunnels need no account) or [`ngrok`](https://ngrok.com/download) (free account and auth token).
@@ -12,7 +12,7 @@ Why: a **release** build cannot call the default `http` API address (Android blo
 1. **Database and backend.** Follow [SCAFFOLD.md](../../SCAFFOLD.md) "Run backend + app together locally" steps 1-2, and also apply the Content, Learning and Billing migrations (`dotnet ef database update` in each module folder with `ConnectionStrings__Content`, `__Learning`, `__Billing`; they fall back to the Identity connection string when unset, so one connection string is enough at runtime). Start the API with a bootstrap Admin (needed for the grant in step 6) and the e-mail outbox folder:
    ```
    ConnectionStrings__Identity="Host=localhost;Database=littleexplorers;Username=littleexplorers;Password=<your .env password>" \
-   Identity__Email__OutboxPath=/tmp/le-outbox \
+   ASPNETCORE_ENVIRONMENT=Development Identity__Email__OutboxPath=/tmp/le-outbox \
    Identity__BootstrapAdmin__Email=<admin e-mail> Identity__BootstrapAdmin__Password=<strong password> \
    ASPNETCORE_URLS=http://localhost:5000 dotnet run --project backend/src/LittleExplorers.Api --no-launch-profile
    ```
@@ -41,6 +41,7 @@ Why: a **release** build cannot call the default `http` API address (Android blo
 8. **Finish:** stop the tunnel (Ctrl+C) and the API; delete the outbox folder and the test database if it holds anything you do not want to keep.
 
 ## Troubleshooting
+- 500 when registering: the API was not started with `ASPNETCORE_ENVIRONMENT=Development` (the file e-mail sender is Development-only).
 - App shows a network error right after install: the APK was built without `--dart-define`, or with a stale tunnel address; rebuild.
 - Tunnel works in the browser but not in the app: confirm the address starts with `https://` and has no path or trailing slash.
 - 401 from the grant call: the account is not an Admin (bootstrap variables were missing at API start) or the token was not read; print `$TOKEN`.
