@@ -137,6 +137,35 @@ void main() {
     expect(build(p, DashboardPeriod.week).quizzes, 1);
   });
 
+  group('lastActivity considers quizzes', () {
+    QuizScore quizAt(Duration ago) =>
+        QuizScore(attempts: 1, total: 3, bestCorrect: 3, latestCorrect: 3, latestQuizAt: now.subtract(ago));
+
+    test('a quiz newer than any open wins', () {
+      final p = Progress(questions: [viewed('q1', now.subtract(const Duration(days: 5)), quiz: quizAt(const Duration(days: 1)))]);
+      expect(build(p, DashboardPeriod.week).lastActivity, now.subtract(const Duration(days: 1)));
+    });
+
+    test('an older quiz leaves the last open unchanged', () {
+      final p = Progress(questions: [viewed('q1', now.subtract(const Duration(days: 2)), quiz: quizAt(const Duration(days: 6)))]);
+      expect(build(p, DashboardPeriod.week).lastActivity, now.subtract(const Duration(days: 2)));
+    });
+
+    test('no quiz or no latestQuizAt leaves the last open unchanged', () {
+      final p = Progress(questions: [
+        viewed('q1', now.subtract(const Duration(days: 3)), quiz: score),
+        viewed('q2', now.subtract(const Duration(days: 4))),
+      ]);
+      expect(build(p, DashboardPeriod.week).lastActivity, now.subtract(const Duration(days: 3)));
+    });
+
+    test('a quiz outside the period still counts and null when nothing', () {
+      final p = Progress(questions: [viewed('q1', null, quiz: quizAt(const Duration(days: 50)))]);
+      expect(build(p, DashboardPeriod.week).lastActivity, now.subtract(const Duration(days: 50)));
+      expect(build(const Progress(), DashboardPeriod.week).lastActivity, isNull);
+    });
+  });
+
   test('favourites keep their order, show titles, mark locked premium, skip unknown ids and ignore the period', () {
     final s = build(const Progress(), DashboardPeriod.week, favorites: ['q-locked', 'unknown', 'q1']);
     expect([for (final f in s.favorites) f.questionId], ['q-locked', 'q1']);

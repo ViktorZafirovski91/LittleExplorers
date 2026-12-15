@@ -93,8 +93,9 @@ DashboardSummary buildDashboard({
 
   DateTime? lastActivity;
   for (final q in progress.questions) {
-    final at = q.lastOpenedAt;
-    if (at != null && (lastActivity == null || at.isAfter(lastActivity))) lastActivity = at;
+    for (final at in [q.lastOpenedAt, q.quiz?.latestQuizAt]) {
+      if (at != null && (lastActivity == null || at.isAfter(lastActivity))) lastActivity = at;
+    }
   }
 
   final withQuiz = progress.questions.where((q) => q.quiz != null && within(quizAt(q))).toList()
