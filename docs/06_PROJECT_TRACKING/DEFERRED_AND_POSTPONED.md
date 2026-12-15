@@ -46,7 +46,7 @@ Link, don't copy: details live in the linked ADR or brief. Decider is **Viktor**
 
 ## 5. Verification debt (not decisions, but not done)
 - No device or emulator has run the Flutter UI (widget tests only). A step-by-step plan with devices, 70+ cases and a results table is ready: [MOBILE_DEVICE_TEST_PLAN.md](../05_QUALITY/MOBILE_DEVICE_TEST_PLAN.md) (not executed yet). Plan finding: the Android main manifest has no INTERNET permission and the API default is plain http, so a release build likely cannot reach the server (TC-00). Open: mid-range Android performance (< 2 s), TalkBack and accessibility check (ADR-0007 S6).
-- Macedonian labels (report button, bilingual view) need a native-speaker check.
+- Macedonian labels (report button, bilingual view, and all other mobile labels) need a native-speaker check. Review sheet and instructions are ready: [MK_LABEL_REVIEW](../05_QUALITY/MK_LABEL_REVIEW/README.md) (170 rows). Waiting for a reviewer; corrections are applied in a separate change.
 - F02-R8 not independently re-QA'd. Release signing key not configured, so releases are unsigned until it is.
 - Many backend changes were authored without a .NET SDK; CI is the only evidence.
 
