@@ -39,7 +39,7 @@ Link, don't copy: details live in the linked ADR or brief. Decider is **Viktor**
 | F02-R4 time-unit check gap | Known gap, follow-up | Developer task, unblocked |
 | F06 follow-ups: atomic profile-limit check, family-existence check on grants, expiry cap, startup guard without Billing DB, audit retention | Left from PRs #55-#57; audit retention needs legal | Mostly unblocked |
 | Per-profile bilingual setting | Device-wide by assumption; per-profile needs a backend field | Product call |
-| Known trade-offs: CMS tokens in sessionStorage, refresh tokens not rotated, checksum not tamper-proof, IP rate limit behind proxy needs forwarded-headers config | Accepted for now | Hardening before launch |
+| Known trade-offs: CMS tokens in sessionStorage, refresh tokens not rotated (ADR-0010 Proposed), checksum not tamper-proof, IP rate limit behind proxy needs forwarded-headers config | Accepted for now | Hardening before launch |
 | ~~Security checklist and quality docs (`docs/05_QUALITY`)~~ | Written 2026-12-15 (`docs/05_QUALITY/`) | none |
 | Agent ecosystem evaluation (Stage 2) | EVALUATION log empty | After code exists |
 | Beta with real families, pricing validation | After child and parent basics | Payments deferred, so pricing tests wait too |
