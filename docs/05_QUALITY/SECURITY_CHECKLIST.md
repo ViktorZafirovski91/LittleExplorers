@@ -7,7 +7,7 @@ Apply the sections that fit the change. Mark each item Pass / Fail / N/A (why) /
 - [ ] Registration and reset responses do not reveal whether an email exists (enumeration safety); tested.
 - [ ] Access tokens stay short-lived; logout, password reset and deletion request revoke refresh tokens (security stamp). Any change to token lifetime or rotation is an ADR-level change.
 - [ ] Email confirmation is required before sign-in where ADR-0003 says so; the development email sender is registered only in Development and startup fails elsewhere.
-- [ ] Parent PIN: stored as a slow hash only, verified server-side, attempts limited, changing it needs the current PIN or the password.
+- [ ] Parent PIN: stored as a slow hash only, verified server-side, attempts limited, how a PIN change is protected is verified against ADR-0003 (current PIN or account password) and the code, not assumed.
 
 ## 2. Authorisation (every endpoint)
 - [ ] The endpoint has an explicit auth attribute/policy; anonymous endpoints are listed on purpose (public release catalog, report intake) and nothing else is anonymous.

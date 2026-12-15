@@ -19,14 +19,14 @@ Applies to any change that stores, transmits, logs, displays or analyses data ab
 - [ ] Consent is recorded as in ADR-0003 (type, policy version, agreed_at). Changing consent text or method **[open decision]** until legal advice.
 
 ## 4. Retention and deletion
-- [ ] Account/profile deletion: 30-day grace, then hard delete; Learning data erased with the profile; raw events removed after the retention window (13 months as built; the founder question is open); report notes after 12 months.
+- [ ] Account/profile deletion: 30-day grace, then hard delete; Learning data erased with the profile; raw events removed after the retention window (13 months as built **[open decision: ADR-0007 Q8, not yet decided by the founder]**); report notes after 12 months.
 - [ ] Grace-period rule: server data of a pending-deletion account is kept on purpose so Cancel restores it; confirm any new data follows the same rule.
 - [ ] Device side: queued events and caches of a deleted profile or account are removed from the phone (S6 fix); new on-device stores must be added to that cleanup and tested.
 - [ ] Backups and exports: export (F01-R6) includes the new data; export is parent-gated; export does not include other families' data.
 
 ## 5. What the child sees
 - [ ] Content is age-banded, vetted via the review workflow; locked premium items show title only and a parent-directed placeholder, no purchase prompt to the child.
-- [ ] Quizzes have no pass/fail framing and can be retaken (ADR-0007); no manipulative mechanics (timers, loss pressure) are added without a brief and Viktor's approval.
+- [ ] Quizzes can be retaken (built, ADR-0007). No pass/fail framing and no rewards are **assumptions** from ADR-0007's recommended answers **[open decision]**. Reviewer heuristic (not a brief requirement): flag manipulative mechanics such as timers or loss pressure for Viktor's decision.
 - [ ] Reader-facing copy for Macedonian is checked by a native speaker before release (tracked as open).
 
 ## 6. Documentation
