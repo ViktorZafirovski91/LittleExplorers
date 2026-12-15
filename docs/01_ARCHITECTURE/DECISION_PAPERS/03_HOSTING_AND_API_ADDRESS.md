@@ -4,8 +4,8 @@ Status: **Option paper, nothing decided.** Decider: Viktor. Date: 2026-12-15. Pr
 ## Context
 - Nothing is deployed. CI builds and tests only (`.github/workflows`: backend, mobile, web, duplication); no CD.
 - Plan (hosting section): single small EU region, containers, infra budget about EUR 50-100/month.
-- The mobile default API URL is `http://10.0.2.2:5000` (`mobile/lib/main.dart`, emulator loopback). Android release builds block cleartext http by default and now carry the INTERNET permission (PR 75), so **a release build cannot reach an http address**; TC-00 of the [device test plan](../../05_QUALITY/MOBILE_DEVICE_TEST_PLAN.md) will fail until the API has an https address. Local development on http stays fine.
-- Backend already reads forwarded headers (`Program.cs`); CORS, HSTS and HTTPS redirect are still per-environment open items in the [security checklist](../../05_QUALITY/SECURITY_CHECKLIST.md). Migrations are not applied at startup; PostgreSQL 16 is the target.
+- The mobile default API URL is `http://10.0.2.2:5000` (`mobile/lib/main.dart`, emulator loopback). Android 9+ blocks cleartext http by default in every build type, and no manifest or network security config here allows it (inferred from the manifests, not run). With INTERNET now in the release manifest (PR 75), **a release build cannot reach an http address**, and the http default may fail on a modern emulator too; TC-00 of the [device test plan](../../05_QUALITY/MOBILE_DEVICE_TEST_PLAN.md) will fail until the API has an https address. Development needs an https tunnel or an explicit debug-only cleartext exception (a separate developer task).
+- Backend configures X-Forwarded-For/Proto handling (`Program.cs`, no known-proxy list); CORS, HSTS and HTTPS redirect are still per-environment open items in the [security checklist](../../05_QUALITY/SECURITY_CHECKLIST.md). Migrations are not applied at startup; PostgreSQL 16 is the target.
 - Child data: prefer EU region; processors must be listed in the privacy policy.
 
 ## Options
