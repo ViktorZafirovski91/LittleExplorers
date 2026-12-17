@@ -1,4 +1,5 @@
 using LittleExplorers.Modules.Billing;
+using LittleExplorers.Api;
 using Microsoft.AspNetCore.HttpOverrides;
 using LittleExplorers.Modules.Content;
 using LittleExplorers.Modules.Identity;
@@ -18,6 +19,8 @@ builder.Services
     .AddBillingModule(builder.Configuration)
     .AddMediaModule();
 
+builder.Services.Configure<ForwardedHeadersOptions>(o => ForwardedHeadersConfig.Apply(o, builder.Configuration));
+
 var app = builder.Build();
 
 if (app.Environment.IsDevelopment())
@@ -26,8 +29,8 @@ if (app.Environment.IsDevelopment())
     app.UseSwaggerUI();
 }
 
-// Only loopback proxies are trusted by default; configure KnownProxies/KnownNetworks for the real proxy.
-app.UseForwardedHeaders(new ForwardedHeadersOptions { ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto });
+// Only loopback proxies are trusted by default; set the ForwardedHeaders config section (see SCAFFOLD.md) for the real proxy.
+app.UseForwardedHeaders();
 app.Use(async (ctx, next) =>
 {
     ctx.Response.Headers.XContentTypeOptions = "nosniff";

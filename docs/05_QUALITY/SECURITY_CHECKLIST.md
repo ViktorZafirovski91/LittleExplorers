@@ -28,7 +28,7 @@ Apply the sections that fit the change. Mark each item Pass / Fail / N/A (why) /
 - [ ] No secret, key, connection string or token in the repository, logs, test fixtures or reports (hooks scan written files; still check the diff).
 - [ ] Release signing key comes only from `Content:Signing:PrivateKeyPem` (env/secret store); `Content:Signing:Required=true` in production (ADR-0004 addendum).
 - [ ] New config keys have a safe default and are documented where they are read; production-only requirements fail at startup, not at first request.
-- [ ] CORS origins, forwarded-headers and HTTPS/HSTS are set per environment. IP-based rate limits need forwarded-headers config behind a proxy (known caveat, ADR-0003/0005). **[open decision]** hosting not chosen.
+- [ ] CORS origins, forwarded-headers and HTTPS/HSTS are set per environment. IP-based rate limits need forwarded-headers config behind a proxy (`ForwardedHeaders` section, see SCAFFOLD.md; mechanism done and tested, ADR-0003/0005). **[open decision]** hosting not chosen, so the real per-environment values are still to be set.
 
 ## 5. Data protection
 - [ ] Personal data is minimised: no field added "just in case". Each new column states owner module, purpose and retention.
