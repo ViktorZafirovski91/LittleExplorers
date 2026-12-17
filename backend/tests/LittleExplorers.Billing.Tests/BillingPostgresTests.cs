@@ -52,7 +52,7 @@ public sealed class BillingPostgresTests : IDisposable
     {
         await using var db = await MigratedAsync();
         Assert.Empty(await db.Database.GetPendingMigrationsAsync());
-        Assert.Equal(["20261211120000_InitialBilling"], (await db.Database.GetAppliedMigrationsAsync()).ToArray());
+        Assert.Equal(["20261211120000_InitialBilling", "20261217120000_AddEntitlementAuditTruncateGuard"], (await db.Database.GetAppliedMigrationsAsync()).ToArray());
 
         // The snapshot (what the migrations build) must equal the current model: the same check as `dotnet ef migrations has-pending-model-changes`.
         var snapshot = db.GetService<IMigrationsAssembly>().ModelSnapshot!.Model;
@@ -66,6 +66,7 @@ public sealed class BillingPostgresTests : IDisposable
         Assert.Equal("jsonb", await ScalarAsync<string>("SELECT data_type FROM information_schema.columns WHERE table_schema='billing' AND table_name='entitlement_audit' AND column_name='Before'"));
         Assert.Equal("timestamp with time zone", await ScalarAsync<string>("SELECT data_type FROM information_schema.columns WHERE table_schema='billing' AND table_name='entitlement' AND column_name='ExpiresAt'"));
         Assert.Equal(1L, await ScalarAsync<long>("SELECT count(*) FROM pg_trigger WHERE tgname='entitlement_audit_guard' AND NOT tgisinternal"));
+        Assert.Equal(1L, await ScalarAsync<long>("SELECT count(*) FROM pg_trigger WHERE tgname='entitlement_audit_truncate_guard' AND NOT tgisinternal"));
         Assert.Equal(0L, await ScalarAsync<long>("SELECT count(*) FROM pg_constraint WHERE contype='f' AND connamespace='billing'::regnamespace")); // ADR-0001: no foreign keys
     }
 
@@ -74,10 +75,21 @@ public sealed class BillingPostgresTests : IDisposable
     {
         await using var db = await MigratedAsync();
         await db.GetService<IMigrator>().MigrateAsync("0");
-        Assert.Equal(0L, await ScalarAsync<long>("SELECT count(*) FROM pg_proc WHERE proname='entitlement_audit_guard'"));
+        Assert.Equal(0L, await ScalarAsync<long>("SELECT count(*) FROM pg_proc WHERE proname LIKE 'entitlement_audit%guard'"));
         Assert.Equal(0L, await ScalarAsync<long>("SELECT count(*) FROM information_schema.tables WHERE table_schema='billing' AND table_name IN ('entitlement','entitlement_audit')"));
         await db.Database.MigrateAsync();
         Assert.Equal(1L, await ScalarAsync<long>("SELECT count(*) FROM pg_trigger WHERE tgname='entitlement_audit_guard' AND NOT tgisinternal"));
+        Assert.Equal(1L, await ScalarAsync<long>("SELECT count(*) FROM pg_trigger WHERE tgname='entitlement_audit_truncate_guard' AND NOT tgisinternal"));
+    }
+
+    [PgFact]
+    public async Task The_audit_table_refuses_truncate()
+    {
+        await using var db = await MigratedAsync();
+        await new EntitlementChanges(db, _time).GrantAsync(Family, EntitlementPlan.Premium, EntitlementSource.Manual, _time.GetUtcNow().UtcDateTime.AddDays(5), Actor.Staff(Staff), "pilot");
+        var ex = await Assert.ThrowsAsync<PostgresException>(() => ExecAsync("TRUNCATE billing.entitlement_audit"));
+        Assert.Contains("append-only", ex.MessageText, StringComparison.Ordinal);
+        Assert.Equal(1, await db.EntitlementAudits.CountAsync());
     }
 
     [PgFact]

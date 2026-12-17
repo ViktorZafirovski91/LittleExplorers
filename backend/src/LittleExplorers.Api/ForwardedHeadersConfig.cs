@@ -48,6 +48,8 @@ public static class ForwardedHeadersConfig
             || !int.TryParse(parts[1], out var length)
             || length < 0 || length > prefix.GetAddressBytes().Length * 8)
             throw Invalid("KnownNetworks", value, "a CIDR such as 10.0.0.0/8");
+        if (length == 0)
+            throw Invalid("KnownNetworks", value, "a CIDR with a prefix length of at least 1 (a /0 network would trust every peer)");
         return new Microsoft.AspNetCore.HttpOverrides.IPNetwork(prefix, length);
     }
 

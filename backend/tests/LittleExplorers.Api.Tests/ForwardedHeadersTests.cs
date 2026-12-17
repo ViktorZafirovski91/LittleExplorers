@@ -48,6 +48,8 @@ public class ForwardedHeadersTests(WebApplicationFactory<Program> factory) : ICl
     [InlineData("KnownNetworks:0", "10.0.0.0")]
     [InlineData("KnownNetworks:0", "10.0.0.0/33")]
     [InlineData("KnownNetworks:0", "bogus/8")]
+    [InlineData("KnownNetworks:0", "0.0.0.0/0")]
+    [InlineData("KnownNetworks:0", "::/0")]
     [InlineData("ForwardLimit", "0")]
     [InlineData("ForwardLimit", "abc")]
     public void Invalid_value_fails_with_clear_message(string key, string value)
