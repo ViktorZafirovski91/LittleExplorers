@@ -32,7 +32,7 @@ Date 2026-12-17 · Reviewed: master @ 97cee58 (includes PRs 54-57, 60) · Scope:
 ## Defects and observations
 | ID | Sev | Finding | Status |
 |---|---|---|---|
-| Q1 | Low | The append-only guard is a row-level `BEFORE UPDATE OR DELETE` trigger; `TRUNCATE billing.entitlement_audit` is not blocked (probed on PostgreSQL 16: rows gone). Only a role with TRUNCATE privilege can do it, so it is a hardening point. Fix: add a `BEFORE TRUNCATE` statement trigger and/or revoke UPDATE/DELETE/TRUNCATE from the app role in the deployment. | Open, not fixed (no Critical/High) |
+| Q1 | Low | The append-only guard is a row-level `BEFORE UPDATE OR DELETE` trigger; `TRUNCATE billing.entitlement_audit` is not blocked (probed on PostgreSQL 16: rows gone). Only a role with TRUNCATE privilege can do it, so it is a hardening point. Fix: add a `BEFORE TRUNCATE` statement trigger and/or revoke UPDATE/DELETE/TRUNCATE from the app role in the deployment. | Fixed: migration `AddEntitlementAuditTruncateGuard` adds a statement-level `BEFORE TRUNCATE` trigger; covered by Postgres tests (revoking privileges from the app role stays a deployment task) |
 | Q2 | Info | No CI job runs the Billing migration or trigger; the 16 new tests are skipped in CI. Recommend a PostgreSQL service container with `LE_TEST_PG` (same as F02 L5). | Open (CI change, out of scope) |
 | Q3 | Info | .NET ticks are 100 ns, PostgreSQL stores microseconds, so a sub-microsecond `ExpiresAt` is rounded on write. Effect is under 1 microsecond; boundary tests use whole microseconds. | Documented |
 | Q4 | Info | The Premium plan has a profile limit of 1, the same as Free (ADR-0009 accepted default); only Family raises it to 4. Matches the ADR; stated here so the product owner is not surprised. | Documented |
