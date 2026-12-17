@@ -20,5 +20,12 @@ Not yet decided (see ADR-0001 / briefs): parent-portal stack (Angular vs Flutter
    `LIVE_API=http://localhost:5000 LIVE_OUTBOX=/tmp/le-outbox flutter test test_live`
 5. CMS (Angular, `web/projects/cms`): the API has no CORS, so the dev server proxies `/api` to `http://localhost:5000` (`web/projects/cms/proxy.conf.json`, wired in `angular.json`). Create the first Admin by setting `Identity__BootstrapAdmin__Email` and `Identity__BootstrapAdmin__Password` (environment variables, not files) when starting the API, and apply the Content migration too (`ConnectionStrings__Content=... dotnet ef database update` in `backend/src/LittleExplorers.Modules.Content`). Then `cd web && npx ng serve cms` and open http://localhost:4200 (sign in as that Admin; create other staff on the Staff page). Tests: `cd web && CHROME_BIN=<chromium> npx ng test cms --watch=false --browsers=ChromeHeadlessCI` (the CI launcher in `web/karma.conf.js` adds `--no-sandbox`, needed when running as root).
 
+## Behind a reverse proxy: forwarded headers
+Per-IP rate limits (content error reports, auth endpoints) use the client address. Behind a proxy, set the `ForwardedHeaders` config section so the API trusts the proxy's `X-Forwarded-For`/`X-Forwarded-Proto`; otherwise every client shares the proxy IP. Unset, only loopback proxies are trusted (nothing else is ever trusted implicitly).
+- `ForwardedHeaders:KnownProxies` list of proxy IPs, `ForwardedHeaders:KnownNetworks` list of CIDRs (for example a load balancer subnet), `ForwardedHeaders:ForwardLimit` integer >= 1 (default 1; raise only for a chain of trusted proxies).
+- Environment variables: `ForwardedHeaders__KnownProxies__0=10.1.2.3`, `ForwardedHeaders__KnownNetworks__0=172.16.0.0/12`, `ForwardedHeaders__ForwardLimit=1`. Configured entries are added to the loopback default.
+- An invalid IP, CIDR or limit stops startup with a message naming the key and value. Have the proxy overwrite (not append to) client-supplied `X-Forwarded-For`.
+- The proxy and its address are not chosen yet (hosting is an open decision); this only provides the switch.
+
 ## CI (GitHub Actions)
 Workflows in `.github/workflows/` run on pull requests and pushes to `master`, using the same commands as above: `backend.yml` (`dotnet build` + `dotnet test`), `web.yml` (`ng build` and headless `ng test` for portal and cms), `mobile.yml` (`flutter analyze` + `flutter test`; `test_live` is not run, it needs a live API) and `duplication.yml` (`scripts/check_duplication.sh`). Each app workflow only triggers when its own folder changes.
