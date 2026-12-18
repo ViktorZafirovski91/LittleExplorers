@@ -10,6 +10,8 @@ This plan therefore works with any source list Viktor names (section 2) and does
 ## 0b. Update 2026-12-18 (Viktor's answer to D1/D2)
 Viktor named the sources and asked for all available questions, plus two new sections (survival without electricity/internet, agriculture). Result: **`CONTENT_SOURCES_AUDIT.md`** (per-source licence verdict, measured samples, category mapping, safety rules, pipeline/credits update, legal questions). Key facts: ScienceQA is NonCommercial (not usable), MadSci/Britannica not reusable, OpenTriviaQA/BoolQ-mk are CC BY-SA (facts and topics, rewritten), jigyasa-simple Apache-2.0 (473 seeds), Oak Collection 2 is OGL with attribution, Wikipedia/Wikidata are the main open fact sources. Realistic: **1000+ topics, not 1000 ready answers**; all answers are rewritten and verified. Raw -> seed -> rewritten pipeline is defined in the audit (section 6).
 
+**Update 2026-12-18 (later): Viktor limits sources to free-to-use ones and will attach the downloads himself by the weekend.** Only Jigyasa, Oak Collection 2 and Wikidata feed seeds; CC BY-SA sources are fact references only; the rest are dropped. See `CONTENT_SOURCES_AUDIT.md` section 0 (including the intake checks). No dataset is fetched by us.
+
 ## 1. Principle: topics from guides, wording from us
 - A guide supplies **topic and structure only**: question titles as ideas, grouping, age suitability. Titles are rephrased; every answer, quiz and example is newly written for WHY?.
 - No copying or close paraphrasing of book text, no copying illustrations. A bare list of question topics is generally not protected as text, but a near-verbatim list of someone's selected and arranged questions can be. **Licence / legal question = Viktor's decision (D1).**

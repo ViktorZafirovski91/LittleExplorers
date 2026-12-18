@@ -4,6 +4,22 @@ Date: 2026-12-18. Companion to `CONTENT_GENERATION_PLAN.md`. Nothing here is imp
 Viktor's list of sources (2026-12-18) was checked on dataset cards, repo licence files and site pages. **This is a technical reading of licences, not legal advice; the final call is Viktor's (and a lawyer's), see section 7.**
 Method: GitHub repos cloned and counted; Hugging Face (HF) cards and sample files read; Oak licensing page read. Wikipedia/Wikidata licences are from general knowledge (their pages did not load): **verify**. Britannica terms did not load (site blocked): verdict is an assumption.
 
+## 0. Decision 2026-12-18 (Viktor): only free-to-use sources
+Viktor: "go only with those that are free to use"; he will download the downloadable content himself by the weekend and attach it. **We do not fetch the datasets; import work starts from his attached files.**
+Applied to this audit:
+| Group | Sources | Handling |
+|---|---|---|
+| **In** (free, clear terms) | Jigyasa Simple (Apache-2.0); Oak National Academy Collection 2 (OGL v3.0, credit per lesson; Collection 1 excluded); Wikidata (CC0, verify) | Seeds and, where licence allows, text; still rewritten into our 3-layer format and fact-checked |
+| **Free but with duties, held** | Wikipedia, OpenTriviaQA, BoolQ-MK (CC BY-SA) | Used **only as fact references and topic ideas, no text copied**, so no share-alike duty arises. Any verbatim use waits for Viktor's legal decision (section 7/8) |
+| **Out** | ScienceQA (NC), MadSci (all rights reserved), Britannica, OpenBookQA-MK (no licence), Macedonian SFT, Macedonian Alpaca (mixed/unclear upstream terms) | Not downloaded, not used, not listed as sources in the app |
+Because of this the realistic seed pool is smaller: Jigyasa ~400 usable, Oak Collection 2 (unmeasured until the files arrive), Wikidata/Wikipedia-backed original topics. The 1,500 allocation in section 8 is cut accordingly: **Oak-based and Jigyasa-based topics plus original curated ones (Wikipedia/Wikidata-backed, incl. survival and agriculture); the OpenTriviaQA/BoolQ-MK-derived share (~250) moves to "original curated" unless Viktor clears BY-SA.** Expect the cleared seeds to be well under 1,500; the rest is original writing.
+
+### Intake of Viktor's attached files (plan)
+1. Viktor attaches each download with its source URL and the **licence text or dataset card** in the same folder; I never fetch datasets.
+2. Intake check per file: licence file present and matches the verdict above, checksum recorded, row count and schema compared with this audit; anything out of the "In" group is quarantined (not read into any seed sheet).
+3. Raw files stay outside the app repo (project files folder); a manifest (source, licence, URL, date, checksum, verdict) is committed as docs only.
+4. Oak: confirm each lesson is Collection 2 and keep title and link for the credit; skip third-party images/videos.
+
 ## 1. Verdict per source
 Verdicts: **A** = usable with attribution; **B** = topics/facts only, new wording; **C** = not usable (can still inspire nothing beyond a public topic idea).
 
