@@ -1,8 +1,10 @@
 # Content sources: licence audit, samples and mapping (DRAFT, docs only)
 
-Date: 2026-12-18. Companion to `CONTENT_GENERATION_PLAN.md`. Nothing here is imported into the app.
+Date: 2026-12-18. Companion to `CONTENT_ACQUISITION_PLAN.md`. Nothing here is imported into the app.
 Viktor's list of sources (2026-12-18) was checked on dataset cards, repo licence files and site pages. **This is a technical reading of licences, not legal advice; the final call is Viktor's (and a lawyer's), see section 7.**
 Method: GitHub repos cloned and counted; Hugging Face (HF) cards and sample files read; Oak licensing page read. Wikipedia/Wikidata licences are from general knowledge (their pages did not load): **verify**. Britannica terms did not load (site blocked): verdict is an assumption.
+
+> **Update 2026-12-18 (later): Viktor decided on a €0 plan with existing records only (no AI generation, no rewriting, no paid translation). Wording about "rewriting" and "new answers" in sections 3, 6 and 8 below is superseded by `CONTENT_ACQUISITION_PLAN.md`.** The licence verdicts and measured samples still apply.
 
 ## 0. Decision 2026-12-18 (Viktor): only free-to-use sources
 Viktor: "go only with those that are free to use"; he will download the downloadable content himself by the weekend and attach it. **We do not fetch the datasets; import work starts from his attached files.**
