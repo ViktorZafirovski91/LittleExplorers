@@ -68,7 +68,7 @@ RAW (never shipped, kept outside the app, with licence copy and URL)
 - **Credits screen** (Settings / parent zone, MK + EN): "Sources and licences" listing Wikipedia/Wikimedia (CC BY-SA, article links), Wikidata (CC0), Oak National Academy (OGL v3.0, with per-lesson title/link in the question's sources), OpenTriviaQA/BoolQ-mk if used (CC BY-SA, link). Per-question sources already exist (F02 `source_reference`). Credits also appear on the website. Exact wording per licence to be provided by the lawyer.
 - Keep a **rights register** of every raw source (F02-R6 media register is the nearest home; text register is new).
 
-## 7. Questions for Viktor (legal decisions are his)
+## 7. Questions for Viktor (legal decisions are his; see also section 8)
 1. Accept CC BY-SA obligations (OpenTriviaQA, BoolQ-mk, Wikipedia text) for any text copied verbatim, or rewrite everything (recommended: rewrite)?
 2. Use Oak National Academy Collection 2 under OGL with per-lesson credit? (clearly commercial-friendly; Collection 1 excluded)
 3. Approve the two new categories and the survival safety rules (section 5), including a safety reviewer?
@@ -76,3 +76,49 @@ RAW (never shipped, kept outside the app, with licence copy and URL)
 5. May I ask MadSci/Britannica for written permission, or drop them (recommended: drop)?
 6. Allow HF/Wikidata/Oak network access for bulk downloads in a later task (the host allow-list for this session was approved on 2026-12-18)?
 7. Provenance fields and credits screen: approve an ADR addendum + small F02/F07 task?
+
+## 8. Cross-check of the second research summary (pasted by Viktor, 2026-12-18)
+The summary is a lead list. Each claim below was checked against the actual card or licence file.
+
+| Claim in summary | Check | Status |
+|---|---|---|
+| Jigyasa Simple, 473, EN, Apache-2.0, commercial yes | Card and HF metadata: Apache-2.0, 473 rows. Card says answers were **not human-checked** (synthetic). | **Verified** (licence and size); content accuracy unverified |
+| Oak Academy, large, OGL, commercial yes | Oak licensing page: Collection 2 (after 1 Sep 2022) OGL v3.0 commercial OK; **Collection 1 is non-commercial**; third-party media excluded. "Large" not measured. | **Verified with limits** (not all Oak content) |
+| BoolQ-MK 3,270, MK, BY-SA 3.0, commercial yes | Card: cc-by-sa-3.0, 3,270, test split only, Google machine translation. Commercial use is allowed under BY-SA, **share-alike applies to adaptations**. | **Verified**; quality and SA duties open |
+| OpenBookQA-MK 500, verify | Card has **no licence field**; chain is OpenBookQA -> Serbian MT -> Macedonian MT. | **Unverified** (stay out until provenance is clear; upstream OpenBookQA licence not checked) |
+| Macedonian SFT 103K+, verify records | Card: MIT, ~113k rows (103k train + 10.4k test), mix of Alpaca, Dolly, UltraChat, Capybara, Platypus, GPT-4o synthetic. Upstream licences differ per component. | **Unverified per record** (MIT label does not cover upstream terms) |
+| Macedonian Alpaca 51.8K+ | Card: Apache-2.0, 51,756 rows, method undocumented, derived from Stanford Alpaca. | **Unverified** (upstream terms not cleared) |
+| Wikidata CC0 | General knowledge; page not loaded. | **Unverified here** (well-known; verify at use) |
+| Wikipedia BY-SA obligations | General knowledge; page not loaded. | **Unverified here** |
+| ScienceQA 12.7K+ non-commercial | Repo `LICENSE-DATA` is CC BY-NC-SA 4.0; HF tag conflicts (cc-by-sa-4.0). Total 21,208 (12.7k is only the train split). | **Verified: not usable** |
+| OpenTriviaQA 49.6K, BY-SA 4.0 | Repo: CC BY-SA 4.0, 49,716 questions. | **Verified** (licence); only a fraction fits kids |
+
+**Priority order adopted** (from the summary, adjusted to what was verified): (1) Oak Collection 2, Jigyasa Simple, BoolQ-MK as seed sources; (2) Wikidata and Wikipedia to expand subjects and support bilingual facts; (3) OpenBookQA-MK and SFT only after provenance checks (currently **not cleared**); ScienceQA excluded.
+
+**Share-alike is a legal decision for Viktor.** CC BY-SA allows commercial use but adaptations must be shared under BY-SA. Open questions for a lawyer: does an app's question set count as an adaptation if it rewrites facts in new words (facts are not copyrightable, wording is); does the whole question library or the whole app fall under SA if it embeds BY-SA text; how to display the licence in the app. Recommended default stays: **rewrite, do not embed BY-SA text verbatim.**
+
+**Contact Oak:** email Oak National Academy asking whether its content/API may be used in an international, subscription-based children's app, with attribution as in their licensing guide. Their published terms already support commercial use for Collection 2; written confirmation lowers the risk. (Viktor sends or approves the message; I can draft it.)
+
+**First library target: ~1,500 questions as an allocation, not a count of cleared records.** Proposal (to be filtered and rights-checked per record): Oak-based topics ~350, Jigyasa seeds ~350, OpenTriviaQA/BoolQ-MK-derived facts ~250, original curated (incl. survival and agriculture, Wikipedia/Wikidata-backed) ~550. These numbers are a plan, not measured availability; the realistic yield is in section 3.
+
+**Record schema (proposal, replaces the example in the summary; extends ADR-0004, needs an ADR addendum):**
+```json
+{
+  "id": "WHY-0001", "slug": "why-does-the-moon-shine", "category": "space",
+  "ageBands": ["5-7","8-10","11-12"], "difficulty": 1,
+  "translations": {
+    "mk": {"title": "...", "short": "...", "layers": {"5-7":"...","8-10":"...","11-12":"..."},
+           "quiz": [], "status": "machine_draft", "reviewer": null, "checkedAt": null},
+    "en": {"...": "same shape", "method": "machine"}
+  },
+  "provenance": {"kind": "rewritten_from_open", "sourceUrl": "...", "sourceId": "js-0001",
+                 "licence": "Apache-2.0", "attribution": "...", "retrievedAt": "2026-12-18"},
+  "sources": [{"citation": "...", "url": "...", "dateChecked": "..."}],
+  "scientificReviewer": null, "safetyReviewer": null,
+  "publicationStatus": "draft",
+  "image": {"asset": null, "licence": null, "attribution": null}
+}
+```
+Existing F02 already stores translations, status, sources and age layers; **new fields**: `provenance.*`, `scientificReviewer`, `safetyReviewer` (survival topics) and per-image licence (F02-R6). The summary's flat `ageRange [5,8]` and single `answer` do not match the current three-layer model and are not adopted.
+
+**Deliverables list (summary section 8) mapped:** download links (done: in this audit's sources), schemas and samples (section 2), licence assessment (sections 1, 8), age-suitable lists and import-ready JSON (**later task**, after Viktor's legal answers and DP 07), deduplication and QC (plan sections 4-6).
