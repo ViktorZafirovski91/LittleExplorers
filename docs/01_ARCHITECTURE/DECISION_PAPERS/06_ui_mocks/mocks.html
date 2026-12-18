@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Kid-friendly UI mock sketches (not implemented)</title>
+<style>
+:root{--bg:#FFF8EC;--ink:#2B2A4C;--sun:#FFC83D;--sky:#4CB5F5;--leaf:#5CC47A;--berry:#FF6B8A;--grape:#8E6CEF;--card:#fff}
+*{box-sizing:border-box}
+body{margin:0;padding:24px;background:#e9e6df;font-family:"Nunito","Trebuchet MS","Segoe UI",system-ui,sans-serif;color:var(--ink)}
+h1{font-size:20px;margin:0 0 4px} p.n{margin:0 0 18px;font-size:13px;color:#555}
+.row{display:flex;gap:22px;flex-wrap:wrap;align-items:flex-start}
+figure{margin:0}figcaption{font-size:12px;margin-top:6px;text-align:center;color:#444;max-width:300px}
+.ph{width:300px;height:620px;border-radius:30px;border:6px solid #222;background:var(--bg);overflow:hidden;position:relative;padding:16px 14px}
+.top{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+.pill{background:#fff;border-radius:999px;padding:8px 12px;font-weight:800;font-size:13px;box-shadow:0 3px 0 #0001;min-height:44px;display:inline-flex;align-items:center;gap:6px}
+.hello{display:flex;align-items:center;gap:10px;margin:6px 0 12px}
+.mascot{width:64px;height:64px;border-radius:50%;background:var(--sun);display:grid;place-items:center;font-size:36px;box-shadow:0 4px 0 #d9a21c}
+.bubble{background:#fff;border-radius:18px 18px 18px 4px;padding:10px 12px;font-weight:800;font-size:16px;box-shadow:0 3px 0 #0001}
+.daily{background:linear-gradient(135deg,var(--sky),var(--grape));color:#fff;border-radius:24px;padding:14px;margin:8px 0 12px;box-shadow:0 5px 0 #0003;min-height:96px}
+.daily small{font-weight:800;opacity:.9}.daily b{display:block;font-size:19px;margin-top:4px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.cat{border-radius:22px;padding:12px;color:#fff;min-height:104px;font-weight:800;box-shadow:0 5px 0 #0003;display:flex;flex-direction:column;justify-content:space-between}
+.cat .e{font-size:38px}.cat span{font-size:15px}.cat small{font-weight:700;opacity:.9}
+.btn{display:block;width:100%;min-height:56px;border-radius:20px;border:0;font-weight:800;font-size:17px;font-family:inherit;color:#fff;background:var(--leaf);box-shadow:0 5px 0 #3a9a57;padding:14px;margin-top:10px;text-align:center}
+.hero{height:150px;border-radius:22px;background:linear-gradient(#8fd3ff,#d6f0ff);display:grid;place-items:center;font-size:64px;margin-bottom:10px;position:relative}
+.hero i{position:absolute;bottom:6px;right:10px;font:700 10px sans-serif;color:#456}
+.seg{display:flex;background:#fff;border-radius:999px;padding:4px;gap:4px;margin:6px 0}
+.seg span{flex:1;text-align:center;border-radius:999px;padding:10px 4px;font-weight:800;font-size:13px;min-height:44px}
+.seg .on{background:var(--sky);color:#fff}
+.txt{font-size:18px;line-height:1.5;margin:8px 0}
+.ans{display:flex;align-items:center;gap:10px;min-height:64px;background:#fff;border-radius:20px;padding:10px 14px;margin:10px 0;font-weight:800;font-size:18px;box-shadow:0 4px 0 #0002;border:3px solid transparent}
+.ans b{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;color:#fff;font-size:16px}
+.ok{border-color:var(--leaf);background:#eaf9ef}.no{border-color:#f0b27a;background:#fff3e6}
+.prog{height:12px;background:#fff;border-radius:99px;overflow:hidden;margin:6px 0 12px}.prog i{display:block;width:50%;height:100%;background:var(--sun)}
+.stars{font-size:40px;text-align:center;margin:10px 0}
+.parent{background:#F4F6FA}
+.parent .card{background:#fff;border:1px solid #dde2ec;border-radius:12px;padding:12px;margin:8px 0;font-size:14px}
+.parent .tag{font-size:11px;background:#2B2A4C;color:#fff;border-radius:6px;padding:2px 6px}
+.prof{display:flex;align-items:center;gap:12px;background:#fff;border-radius:24px;padding:12px;margin:10px 0;box-shadow:0 5px 0 #0002;min-height:84px;font-weight:800;font-size:20px}
+.prof .mascot{width:60px;height:60px;font-size:34px}
+.prof small{display:block;font-weight:700;font-size:12px;color:#666}
+.gate{position:absolute;bottom:14px;left:14px;right:14px;text-align:center;font-size:12px;color:#666}
+</style></head><body>
+<h1>Kid-friendly UI: mock sketches</h1>
+<p class="n">Static sketches for discussion only. Emojis stand in for commissioned characters and illustrations (DP 05); colours, rounded font (Nunito, falls back here) and sizes are proposals, not decisions. Nothing here is implemented.</p>
+<div class="row">
+
+<figure><div class="ph">
+<div class="top"><div class="pill">🦊 Mila</div><div class="pill">🔒 Grown-ups</div></div>
+<div class="hello"><div class="mascot">🦊</div><div class="bubble">Hi Mila! What shall we find out today?</div></div>
+<div class="daily"><small>☀️ QUESTION OF THE DAY</small><b>Why does rain fall?</b></div>
+<div class="grid">
+<div class="cat" style="background:var(--leaf)"><div class="e">🌿</div><span>Nature<br><small>2 questions</small></span></div>
+<div class="cat" style="background:var(--grape)"><div class="e">🚀</div><span>Space<br><small>2 questions</small></span></div>
+<div class="cat" style="background:var(--berry)"><div class="e">❤️</div><span>My favourites</span></div>
+<div class="cat" style="background:var(--sun);color:var(--ink)"><div class="e">⭐</div><span>My stars</span></div>
+</div>
+<div class="gate">Search 🔍 = big button, bottom right</div>
+</div><figcaption><b>Kid home.</b> Mascot greets, one big daily card, big colourful category tiles with icons (no lists), 44-64 px tap targets. Parent entry is small and neutral.</figcaption></figure>
+
+<figure><div class="ph">
+<div class="top"><div class="pill">⬅ Back</div><div class="pill">🤍</div></div>
+<div class="hero">🌤️<i>illustration slot (DP 05)</i></div>
+<div style="font-size:21px;font-weight:800">Why is the sky blue?</div>
+<div class="seg"><span class="on">Македонски</span><span>English</span><span>Both</span></div>
+<div class="txt">Sunlight is made of many colours. Blue light bounces around the most, so we see blue all over the sky!</div>
+<div class="seg"><span>👶 5-7</span><span class="on">🧒 8-10</span><span>🧑 11-12</span></div>
+<button class="btn">🎮 Try the quiz!</button>
+</div><figcaption><b>Question.</b> Hero illustration on top (ties to PR 84), larger reading text, language and level as big toggles, one clear primary action. "Report a problem" and sources move behind a small "Grown-ups" sheet.</figcaption></figure>
+
+<figure><div class="ph">
+<div class="top"><div class="pill">✖</div><div class="pill">1 / 2</div></div>
+<div class="prog"><i></i></div>
+<div style="font-size:21px;font-weight:800;margin-bottom:8px">Which colour spreads the most?</div>
+<div class="ans"><b style="background:var(--berry)">A</b>Red</div>
+<div class="ans ok"><b style="background:var(--leaf)">✓</b>Blue</div>
+<div class="ans"><b style="background:var(--sun)">C</b>Yellow</div>
+<div class="bubble" style="margin-top:12px">🦊 Great job! Blue it is!</div>
+</div><figcaption><b>Quiz.</b> Big answer tiles with letter and colour (not colour alone: icon + text too), progress bar instead of "1 of 2", kind feedback (a wrong answer says "Almost! Try again", never red crosses), short celebration and optional sound.</figcaption></figure>
+
+<figure><div class="ph">
+<div style="text-align:center;font-size:24px;font-weight:800;margin:6px 0 14px">Who is exploring?</div>
+<div class="prof"><div class="mascot">🦊</div><div>Mila<small>8-10 · Македонски</small></div></div>
+<div class="prof"><div class="mascot" style="background:var(--sky);box-shadow:0 4px 0 #2b86bd">🦉</div><div>Alex<small>5-7 · English</small></div></div>
+<div class="pill" style="position:absolute;bottom:56px;left:14px;right:14px;justify-content:center;background:#fff">🔒 Grown-ups area</div>
+</div><figcaption><b>Who is exploring?</b> Large cards with the child's character; the add/edit/settings controls move to the grown-ups area behind the existing PIN gate.</figcaption></figure>
+
+<figure><div class="ph parent">
+<div class="top"><div style="font-weight:800;font-size:18px">Family dashboard</div><span class="tag">GROWN-UPS</span></div>
+<div class="card"><b>Mila</b> · 8-10 · Македонски<br>Opened 12 questions this week, 3 quizzes</div>
+<div class="card"><b>Alex</b> · 5-7 · English<br>Opened 4 questions this week</div>
+<div class="card">Language · Subscription · Export data · Delete account</div>
+<div class="card">Report a problem with a question</div>
+<div class="gate">Calm, dense, adult look: neutral palette, standard Material controls. Visibly different from the kids' area so a child knows it is not theirs.</div>
+</div><figcaption><b>Parent area.</b> Stays plain and information-first (readable at a glance), neutral colours, clearly a different "room".</figcaption></figure>
+
+</div></body></html>
