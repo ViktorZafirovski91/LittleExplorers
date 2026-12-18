@@ -37,6 +37,21 @@ figure{margin:0}figcaption{font-size:12px;margin-top:6px;text-align:center;color
 .prof .mascot{width:60px;height:60px;font-size:34px}
 .prof small{display:block;font-weight:700;font-size:12px;color:#666}
 .gate{position:absolute;bottom:14px;left:14px;right:14px;text-align:center;font-size:12px;color:#666}
+
+.wide{display:flex;flex-direction:column;gap:0}
+.tab{width:520px;height:380px;border-radius:22px;border:6px solid #222;background:var(--bg);overflow:hidden;padding:14px;position:relative}
+.tabp{width:300px;height:420px}
+.desk{width:760px;height:430px;border-radius:10px;border:6px solid #222;border-top-width:18px;background:var(--bg);overflow:hidden;position:relative;padding:0}
+.dnav{display:flex;gap:14px;align-items:center;padding:10px 18px;background:#fff;box-shadow:0 2px 0 #0001;font-weight:800;font-size:14px}
+.dnav .sp{flex:1}.dnav u{text-decoration:none;padding:6px 10px;border-radius:99px}.dnav .on{background:var(--sun)}
+.dmain{max-width:640px;margin:0 auto;padding:14px 12px}
+.g3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.g4{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.focus{outline:4px solid #1B6EF3;outline-offset:2px}
+.hov{transform:translateY(-3px);box-shadow:0 9px 0 #0003}
+.split{display:grid;grid-template-columns:200px 1fr;gap:14px;height:100%}
+.side{display:grid;gap:8px;align-content:start}.side .cat{min-height:60px;flex-direction:row;align-items:center;gap:8px;padding:8px 12px}.side .cat .e{font-size:22px}
+.kbd{font:700 11px monospace;background:#fff;border:1px solid #bbb;border-bottom-width:3px;border-radius:5px;padding:1px 5px}
+.band{font-size:12px;color:#555;text-align:center;margin-top:4px}
 </style></head><body>
 <h1>Kid-friendly UI: mock sketches</h1>
 <p class="n">Static sketches for discussion only. Emojis stand in for commissioned characters and illustrations (DP 05); colours, rounded font (Nunito, falls back here) and sizes are proposals, not decisions. Nothing here is implemented.</p>
@@ -91,4 +106,26 @@ figure{margin:0}figcaption{font-size:12px;margin-top:6px;text-align:center;color
 <div class="gate">Calm, dense, adult look: neutral palette, standard Material controls. Visibly different from the kids' area so a child knows it is not theirs.</div>
 </div><figcaption><b>Parent area.</b> Stays plain and information-first (readable at a glance), neutral colours, clearly a different "room".</figcaption></figure>
 
-</div></body></html>
+</div>
+<h1 style="margin-top:34px">Larger screens (tablet, laptop, PC)</h1>
+<p class="n">Same components, same theme; the layout adapts. Content never stretches past a readable width; desktop shows keyboard focus and hover.</p>
+<div class="row">
+<figure><div class="tab">
+<div class="top"><div class="pill">🦊 Mila</div><div class="pill">🔒 Grown-ups</div></div>
+<div class="split"><div class="side"><div class="bubble" style="font-size:14px">Hi Mila! 👋</div><div class="cat" style="background:var(--leaf)"><div class="e">🌿</div><span>Nature</span></div><div class="cat" style="background:var(--grape)"><div class="e">🚀</div><span>Space</span></div><div class="cat" style="background:var(--berry)"><div class="e">❤️</div><span>Favourites</span></div></div>
+<div><div class="daily" style="margin-top:0"><small>☀️ QUESTION OF THE DAY</small><b>Why does rain fall?</b></div><div class="g3"><div class="cat" style="background:var(--sky)"><div class="e">☁️</div><span>Why is the sky blue?</span></div><div class="cat" style="background:var(--sun);color:var(--ink)"><div class="e">☀️</div><span>Why is the sun hot?</span></div><div class="cat" style="background:var(--leaf)"><div class="e">🌱</div><span>How do plants grow?</span></div></div></div></div>
+</div><figcaption><b>Tablet landscape (840-1199 dp).</b> Two panes: categories on the left, questions on the right. Touch first, tiles stay 56+ dp.</figcaption></figure>
+
+<figure><div class="tab tabp"><div class="top"><div class="pill">⬅ Back</div><div class="pill">🤍</div></div>
+<div class="hero" style="height:130px">🌤️</div><div style="font-size:20px;font-weight:800">Why is the sky blue?</div><div class="txt" style="font-size:17px">Sunlight is made of many colours. Blue light bounces around the most…</div><button class="btn">🎮 Try the quiz!</button>
+</div><figcaption><b>Tablet portrait (600-839 dp).</b> Single column like the phone, but 2-column category grid, 640 dp max content width, larger hero.</figcaption></figure>
+
+<figure><div class="desk">
+<div class="dnav"><span>🔭 Why?</span><u class="on">Home</u><u>Nature</u><u>Space</u><u>Favourites</u><span class="sp"></span><span>🦊 Mila ▾</span><span>🔒 Grown-ups</span></div>
+<div class="dmain"><div class="daily" style="margin-top:0;min-height:70px"><small>☀️ QUESTION OF THE DAY</small><b>Why does rain fall?</b></div>
+<div class="g4"><div class="cat hov" style="background:var(--leaf);min-height:90px"><div class="e">🌿</div><span>Nature</span></div><div class="cat focus" style="background:var(--grape);min-height:90px"><div class="e">🚀</div><span>Space</span></div><div class="cat" style="background:var(--berry);min-height:90px"><div class="e">❤️</div><span>Favourites</span></div><div class="cat" style="background:var(--sun);color:var(--ink);min-height:90px"><div class="e">⭐</div><span>My stars</span></div></div>
+<div class="band" style="margin-top:12px">Top bar replaces bottom actions · hover lifts a tile (left) · blue focus ring (middle) · <span class="kbd">/</span> search · <span class="kbd">Tab</span> moves · <span class="kbd">Enter</span> opens · <span class="kbd">Esc</span> back</div>
+<div class="band">Content column max 960 dp, centred; 4-column tile grid; nothing stretches edge to edge</div></div>
+</div><figcaption><b>Laptop / PC (1200+ dp).</b> Top navigation bar, centred column, mouse hover and visible keyboard focus, shortcuts.</figcaption></figure>
+</div>
+</body></html>

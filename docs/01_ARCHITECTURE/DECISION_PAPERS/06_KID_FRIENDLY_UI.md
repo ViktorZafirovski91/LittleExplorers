@@ -1,5 +1,5 @@
 # Decision paper 06: a friendlier, kid-first UI
-Status: **Proposal, not a decision. Docs only, nothing implemented.** Decider: Viktor. Date: 2026-12-18. Context: Viktor saw the app in the web preview and finds it not friendly for children (and parents). Related: [DP 05 illustrations (PR 84)](05_QUESTION_ILLUSTRATIONS.md), [DP-C2 font](DP-C2-font.md), [F04 brief](../../02_FUNCTIONALITY/F04_DISCOVERY_LEARNING/FEATURE_MASTER_BRIEF.md), [ADR-0007](../ARCHITECTURE_DECISIONS/ADR-0007-f04-learning-module.md) (S6 accessibility check still open). Mocks: [mocks.html](06_ui_mocks/mocks.html) / [mocks.png](06_ui_mocks/mocks.png).
+Status: **Proposal, not a decision. Docs only, nothing implemented.** Updated 2026-12-18 with phone, tablet, laptop and PC layouts (section 6). Decider: Viktor. Date: 2026-12-18. Context: Viktor saw the app in the web preview and finds it not friendly for children (and parents). Related: [DP 05 illustrations (PR 84)](05_QUESTION_ILLUSTRATIONS.md), [DP-C2 font](DP-C2-font.md), [F04 brief](../../02_FUNCTIONALITY/F04_DISCOVERY_LEARNING/FEATURE_MASTER_BRIEF.md), [ADR-0007](../ARCHITECTURE_DECISIONS/ADR-0007-f04-learning-module.md) (S6 accessibility check still open). Mocks: [mocks.html](06_ui_mocks/mocks.html) / [mocks.png](06_ui_mocks/mocks.png).
 
 ![mock sketches](06_ui_mocks/mocks.png)
 
@@ -46,14 +46,46 @@ Evidence: `mobile/lib/main.dart:74` is the whole theme (`ThemeData(colorSchemeSe
 | **3. Character and illustration** | Mascot, 8 avatars, empty/error states, question hero image slot (DP 05 data model and CDN) | art source, mascot | art: external (weeks, see DP 05); code 3-4 days |
 | **4. Delight** | Simple tap and success animations, optional sound with mute, reduce-motion | sound yes/no | 2-3 days |
 | **5. Parent room** | Calm parent theme, move report/sources, dashboard polish | none beyond style | 2-3 days |
-| **6. Accessibility and device pass** | TalkBack/VoiceOver, text scale 200 percent, contrast, child-height tap test; add to [device test plan](../../05_QUALITY/MOBILE_DEVICE_TEST_PLAN.md) | testers, 3 devices, 2-3 children if possible | 2 days + testing |
+| **5b. Adaptive layouts** | Breakpoints, centred max width, two-pane tablet layout, desktop top bar, hover and focus states, keyboard support (section 6) | where to ship (Q12-14) | 1.5-2 weeks |
+| **6. Accessibility and device pass** | TalkBack/VoiceOver, text scale 200 percent, contrast, child-height tap test, keyboard-only walkthrough on a laptop and a tablet check; add to [device test plan](../../05_QUALITY/MOBILE_DEVICE_TEST_PLAN.md) | testers, 3 devices, 2-3 children if possible | 2 days + testing |
 
-Total code about 3-4 weeks of one developer plus the art (the long pole). A first visible improvement (stages 1-2 with emoji avatars and no new art) is realistic in about 1.5 weeks, so the app can look friendlier before commissioned art exists. Risks: art style drift if images arrive piecemeal (fix a one-page style guide first, DP 05); font glyph gaps (DP-C2 check); extra string review; Flutter web preview must be re-checked after each stage. Each stage is a normal PR with QA and review; no backend or schema change except DP 05's media tables.
+Total code about 4.5-6 weeks of one developer (including section 6) plus the art (the long pole). A first visible improvement (stages 1-2 with emoji avatars and no new art) is realistic in about 1.5 weeks, so the app can look friendlier before commissioned art exists. Risks: art style drift if images arrive piecemeal (fix a one-page style guide first, DP 05); font glyph gaps (DP-C2 check); extra string review; Flutter web preview must be re-checked after each stage. Each stage is a normal PR with QA and review; no backend or schema change except DP 05's media tables.
 
 ## 5. How this ties to DP 05 (illustrations, PR 84)
 Same art direction document should govern both: palette, character cast, line/shape style, "no text in images", 4:3 hero with a safe centre area. Order: decide the style and mascot here, commission the cast and 20-30 hero images first (a "starter set" covering the demo categories), and let the UI stages 1-2 ship with colour tiles and emoji while art is produced. The question-screen mock reserves the hero slot, and list tiles use a 1:1 crop.
 
-## 6. Questions for Viktor (his decisions; recommendation in brackets)
+## 6. All screen sizes: phone, tablet, laptop, PC
+Viktor's addition (2026-12-18): the UI must be friendly on laptop, PC and tablet too, not only on a phone. The Flutter app can run on larger screens (the web target is proposed in [P1, PR 83](../PROPOSALS/P1_FLUTTER_WEB_TEST_TARGET.md); a tablet is the same Android/iOS app), so the design is **one adaptive app**, not separate designs. Sketches (bottom half of the image): tablet landscape, tablet portrait, desktop.
+
+**Breakpoints** (by window width in logical px, not by device name; follows Material 3 window size classes, general knowledge to be confirmed against current Flutter guidance):
+
+| Class | Width | Typical | Layout |
+|---|---|---|---|
+| Compact | under 600 | phone | One column, bottom-reachable primary action, 2-column tile grid (as the phone mocks) |
+| Medium | 600-839 | tablet portrait, small window | One column, max content width 640, 2-3 column tile grid, larger hero image |
+| Expanded | 840-1199 | tablet landscape, small laptop | Two panes: categories on the left, questions or the question text on the right; no stack of full-screen pushes |
+| Large | 1200+ | laptop, PC | Top navigation bar, centred content column (max about 960), 4-column tile grid, optional side pane for the question list |
+
+**Rules for every size**
+- **Max content width:** body text lines about 60-75 characters (reading comfort); content is centred and never stretches edge to edge; backgrounds and the mascot may fill the space.
+- **Scale tap targets with the input, not the screen:** keep 56+ dp tiles on touch devices; on desktop keep the same size (a child may use a touch laptop) but add hover and focus states. Text scale and font size rules from section 2 still apply.
+- **Orientation:** tablet works in both; on rotation the same question stays open and scroll position is kept; no layout that only works in one orientation.
+- **Resizable windows** (web, desktop, split-screen on Android): the layout re-flows live between classes; no fixed pixel widths. A question screen never needs horizontal scrolling at 200 percent text.
+- **Images and hero:** DP 05 already generates 480/800/1200 px derivatives; larger classes use the 800 or 1200 width.
+- **Kid vs parent rooms:** on large screens the parent dashboard may use a real two-column layout (children list left, details right), tables for reports; the kid room stays tile-based.
+
+**Mouse and keyboard (laptop, PC, tablets with a keyboard)**
+- **Hover:** tiles lift and buttons brighten; cursor changes to a pointer on tappable things. Hover never carries information that touch users cannot get (no hover-only tooltips for essential text).
+- **Visible focus:** a thick, high-contrast focus ring (3-4 px, at least 3:1 against its surroundings) on every focusable element, in the kids' and parent rooms; logical Tab order (reading order); Shift+Tab backwards.
+- **Keys:** Enter/Space activates, Esc goes back or closes a dialog, arrow keys move between answer tiles and tiles in a grid, `/` jumps to search. Shortcuts are additions, never the only way; no shortcut can trigger anything destructive. The parent PIN gate must be fully keyboard usable.
+- **Pointer:** all interactions work with a single click (no drag-only or long-press-only actions); scroll wheel and trackpad scroll everywhere; right-click does nothing special.
+- **Screen readers:** semantics and labels as in section 2 (VoiceOver, TalkBack, NVDA/JAWS on desktop). Caution from P1: Flutter web differs in keyboard and accessibility behaviour and cannot stand in for the device accessibility checks.
+
+**Platform scope (to be decided, see questions 12-14):** Flutter makes the larger layouts cheap to build; what is open is *where they ship*. Tablets (Android/iPad) ship with the app. Desktop browsers need a public web build of the child app, which P1 explicitly does **not** propose (P1 is a local test target only) and which touches hosting (DP-03), security (tokens in browser storage) and offline (DP-02). So the proposal designs the layouts now but ships a public web or desktop app only if Viktor decides so.
+
+**Effort (estimates):** an adaptive-layout foundation (a `ScreenClass` helper, a centred max-width wrapper, a two-pane scaffold, a navigation bar variant, focus and hover theming) is about 3-4 days on top of stage 1; applying it screen by screen adds about 0.5-1 day per main screen (home, question, quiz, profiles, favourites, search, dashboard: about 4-5 days); keyboard and focus pass plus tests at 3 window sizes about 2 days. Total about 1.5-2 weeks, done in two places in the plan below.
+
+## 7. Questions for Viktor (his decisions; recommendation in brackets)
 1. **Style:** playful bright "explorer world" as sketched [recommended], softer pastel/storybook, or minimal-modern with small touches? Show me an example app or two you like.
 2. **Colour:** accept the five-accent palette on cream, or give brand colours/logo if you have them?
 3. **Font:** confirm DP-C2 Nunito (with Noto Sans fallback) [recommended].
@@ -65,5 +97,10 @@ Same art direction document should govern both: palette, character cast, line/sh
 9. **Parent room:** is a separate calm theme right, and should "Report a problem" and "Sources" live behind the gate?
 10. **Priority:** do the quick theme (stages 1-2) now while art is commissioned, or hold the UI until art exists?
 11. **Review:** can you run the sketches past a few children and parents (or your own) before stage 2?
+
+12. **Where must the larger layouts ship?** Tablets only (same app) [recommended first], or also a public web version for laptops/PCs (needs hosting, DP-03)?
+13. **Desktop app or browser?** Browser only, a Windows/Mac desktop app later, or not needed?
+14. **Which devices matter most for your first users** (phone, tablet, family laptop)? This sets the order of the stages.
+15. **Keyboard shortcuts:** keep to the basic set above [recommended], or none beyond Tab/Enter/Esc?
 
 **Unverified:** effort figures, contrast outcomes, font glyph coverage and the Android 48 dp guideline are estimates or general knowledge, not measured in this repo; the mocks use emoji and a fallback font as stand-ins.
