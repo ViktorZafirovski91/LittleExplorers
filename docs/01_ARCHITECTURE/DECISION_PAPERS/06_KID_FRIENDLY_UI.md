@@ -1,5 +1,5 @@
 # Decision paper 06: a friendlier, kid-first UI
-Status: **Proposal, not a decision. Docs only, nothing implemented.** Updated 2026-12-18 with phone, tablet, laptop and PC layouts (section 6). Decider: Viktor. Date: 2026-12-18. Context: Viktor saw the app in the web preview and finds it not friendly for children (and parents). Related: [DP 05 illustrations (PR 84)](05_QUESTION_ILLUSTRATIONS.md), [DP-C2 font](DP-C2-font.md), [F04 brief](../../02_FUNCTIONALITY/F04_DISCOVERY_LEARNING/FEATURE_MASTER_BRIEF.md), [ADR-0007](../ARCHITECTURE_DECISIONS/ADR-0007-f04-learning-module.md) (S6 accessibility check still open). Mocks: [mocks.html](06_ui_mocks/mocks.html) / [mocks.png](06_ui_mocks/mocks.png).
+Status: **Proposal, not a decision. Docs only, nothing implemented.** Updated 2026-12-18 with phone, tablet, laptop and PC layouts (section 6) and the child avatar picker (section 7). Decider: Viktor. Date: 2026-12-18. Context: Viktor saw the app in the web preview and finds it not friendly for children (and parents). Related: [DP 05 illustrations (PR 84)](05_QUESTION_ILLUSTRATIONS.md), [DP-C2 font](DP-C2-font.md), [F04 brief](../../02_FUNCTIONALITY/F04_DISCOVERY_LEARNING/FEATURE_MASTER_BRIEF.md), [ADR-0007](../ARCHITECTURE_DECISIONS/ADR-0007-f04-learning-module.md) (S6 accessibility check still open). Mocks: [mocks.html](06_ui_mocks/mocks.html) / [mocks.png](06_ui_mocks/mocks.png).
 
 ![mock sketches](06_ui_mocks/mocks.png)
 
@@ -43,7 +43,7 @@ Evidence: `mobile/lib/main.dart:74` is the whole theme (`ThemeData(colorSchemeSe
 | **0. Decide** | Answers to the questions below | style, font, mascot, sound | n/a |
 | **1. Theme foundation** | Design tokens (colours, radii, spacing), two `ThemeData` (kid/parent), bundled font, text scale test, contrast check, widget tests | font, palette | 2-3 days |
 | **2. Kid shell** | Home with category tiles, big buttons, profile picker restyled, quiz tiles and kind feedback, result stars; emoji avatars stay | style | 4-6 days |
-| **3. Character and illustration** | Mascot, 8 avatars, empty/error states, question hero image slot (DP 05 data model and CDN) | art source, mascot | art: external (weeks, see DP 05); code 3-4 days |
+| **3. Character and illustration** | Mascot, drawn avatars and the child's own "Pick your explorer" picker (section 7), empty/error states, question hero image slot (DP 05 data model and CDN) | art source, mascot | art: external (weeks, see DP 05); code 3-4 days |
 | **4. Delight** | Simple tap and success animations, optional sound with mute, reduce-motion | sound yes/no | 2-3 days |
 | **5. Parent room** | Calm parent theme, move report/sources, dashboard polish | none beyond style | 2-3 days |
 | **5b. Adaptive layouts** | Breakpoints, centred max width, two-pane tablet layout, desktop top bar, hover and focus states, keyboard support (section 6) | where to ship (Q12-14) | 1.5-2 weeks |
@@ -85,7 +85,24 @@ Viktor's addition (2026-12-18): the UI must be friendly on laptop, PC and tablet
 
 **Effort (estimates):** an adaptive-layout foundation (a `ScreenClass` helper, a centred max-width wrapper, a two-pane scaffold, a navigation bar variant, focus and hover theming) is about 3-4 days on top of stage 1; applying it screen by screen adds about 0.5-1 day per main screen (home, question, quiz, profiles, favourites, search, dashboard: about 4-5 days); keyboard and focus pass plus tests at 3 window sizes about 2 days. Total about 1.5-2 weeks, done in two places in the plan below.
 
-## 7. Questions for Viktor (his decisions; recommendation in brackets)
+## 7. Choosing my own character (avatar)
+Viktor's addition (2026-12-18): each child must be able to select their own avatar.
+
+**What exists today (read from the repo).** A picker already exists but is grown-up shaped: `ProfileFormScreen` (`profile_screens.dart`) shows 8 emoji `ChoiceChip`s (`avatars` in `models.dart`: fox, owl, bear, cat, dog, panda, lion, frog). The profile stores one short key (`Avatar`, max 32 chars); the server accepts only keys from a configured allowlist (`ProfileEndpoints.cs`, test `Avatar_must_be_one_of_the_allowed_choices`). Emoji look different on every OS, so the "character" is not under our control. The child reaches the picker only through the pencil on the profile list, which in the code does not ask for the PIN; whether a child should be able to edit name, age and language there is a separate question (see below).
+
+**Proposal**
+- **Who picks:** the child, from a kid-friendly "Pick your explorer!" screen opened by tapping their own character on the kid home (phone: full-screen sheet; tablet: centred dialog; desktop: dialog with keyboard picking; sketches at the bottom of the image). A parent sees the same picker when creating a profile and can still change it.
+- **What a child may change without the PIN:** the avatar only. Name, age band and languages stay in the grown-ups area behind the PIN gate (F01). This means the pencil on the profile list should move behind the gate or be split into "change my character" (kid) and "edit profile" (grown-up). Settling that touches F01 behaviour, so it is a decision for Viktor (question 16).
+- **The set:** a curated, drawn set, same cast and style as the mascot and illustrations (DP 05): start with the existing 8 animals redrawn (so existing profiles keep their keys and nothing migrates), grow to 12-16 over time. Diverse, friendly, nothing scary, no real people, no text. Optional "bonus" characters unlocked by finishing quizzes (greyed in the tablet sketch) is a motivation idea, not a requirement; it would need a stored unlock count (child data) so it is off unless Viktor wants it.
+- **How it is chosen:** large tiles (min 64 dp, 4 per row on phone, 6-8 on larger screens), live preview on top, selected one marked with a check and a ring (not colour alone), one big "That's me!" button; tap on a tile selects, nothing saves until the button; Esc or Close cancels. A tiny pop animation (respecting reduce-motion).
+- **Storage:** unchanged data model: profile field `avatar` = a stable key (for example `fox`), server-validated against the allowlist. New characters are added to the allowlist (config, no schema change, as `varchar(32)` fits) and the artwork ships **inside the app bundle** (SVG or PNG assets, a few KB each), so the picker works offline and loads no external image. Avoid putting avatar art on the CDN or in the content release: avatars are needed at sign-in before any release exists, and app-store builds control the set. Cost: a new character needs an app update; unknown keys from a newer server must fall back to a default character, never crash (client test).
+- **Safety (no exceptions):** curated set only. **No photo upload, camera, gallery, drawing or free-text avatar for children.** No profile pictures of real people, no avatar URLs, no external images; matches F01-R4 (a child profile has no photo) and the child-privacy checklist. Avatars are not shown to other users because there are no social features.
+- **Parent controls:** the parent can change any child's avatar; and can turn off "child may change own character" in settings if they want (default on) [Viktor to confirm]. Parent PIN is needed for everything except picking from the set.
+- **Accessibility:** each tile has a spoken name ("Fox, selected"), a visible focus ring, works with keyboard (arrows, Enter, Esc), size 64 dp, never colour-only selection, names translated to MK and EN (new strings need native review).
+- **Tie to PR 84 and the mascot:** the avatars and the mascot are one cast drawn in the same commission; the greeting character on the home screen can be the child's own avatar, with the mascot as guide. This gives the art brief a concrete first deliverable: 8-12 avatar drawings (square, transparent background, readable at 48 px and 120 px).
+- **Effort (estimates):** picker screen and tests 2-3 days; moving the profile edit behind the gate or splitting it 1 day (needs F01 decision); asset bundling and fallback 0.5 day; art 8-12 drawings are part of the commission (see DP 05), not code. Fits in stage 3 of the plan, with an emoji-based picker restyle already possible in stage 2.
+
+## 8. Questions for Viktor (his decisions; recommendation in brackets)
 1. **Style:** playful bright "explorer world" as sketched [recommended], softer pastel/storybook, or minimal-modern with small touches? Show me an example app or two you like.
 2. **Colour:** accept the five-accent palette on cream, or give brand colours/logo if you have them?
 3. **Font:** confirm DP-C2 Nunito (with Noto Sans fallback) [recommended].
@@ -102,5 +119,11 @@ Viktor's addition (2026-12-18): the UI must be friendly on laptop, PC and tablet
 13. **Desktop app or browser?** Browser only, a Windows/Mac desktop app later, or not needed?
 14. **Which devices matter most for your first users** (phone, tablet, family laptop)? This sets the order of the stages.
 15. **Keyboard shortcuts:** keep to the basic set above [recommended], or none beyond Tab/Enter/Esc?
+
+16. **Child permissions:** may a child change only their avatar without the PIN, with name/age/language behind the PIN [recommended]? This moves or splits the profile edit pencil (today it opens the full form).
+17. **Avatar set:** start with the 8 existing animals redrawn [recommended], or a new set? How many at launch (8, 12, 16)?
+18. **Unlockable bonus characters** by finishing quizzes: yes or no [recommended: no for now]?
+19. **Parent switch** "child can change own character" in settings, default on [recommended]?
+20. **Drawn avatars shipped in the app bundle** (needs an app update to add characters) [recommended] or loaded from the server later?
 
 **Unverified:** effort figures, contrast outcomes, font glyph coverage and the Android 48 dp guideline are estimates or general knowledge, not measured in this repo; the mocks use emoji and a fallback font as stand-ins.

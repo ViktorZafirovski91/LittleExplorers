@@ -52,6 +52,13 @@ figure{margin:0}figcaption{font-size:12px;margin-top:6px;text-align:center;color
 .side{display:grid;gap:8px;align-content:start}.side .cat{min-height:60px;flex-direction:row;align-items:center;gap:8px;padding:8px 12px}.side .cat .e{font-size:22px}
 .kbd{font:700 11px monospace;background:#fff;border:1px solid #bbb;border-bottom-width:3px;border-radius:5px;padding:1px 5px}
 .band{font-size:12px;color:#555;text-align:center;margin-top:4px}
+
+.av{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:10px 0}
+.av div{aspect-ratio:1;border-radius:22px;background:#fff;display:grid;place-items:center;font-size:40px;box-shadow:0 4px 0 #0002;border:4px solid transparent;position:relative}
+.av .sel{border-color:var(--sun);background:#FFF3C4}.av .sel::after{content:"✓";position:absolute;top:-8px;right:-8px;width:26px;height:26px;border-radius:50%;background:var(--leaf);color:#fff;font:800 15px sans-serif;display:grid;place-items:center}
+.av .big{font-size:48px}
+.av-lg{grid-template-columns:repeat(6,1fr)}.av-lg div{font-size:30px;border-radius:16px}
+.lock{opacity:.45;filter:grayscale(1)}
 </style></head><body>
 <h1>Kid-friendly UI: mock sketches</h1>
 <p class="n">Static sketches for discussion only. Emojis stand in for commissioned characters and illustrations (DP 05); colours, rounded font (Nunito, falls back here) and sizes are proposals, not decisions. Nothing here is implemented.</p>
@@ -127,5 +134,28 @@ figure{margin:0}figcaption{font-size:12px;margin-top:6px;text-align:center;color
 <div class="band" style="margin-top:12px">Top bar replaces bottom actions · hover lifts a tile (left) · blue focus ring (middle) · <span class="kbd">/</span> search · <span class="kbd">Tab</span> moves · <span class="kbd">Enter</span> opens · <span class="kbd">Esc</span> back</div>
 <div class="band">Content column max 960 dp, centred; 4-column tile grid; nothing stretches edge to edge</div></div>
 </div><figcaption><b>Laptop / PC (1200+ dp).</b> Top navigation bar, centred column, mouse hover and visible keyboard focus, shortcuts.</figcaption></figure>
+</div>
+
+<h1 style="margin-top:34px">Choosing my own character (avatar)</h1>
+<p class="n">The child picks the avatar from a curated set; no photos, no uploads. Emoji are stand-ins for the drawn set (DP 05 art direction).</p>
+<div class="row">
+<figure><div class="ph">
+<div class="top"><div class="pill">✖ Close</div><div></div></div>
+<div style="text-align:center"><div class="mascot" style="width:96px;height:96px;font-size:56px;margin:0 auto 6px">🦊</div><div style="font-size:22px;font-weight:800">Pick your explorer!</div><div style="font-size:13px;margin-top:2px">Mila, who do you want to be?</div></div>
+<div class="av"><div class="sel">🦊</div><div>🦉</div><div>🐻</div><div>🐱</div><div>🐶</div><div>🐼</div><div>🦁</div><div>🐸</div></div>
+<button class="btn">✓ That's me!</button>
+<div class="gate">Same picker in "new child" (grown-up flow). Name, age and language stay in the grown-ups area.</div>
+</div><figcaption><b>Phone.</b> Full-screen sheet from "Change my explorer" on the kid home (tap the character). Big tiles, preview on top, one big confirm button. Reachable without the PIN, but only changes the avatar.</figcaption></figure>
+
+<figure><div class="tab tabp" style="width:340px;height:430px">
+<div style="text-align:center;font-size:20px;font-weight:800;margin-bottom:8px">Pick your explorer!</div>
+<div class="av av-lg" style="grid-template-columns:repeat(4,1fr)"><div class="sel">🦊</div><div>🦉</div><div>🐻</div><div>🐱</div><div>🐶</div><div>🐼</div><div>🦁</div><div>🐸</div><div class="lock">🐙</div><div class="lock">🦄</div><div class="lock">🐲</div><div class="lock">🤖</div></div>
+<div class="band">Greyed = not yet unlocked (optional idea: unlock by finishing quizzes; Viktor decides)</div>
+<button class="btn" style="width:70%;margin:12px auto 0">✓ That's me!</button>
+</div><figcaption><b>Tablet.</b> Centred dialog, 4 or 6 columns, larger preview; optional locked "bonus" characters.</figcaption></figure>
+
+<figure><div class="desk" style="width:560px;height:360px"><div class="dnav"><span>🔭 Why?</span><span class="sp"></span><span>🦊 Mila ▾</span></div>
+<div class="dmain" style="max-width:480px"><div style="display:flex;gap:16px;align-items:center"><div class="mascot" style="width:110px;height:110px;font-size:64px;flex:none">🦊</div><div><div style="font-size:20px;font-weight:800">Pick your explorer!</div><div class="band" style="text-align:left">Arrow keys move, <span class="kbd">Enter</span> picks, <span class="kbd">Esc</span> closes</div></div></div>
+<div class="av av-lg" style="grid-template-columns:repeat(8,1fr)"><div class="sel">🦊</div><div class="focus">🦉</div><div>🐻</div><div>🐱</div><div>🐶</div><div>🐼</div><div>🦁</div><div>🐸</div></div></div></div><figcaption><b>Laptop / PC.</b> One row of 8, hover and focus ring, keyboard picking; no mouse needed.</figcaption></figure>
 </div>
 </body></html>
