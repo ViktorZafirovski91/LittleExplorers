@@ -1,0 +1,107 @@
+"""Command line: list, run, validate."""
+import argparse
+import glob
+import json
+import os
+import sys
+
+from . import converters as C
+from .common import load_manifest, read_text, write_json
+from .quality import dedupe, screen, validate_record
+
+
+def cmd_list(a):
+    m = load_manifest()
+    for sid, s in m["sources"].items():
+        print("%-18s %-11s %-18s files: %s" % (sid, s["status"], s.get("licence"), ", ".join(s.get("files", [])) or "-"))
+    return 0
+
+
+def find(raw, sid, name):
+    for p in (os.path.join(raw, sid, name), os.path.join(raw, name)):
+        if os.path.exists(p):
+            return p
+    return None
+
+
+def cmd_run(a):
+    m = load_manifest()
+    raw, out = a.raw, a.out
+    recs = []
+    p = find(raw, "jigyasa-simple", "jigyasa_simple.jsonl")
+    if p:
+        recs += C.convert_jigyasa(p, m)
+    d = os.path.join(raw, "opentriviaqa")
+    if os.path.isdir(d):
+        recs += C.convert_opentriviaqa(d, m, tuple(a.trivia_categories.split(",")))
+    p = find(raw, "boolq-mk", "boolq_test_mk.jsonl")
+    if p:
+        recs += C.convert_boolq_mk(p, m)
+    p = find(raw, "openbookqa-mk", "openbookqa_test_mk.jsonl")
+    if p:
+        recs += C.convert_openbookqa_mk(p, m)
+    if not recs:
+        print("no input files found under", raw)
+        return 1
+    screen(recs)
+    quarantine = [r for r in recs if r["source"]["pack"] == "quarantine"]
+    ok_in = [r for r in recs if r["source"]["pack"] != "quarantine"]
+    kept, rejected = dedupe(ok_in)
+    final, invalid = [], []
+    for r in kept:
+        e = validate_record(r, m)
+        (invalid if e else final).append({"record": r, "errors": e} if e else r)
+    groups = {}
+    for r in final:
+        groups.setdefault((r["source"]["pack"], r["language"], r["contentType"]), []).append(r)
+    for (pack, lang, ct), rs in groups.items():
+        write_json(os.path.join(out, pack, "questions-%s-%s.json" % (lang, ct)), rs)
+    for pack in set(k[0] for k in groups):
+        ds = sorted(set(r["source"]["dataset"] for (pk, _, _), rs in groups.items() if pk == pack for r in rs))
+        write_json(os.path.join(out, pack, "attribution.json"),
+                   [{"dataset": d, "name": m["sources"][d]["name"], "licence": m["sources"][d]["licence"],
+                     "licenceUrl": m["sources"][d].get("licenceUrl"), "url": m["sources"][d].get("url"),
+                     "attribution": m["sources"][d].get("attribution")} for d in ds])
+    write_json(os.path.join(out, "rejected", "duplicates.json"), rejected)
+    write_json(os.path.join(out, "rejected", "invalid.json"), invalid)
+    write_json(os.path.join(out, "quarantine", "hold-sources.json"), quarantine)
+    print("input %d | output %d | duplicates %d | invalid %d | quarantined %d" %
+          (len(recs), len(final), len(rejected), len(invalid), len(quarantine)))
+    for (pack, lang, ct), rs in sorted(groups.items()):
+        print("  %-10s %s %-16s %d (flagged %d)" % (pack, lang, ct, len(rs), sum(1 for r in rs if any(f.startswith("sensitive") for f in r["flags"]))))
+    return 0
+
+
+def cmd_validate(a):
+    m = load_manifest()
+    bad = 0
+    for p in glob.glob(os.path.join(a.out, "*", "questions-*.json")):
+        if os.sep + "rejected" + os.sep in p or os.sep + "quarantine" + os.sep in p:
+            continue
+        for r in json.loads(read_text(p)):
+            e = validate_record(r, m)
+            if e:
+                bad += 1
+                print(p, r.get("id"), e)
+    print("validation:", "FAILED %d" % bad if bad else "ok")
+    return 1 if bad else 0
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(prog="content_import")
+    sub = ap.add_subparsers(dest="cmd", required=True)
+    sub.add_parser("list").set_defaults(fn=cmd_list)
+    r = sub.add_parser("run")
+    r.add_argument("--raw", default="datasets/raw")
+    r.add_argument("--out", default="output")
+    r.add_argument("--trivia-categories", default=",".join(C.DEFAULT_TRIVIA))
+    r.set_defaults(fn=cmd_run)
+    v = sub.add_parser("validate")
+    v.add_argument("--out", default="output")
+    v.set_defaults(fn=cmd_validate)
+    a = ap.parse_args(argv)
+    return a.fn(a)
+
+
+if __name__ == "__main__":
+    sys.exit(main())
