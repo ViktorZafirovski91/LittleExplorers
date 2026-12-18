@@ -7,6 +7,9 @@ Requirements live in `FEATURE_MASTER_BRIEF.md` (F02) and `ADR-0004`; the 1000 ta
 Viktor asked to use existing "1000 Why" guides, "the most modern version". **No such guide, book list or question list exists in the repo, the project files or the project chat history searched** (searched: whole repo incl. docs and concept HTML; `/mnt/project-files` incl. `uploads/hearth` (only screenshots); project chat start to 2026-12-10 and all thread titles). Only mention: the concept doc says the idea is inspired by the book "1000 зошто – 1000 затоа" and that its **text, illustrations, cover and branding must not be reused**, with a legal review gate.
 This plan therefore works with any source list Viktor names (section 2) and does not depend on a specific book.
 
+## 0b. Update 2026-12-18 (Viktor's answer to D1/D2)
+Viktor named the sources and asked for all available questions, plus two new sections (survival without electricity/internet, agriculture). Result: **`CONTENT_SOURCES_AUDIT.md`** (per-source licence verdict, measured samples, category mapping, safety rules, pipeline/credits update, legal questions). Key facts: ScienceQA is NonCommercial (not usable), MadSci/Britannica not reusable, OpenTriviaQA/BoolQ-mk are CC BY-SA (facts and topics, rewritten), jigyasa-simple Apache-2.0 (473 seeds), Oak Collection 2 is OGL with attribution, Wikipedia/Wikidata are the main open fact sources. Realistic: **1000+ topics, not 1000 ready answers**; all answers are rewritten and verified. Raw -> seed -> rewritten pipeline is defined in the audit (section 6).
+
 ## 1. Principle: topics from guides, wording from us
 - A guide supplies **topic and structure only**: question titles as ideas, grouping, age suitability. Titles are rephrased; every answer, quiz and example is newly written for WHY?.
 - No copying or close paraphrasing of book text, no copying illustrations. A bare list of question topics is generally not protected as text, but a near-verbatim list of someone's selected and arranged questions can be. **Licence / legal question = Viktor's decision (D1).**
@@ -65,7 +68,7 @@ Release stays **capacity-based**: publish only what reviewers verified; the libr
 Hallucinated facts (mitigated: sources, fact-check pass, human review); samey/low-quality MK (native review, style guide + glossary); copyright similarity to the guide (original wording, similarity check against the guide text if licensed copy exists, D1); reviewer bottleneck; child-safety slips (scan + report button).
 
 ## 10. Decisions for Viktor
-- **D1** Licence/legal: OK to use named guides for topics only? Legal review before marketing the "1000" phrase (existing gate).
+- **D1** (answered 2026-12-18: sources named; remaining legal questions in `CONTENT_SOURCES_AUDIT.md` section 7) Licence/legal: OK to use named guides for topics only? Legal review before marketing the "1000" phrase (existing gate).
 - **D2** Which guides/editions/files exactly are "the most modern version"? Provide title/file.
 - **D3** Approve building the bulk import tool (staff-only, idempotent, `machine_draft` only).
 - **D4** Review capacity: who is the native MK reviewer, hours per week, paid or not?
