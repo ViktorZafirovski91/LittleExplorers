@@ -84,7 +84,7 @@ void main() {
     expect(find.text('Kid q1 MK'), findsOneWidget);
     expect(find.text('Mid q1 MK'), findsOneWidget);
     expect(find.text('Teen q1 MK'), findsNothing);
-    expect(find.bySemanticsLabel('Layer 2 of 3: A bit deeper'), findsOneWidget);
+    expect(find.bySemanticsLabel(RegExp(r'Layer 2 of 3:\s*A bit deeper')), findsOneWidget);
     await tester.tap(find.byKey(const Key('want-more')));
     await tester.pumpAndSettle();
     expect(find.text('Teen q1 MK'), findsOneWidget);

@@ -67,6 +67,9 @@ void main() {
     });
 
     testWidgets('Both shows a layer stack per language; reveal and fold act on both at once', (tester) async {
+      tester.view.physicalSize = const Size(900, 4000);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
       await open(tester, buildLibrary(), both);
       await tester.tap(find.descendant(of: find.byKey(const Key('language-switch')), matching: find.text('Both')));
       await tester.pumpAndSettle();

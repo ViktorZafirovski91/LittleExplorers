@@ -125,8 +125,11 @@ void main() {
           'mk': releaseOf('mk', 1, [questionJson(moon, quiz: layeredQuiz())]),
         });
 
-    testWidgets('quiz shows and counts only items up to the profile band layer (6 years: 1, 9: 2, 12: 3)', (tester) async {
-      for (final (band, total) in [('5-7', 1), ('8-10', 2), ('11-12', 3)]) {
+    for (final (band, total) in [('5-7', 1), ('8-10', 2), ('11-12', 3)]) {
+      testWidgets('quiz shows and counts only items up to the profile band layer ($band: $total)', (tester) async {
+        tester.view.physicalSize = const Size(900, 4000);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.reset);
         final api = FakeLearningRepository();
         await openChildHome(tester, layered(), ageBand: band, learningApi: api);
         await openQuestionFromList(tester, moon);
@@ -146,8 +149,8 @@ void main() {
         expect(find.text('You got $total of $total right.'), findsOneWidget);
         expect(api.ofType('quiz_completed').single['total'], total);
         expect(api.ofType('quiz_completed').single['correct'], total);
-      }
-    });
+      });
+    }
 
     testWidgets('no item within the band layer: the quiz step is skipped', (tester) async {
       final repo = FakeContentRepository(releases: {
