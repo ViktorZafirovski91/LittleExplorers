@@ -17,7 +17,9 @@ class ImageService {
   /// [signedIn] sends the bearer token (needed only for premium-only images); free images are fetched anonymously.
   /// Null on any failure.
   Future<Uint8List?> load(String hash, {bool signedIn = false}) =>
-      _inFlight.putIfAbsent(hash, () => _load(hash, signedIn).whenComplete(() => _inFlight.remove(hash)));
+      _inFlight.putIfAbsent(hash, () => _load(hash, signedIn).whenComplete(() {
+        _inFlight.remove(hash); // block body: returning the removed future would make it wait on itself
+      }));
 
   Future<Uint8List?> _load(String hash, bool signedIn) async {
     try {
