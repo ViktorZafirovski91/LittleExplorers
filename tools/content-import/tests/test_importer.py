@@ -27,6 +27,11 @@ BOOLQ = json.dumps({"question": "дали небото е сино", "passage": 
 OBQA = json.dumps({"id": "9-1", "query": "Што е сонце?", "choices": ["ѕвезда", "планета"], "gold": 0}, ensure_ascii=False) + "\n"
 
 
+def jload(path):
+    with open(path, encoding="utf-8") as f:
+        return json.load(f)
+
+
 class Tests(unittest.TestCase):
     def test_jigyasa_keeps_text_and_flags_unverified(self):
         with tempfile.TemporaryDirectory() as d:
@@ -102,13 +107,13 @@ class Tests(unittest.TestCase):
             self.assertTrue(os.path.exists(os.path.join(out, "sharealike", "questions-mk-boolean.json")))
             self.assertFalse(os.path.exists(os.path.join(out, "open", "questions-mk-multiple_choice.json")))
             self.assertFalse(os.path.exists(os.path.join(out, "sharealike", "questions-mk-multiple_choice.json")))
-            held = json.load(open(os.path.join(out, "quarantine", "hold-sources.json"), encoding="utf-8"))
+            held = jload(os.path.join(out, "quarantine", "hold-sources.json"))
             self.assertEqual(len(held), 1)
             self.assertEqual(main(["validate", "--out", out]), 0)
-            attr = json.load(open(os.path.join(out, "sharealike", "attribution.json"), encoding="utf-8"))
+            attr = jload(os.path.join(out, "sharealike", "attribution.json"))
             self.assertEqual(sorted(a["dataset"] for a in attr), ["boolq-mk", "opentriviaqa"])
             # open pack must contain only cleared datasets
-            op = json.load(open(os.path.join(out, "open", "questions-en-explanatory.json"), encoding="utf-8"))
+            op = jload(os.path.join(out, "open", "questions-en-explanatory.json"))
             self.assertTrue(all(r["source"]["dataset"] == "jigyasa-simple" for r in op))
 
     def test_excluded_sources_have_no_converter_or_pack(self):
@@ -162,6 +167,25 @@ class Tests(unittest.TestCase):
     def test_trivia_wrapped_line_starting_with_capital_is_not_an_option(self):
         items = C.parse_trivia("#Q Which statement is right?\n^ B\nA first\nB second\nA third option wrapped\nC third\n")
         self.assertEqual(items[0][2], ["first", "second A third option wrapped", "third"])
+
+    def test_validate_cli_handles_bad_files_and_cross_file_checks(self):
+        with tempfile.TemporaryDirectory() as d:
+            good = make_record("jigyasa-simple", M, 1, "Why is the sky blue?", "science", "a", answer="Scattered light.")
+            w(os.path.join(d, "open", "questions-en-explanatory.json"), json.dumps([good, good]))
+            w(os.path.join(d, "open", "questions-mk-boolean.json"), "not json")
+            w(os.path.join(d, "open", "questions-en-boolean.json"), json.dumps({"a": 1}))
+            w(os.path.join(d, "open", "questions-en-multiple_choice.json"), json.dumps([5, good]))
+            self.assertEqual(main(["validate", "--out", d]), 1)
+        mc = make_record("opentriviaqa", M, 1, "Which animal barks loudly?", "animals", "c:1", answer="Cat", options=["Dog", "Cat"], correct_index=0)
+        self.assertIn("answer differs from options[correctIndex]", validate_record(mc, M))
+        g = make_record("jigyasa-simple", M, 2, "Why is grass green?", "nature", "b", answer="Chlorophyll.")
+        g["flags"] = [1]
+        self.assertIn("flags must be a list of strings", validate_record(g, M))
+
+    def test_trivia_question_starting_with_A_before_answer_is_question(self):
+        items = C.parse_trivia("#Q Which is true?\nA wrapped question part\n^ B\nA one\nB two\n")
+        self.assertEqual(items[0][0], "Which is true? A wrapped question part")
+        self.assertEqual(items[0][2], ["one", "two"])
 
     def test_text_round_trips_and_bom_ok(self):
         with tempfile.TemporaryDirectory() as d:

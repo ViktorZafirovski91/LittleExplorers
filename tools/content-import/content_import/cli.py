@@ -3,6 +3,7 @@ import argparse
 import glob
 import json
 import os
+import re
 import sys
 
 from . import converters as C
@@ -46,6 +47,8 @@ def cmd_run(a):
     screen(recs)
     quarantine = [r for r in recs if r["source"]["pack"] == "quarantine"]
     ok_in = [r for r in recs if r["source"]["pack"] != "quarantine"]
+    # open pack first so a cleared record is never dropped in favour of a share-alike one
+    ok_in.sort(key=lambda r: r["source"]["pack"] != "open")
     kept, rejected = dedupe(ok_in)
     final, invalid = [], []
     for r in kept:
@@ -74,15 +77,34 @@ def cmd_run(a):
 
 def cmd_validate(a):
     m = load_manifest()
-    bad = 0
-    for p in glob.glob(os.path.join(a.out, "*", "questions-*.json")):
-        if os.sep + "rejected" + os.sep in p or os.sep + "quarantine" + os.sep in p:
+    bad, seen = 0, {}
+    for p in sorted(glob.glob(os.path.join(a.out, "*", "questions-*.json"))):
+        pack = os.path.basename(os.path.dirname(p))
+        if pack in ("rejected", "quarantine"):
             continue
-        for r in json.loads(read_text(p)):
-            e = validate_record(r, m, expected_pack=os.path.basename(os.path.dirname(p)))
+        try:
+            data = json.loads(read_text(p))
+        except ValueError as e:
+            bad += 1
+            print(p, "invalid JSON:", e)
+            continue
+        if not isinstance(data, list):
+            bad += 1
+            print(p, "top level must be a list")
+            continue
+        mt = re.match(r"questions-(en|mk)-(explanatory|multiple_choice|boolean)\.json$", os.path.basename(p))
+        for r in data:
+            rid = r.get("id") if isinstance(r, dict) else None
+            e = validate_record(r, m, expected_pack=pack)
+            if mt and isinstance(r, dict) and (r.get("language"), r.get("contentType")) != mt.groups():
+                e.append("record language/contentType does not match file name")
+            if rid in seen:
+                e.append("duplicate id also in " + seen[rid])
+            elif rid:
+                seen[rid] = p
             if e:
                 bad += 1
-                print(p, r.get("id"), e)
+                print(p, rid, e)
     print("validation:", "FAILED %d" % bad if bad else "ok")
     return 1 if bad else 0
 

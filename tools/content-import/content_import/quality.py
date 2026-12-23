@@ -93,6 +93,8 @@ def validate_record(r, manifest, expected_pack=None):
         errs.append("missing adaptationHistory")
     if not isinstance(r.get("id"), str) or not ID_RE.match(r.get("id") or ""):
         errs.append("bad id format")
+    if not (isinstance(r.get("flags"), list) and all(isinstance(x, str) for x in r["flags"])):
+        errs.append("flags must be a list of strings")
     if r.get("verified") is not False:
         errs.append("verified must be false on import")
     if r.get("ageRange") is not None:
@@ -125,6 +127,8 @@ def validate_record(r, manifest, expected_pack=None):
             errs.append("correct index out of range")
         if len(set(o)) != len(o):
             errs.append("duplicate options")
+        if isinstance(ci, int) and not isinstance(ci, bool) and 0 <= ci < len(o) and r.get("answer") != o[ci]:
+            errs.append("answer differs from options[correctIndex]")
     if ct == "boolean":
         if not isinstance(r.get("answer"), bool):
             errs.append("boolean answer missing")

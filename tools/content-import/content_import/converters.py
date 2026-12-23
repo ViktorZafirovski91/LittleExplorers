@@ -34,7 +34,7 @@ def parse_trivia(text):
         for l in lines[1:]:
             if l.startswith("^"):
                 correct = l[1:].strip()
-            elif len(l) > 1 and l[1] == " " and l[0] == chr(ord("A") + len(options)):
+            elif correct is not None and len(l) > 1 and l[1] == " " and l[0] == chr(ord("A") + len(options)):
                 options.append(l[2:].strip())
             elif options:  # continuation of the previous option text
                 options[-1] += " " + l.strip()

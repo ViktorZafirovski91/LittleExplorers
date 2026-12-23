@@ -18,3 +18,5 @@ Run tests: `python -m unittest discover -s tests` (from this folder).
 - Licence status comes from `licences/manifest.json`: `cleared` -> output; `sharealike` -> separate pack; `hold` -> quarantine only; `excluded` -> refused.
 - Screening marks records with `flags` (sensitive keywords) for human review; it never deletes or edits text.
 - Oak National Academy converter is **not written yet**: its file format has not been seen. Add it when a sample is attached.
+- `run` does not clear `--out`: delete old output first, or `validate` will also check stale files.
+- Near-duplicate detection is skipped for questions under 5 words (exact matches still removed); open-pack records are deduped first so they win over share-alike ones.
