@@ -1,0 +1,43 @@
+# ADR-0011: Illustrations for every question (hybrid, staged)
+Status: **Proposed** (not approved; nothing here is implemented) · Date: 2026-12-23 · Deciders: Founder (Viktor)
+
+## Context
+Viktor wants an illustrative image on every question so the app appeals to children. The options, data model sketch, effort estimates and eight founder questions are in the option paper [DP 05](https://github.com/ViktorZafirovski91/littleexplorers/pull/84) (`docs/01_ARCHITECTURE/DECISION_PAPERS/05_QUESTION_ILLUSTRATIONS.md`, draft PR 84, unmerged; this ADR does not repeat it). Related: F02-R6 (media and rights register), [ADR-0004](ADR-0004-f02-content-model-and-release.md) (signed release), [ADR-0007](ADR-0007-f04-learning-module.md) (premium catalog is title only), F07-R2 (offline).
+
+Facts from the repo (read, not run): `LittleExplorers.Modules.Media` is an empty stub; no `media_asset` table, upload, image field in the release, or image cache in the mobile app exists; no hosting, object storage or CDN is decided (DP 03).
+
+## Decision (proposed)
+Viktor chose **hybrid, staged** (2026-12-23). Recorded as the proposal below; the open questions at the end are still his.
+
+**Art source**
+1. Build the engineering first with clearly marked **placeholder** art that is never published (no rights issue).
+2. Commission a **style guide and 10 to 20 hero images** (recurring characters, category covers, daily-question look) from an illustrator. This sets the brand and the reference for the rest.
+3. License the rest from sources whose terms allow commercial app use (one rights-register entry per asset), or commission further batches as budget allows.
+4. **AI-generated images only for internal mock-ups and drafts, not for published content**, until Viktor and a lawyer have confirmed the legal position. Using AI for published images would be a separate decision with extra checks (human review of every image, artefact check, no author for the register).
+
+**Technical design (applies whatever the art source)**
+- One language-neutral image per question, **no text inside images**; alt text and optional caption are per language and go through the existing translation review.
+- Data: `media_asset` (storage key, content hash, size, format, author, licence, territory, expiry, agreement reference, source type `commissioned` / `licensed` / `ai_assisted`, status) in the Media module with its own schema and no cross-module FK; `question.hero_media_id` nullable; `question_translation.image_alt` / `image_caption`. Publish is blocked without rights data (F02 acceptance); "image required to publish" is a founder-controlled switch.
+- Release (addendum to ADR-0004): each question carries `image { id, hash, w, h, alt }`; image bytes are not in the JSON; the hash is inside the signed payload.
+- Delivery: master stored, never served; WebP derivatives (480/800/1200 px, 4:3) generated at publish; free images at immutable hash-named public URLs behind a CDN; premium images behind an authenticated or short-lived signed URL; no third-party image hosts, no tracking parameters, no child identifiers in URLs.
+- Mobile: lazy load, disk cache by hash with an LRU cap, flat colour or blurhash placeholder, text never waits for the image. A caching package would be a new dependency and needs its own approval; a small hand-written cache on the existing `http` and `path_provider` is the default.
+- Safety and privacy: EXIF stripped on upload, format whitelist and size limit, staff roles only, per-image child-safety checklist, no real photographs of children, image requests not logged against a profile.
+- Slices (estimates from DP 05, about 3-5 weeks for I2-I5): I2 backend, I3 CMS, I4 mobile, I5 storage/CDN and premium protection, I6 offline prefetch. Each follows the normal developer, qa, reviewer flow.
+
+## Consequences
+- + Engineering is not blocked by the art; the brand is set by a small commissioned set; rights stay documented per asset; tampered images are detectable.
+- - Two or more art sources risk a visible style jump (mitigated by the style guide); budget and illustrator lead time are unknown; a CDN and object storage are needed (DP 03); one more dependency or a hand-written cache to maintain.
+- Rollback: the image field is optional in the release and the mobile widget falls back to the placeholder, so the feature can be switched off without breaking questions.
+
+## Open questions for Viktor (not decided here)
+1. **Budget** for illustration (one-off and monthly); are illustrator quotes wanted first?
+2. **Scope:** an image on every question before launch, the 150-200 MVP questions only, or categories first; may a question publish without an image during a transition?
+3. **Offline:** images from the first release (bundle or prefetch) or online-only at first? Drives app size and F07 pack sizing.
+4. **Premium:** may free users see images of premium questions in the catalog, or title only as today?
+5. **Licensing:** required licence terms (perpetual, region, apps, derivative crops) and who the legal reviewer is; confirmation (or not) of AI for published images.
+6. **Brand:** recurring characters yes or no; who approves the style guide and each image.
+7. **Hosting:** object storage and CDN follow DP 03; until then images are served by the API for local testing only. Acceptable?
+8. Priority against other work.
+
+## Related
+DP 05 (PR 84) · ADR-0004 · ADR-0007 · F02 brief R6 · F07 brief R2 · DP 02 (offline) · DP 03 (hosting)
