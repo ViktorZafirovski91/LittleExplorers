@@ -9,7 +9,7 @@ Source: business plan §7, validation §5, legal checklist §8; decision `../../
 The product's core asset: a trusted, source-backed, age-adapted question library. The CMS makes authoring, review, translation and publishing repeatable for a one-person team without lowering accuracy.
 
 ## Scope / out of scope
-**In:** categories; questions with short answer + three explanation levels (ages 5–7, 8–10, 11–12); per-language translations; source references; learning objective; quiz items; media with rights information; review/publish workflow; reader error reports; versioned content releases consumed by apps.
+**In:** categories; questions with short answer + three cumulative explanation layers (ages 5–7, 8–10, 11–12; each adds to the previous, ADR-0011); per-language translations; source references; learning objective; quiz items; media with rights information; review/publish workflow; reader error reports; versioned content releases consumed by apps.
 **Out (MVP):** AI chat, user-generated content, marketplace/partner content, audio production tooling (v1).
 
 ## Actors and permissions
@@ -20,7 +20,7 @@ Author creates a question (source language, 3 levels, sources, quiz) → machine
 
 ## Functional requirements (all Approved)
 - **F02-R1** 8 categories (see plan §7 for target counts); a question belongs to exactly one category.
-- **F02-R2** A question is language-neutral (id, category, tags, age bands, free-tier flag) with per-locale translations (title, short answer, three explanations, quiz text).
+- **F02-R2** A question is language-neutral (id, category, tags, age bands, free-tier flag) with per-locale translations (title, short answer, three cumulative layers, quiz text with a layer per item).
 - **F02-R3** Translation status: `machine_draft → founder_checked → approved`; **only `approved` is delivered to children**; method and engine are recorded (original / machine / machine+edited).
 - **F02-R4** Automatic checks flag a translation for closer review: back-translation drift, disagreement between two engines, glossary mismatch, number/unit mismatch.
 - **F02-R5** Every question stores ≥ 1 source reference with date checked, learning objective, author, reviewer, revision history.
@@ -39,7 +39,7 @@ Owns `category`, `question`, `question_translation`, `quiz`, `source_reference`,
 Role-based access in CMS; audit log for publish/approval actions; no personal data of children in content tables; signed content releases. Release build p95 < 60 s for the MVP library (target).
 
 ## Acceptance criteria
-1. An editor can create a question with three levels, sources and a quiz item, and save as draft.
+1. An editor can create a question with three layers, sources and a quiz item, and save as draft.
 2. A translation cannot reach `approved` without passing through `founder_checked`; unapproved text is never in a published release (test with a fixture).
 3. A flagged translation (e.g., mismatched numbers) is visibly marked in the review queue.
 4. Publishing is refused for a question whose media lacks licence/rights data.

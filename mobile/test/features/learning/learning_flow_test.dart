@@ -56,32 +56,85 @@ void main() {
     expect(find.text('Title q3 MK'), findsOneWidget); // locked: title only
   });
 
-  testWidgets('a 6-year-old sees the 5-7 level first, can switch level, and sees the short answer and sources (F04 acc. 1)', (tester) async {
-    await openChildHome(tester, FakeContentRepository(releases: library), ageBand: '5-7');
+  Future<void> openQ1(WidgetTester tester, String ageBand) async {
+    await openChildHome(tester, FakeContentRepository(releases: library), ageBand: ageBand);
     await tester.tap(find.byKey(const Key('category-c1')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('question-q1')));
     await tester.pumpAndSettle();
+  }
 
-    expect(find.byKey(const Key('level-text')), findsOneWidget);
+  testWidgets('a 6-year-old sees short answer, layer 1 only and sources; no age picker (F04 acc. 1, ADR-0011)', (tester) async {
+    await openQ1(tester, '5-7');
+    expect(find.byKey(const Key('level-picker')), findsNothing);
+    expect(find.byKey(const Key('layer-text-1')), findsOneWidget);
     expect(find.text('Kid q1 MK'), findsOneWidget);
+    expect(find.text('The simple story'), findsOneWidget);
     expect(find.text('Short q1 MK'), findsOneWidget);
     expect(find.text('Source q1'), findsOneWidget);
+    expect(find.text('Mid q1 MK'), findsNothing);
     expect(find.byKey(const Key('fallback-label')), findsNothing);
-
-    await tester.tap(find.text('Ages 11-12'));
-    await tester.pumpAndSettle();
-    expect(find.text('Teen q1 MK'), findsOneWidget);
-    expect(find.text('Kid q1 MK'), findsNothing);
   });
 
-  testWidgets('an 11-year-old starts on the 11-12 level', (tester) async {
-    await openChildHome(tester, FakeContentRepository(releases: library), ageBand: '11-12');
+  testWidgets('"Want to know even more?" reveals one layer at a time up to three, then disappears', (tester) async {
+    final semantics = tester.ensureSemantics();
+    await openQ1(tester, '5-7');
+    await tester.tap(find.byKey(const Key('want-more')));
+    await tester.pumpAndSettle();
+    expect(find.text('Kid q1 MK'), findsOneWidget);
+    expect(find.text('Mid q1 MK'), findsOneWidget);
+    expect(find.text('Teen q1 MK'), findsNothing);
+    expect(find.bySemanticsLabel(RegExp(r'Layer 2 of 3:\s*A bit deeper')), findsOneWidget);
+    await tester.tap(find.byKey(const Key('want-more')));
+    await tester.pumpAndSettle();
+    expect(find.text('Teen q1 MK'), findsOneWidget);
+    expect(find.text('The big picture'), findsOneWidget);
+    expect(find.byKey(const Key('want-more')), findsNothing);
+    semantics.dispose();
+  });
+
+  testWidgets('an 8-year-old sees layers 1 and 2 and can reveal the third', (tester) async {
+    await openQ1(tester, '8-10');
+    expect(find.text('Kid q1 MK'), findsOneWidget);
+    expect(find.text('Mid q1 MK'), findsOneWidget);
+    expect(find.text('Teen q1 MK'), findsNothing);
+    await tester.tap(find.byKey(const Key('want-more')));
+    await tester.pumpAndSettle();
+    expect(find.text('Teen q1 MK'), findsOneWidget);
+  });
+
+  testWidgets('an 11-year-old sees all three layers and no reveal button', (tester) async {
+    await openQ1(tester, '11-12');
+    for (final t in ['Kid q1 MK', 'Mid q1 MK', 'Teen q1 MK']) {
+      expect(find.text(t), findsOneWidget);
+    }
+    expect(find.byKey(const Key('want-more')), findsNothing);
+  });
+
+  testWidgets('a layer can be folded with its button and opened again', (tester) async {
+    await openQ1(tester, '8-10');
+    await tester.tap(find.byKey(const Key('layer-fold-1')));
+    await tester.pumpAndSettle();
+    expect(find.text('Kid q1 MK'), findsNothing);
+    expect(find.text('Mid q1 MK'), findsOneWidget);
+    expect(find.text('Show'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('layer-fold-1')));
+    await tester.pumpAndSettle();
+    expect(find.text('Kid q1 MK'), findsOneWidget);
+  });
+
+  testWidgets('a release with only legacy levels still shows the stack', (tester) async {
+    final legacy = {
+      'mk': releaseOf('mk', 1, [questionJson('q1', suffix: ' MK', legacyLevelsOnly: true)]),
+    };
+    await openChildHome(tester, FakeContentRepository(releases: legacy), ageBand: '11-12');
     await tester.tap(find.byKey(const Key('category-c1')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('question-q1')));
     await tester.pumpAndSettle();
-    expect(find.text('Teen q1 MK'), findsOneWidget);
+    for (final t in ['Kid q1 MK', 'Mid q1 MK', 'Teen q1 MK']) {
+      expect(find.text(t), findsOneWidget);
+    }
   });
 
   testWidgets('related questions are listed and open the other question', (tester) async {

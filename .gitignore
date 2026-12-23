@@ -16,3 +16,4 @@ mobile/.flutter-plugins*
 mobile/.packages
 mobile/pubspec.lock.bak
 backend/**/outbox/
+__pycache__/

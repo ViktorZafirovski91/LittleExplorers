@@ -123,8 +123,8 @@ public sealed class TranslationCheckerTests
         Assert.Single(TranslationChecker.Check(Text("Една планета"), Text("A world"), exact));
     }
 
-    private static QuizItem Item(string kind = "multiple_choice", string prompt = "x", string[]? options = null, int correct = 0) =>
-        new(kind, prompt, options ?? ["a", "b", "c"], correct);
+    private static QuizItem Item(string kind = "multiple_choice", string prompt = "x", string[]? options = null, int correct = 0, int layer = 1) =>
+        new(kind, prompt, options ?? ["a", "b", "c"], correct, layer);
 
     [Fact]
     public void Quiz_structure_must_match_the_source()
@@ -138,6 +138,15 @@ public sealed class TranslationCheckerTests
         Assert.Equal("quiz_kind:error,quiz_options:error", Run([Item("multiple_choice")], [Item("true_false", options: ["a", "b"])]));
         Assert.Equal("quiz_options:error", Run([Item()], [Item(options: ["a", "b"])]));
         Assert.Equal("quiz_correct_index:error", Run([Item(correct: 0)], [Item(correct: 1)]));
+    }
+
+    [Fact] // ADR-0011: advisory only
+    public void A_quiz_layer_that_differs_from_the_source_is_a_warning()
+    {
+        var findings = TranslationChecker.Check(Text(quiz: [Item(layer: 1)]), Text(quiz: [Item(layer: 2)]), []).ToArray();
+        Assert.Equal("quiz_layer:warning", Summary(findings));
+        Assert.Equal("quiz[0]", findings[0].Field);
+        Assert.Empty(TranslationChecker.Check(Text(quiz: [Item(layer: 2)]), Text(quiz: [Item(layer: 2)]), []));
     }
 
     [Fact]

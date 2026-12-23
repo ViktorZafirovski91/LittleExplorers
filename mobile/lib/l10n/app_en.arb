@@ -100,19 +100,30 @@
   "needsFirstLoad": "Connect to the internet once so the questions can load.",
   "loadFailed": "The questions could not be loaded right now.",
   "tryAgain": "Try again",
-  "levelAges": "Ages {band}",
-  "@levelAges": {
-    "placeholders": {
-      "band": {
-        "type": "String"
-      }
-    }
-  },
   "languageSwitchLabel": "Language of this question",
   "bilingualSetting": "Show both languages",
   "bilingualSettingHelp": "Lets a child see a question in two languages at once. Turn off to keep one language per question.",
   "bothLanguages": "Both",
-  "levelPickerLabel": "Explanation level",
+  "layerSimple": "The simple story",
+  "layerDeeper": "A bit deeper",
+  "layerBig": "The big picture",
+  "foldLayer": "Hide",
+  "unfoldLayer": "Show",
+  "wantMore": "Want to know even more?",
+  "layerSemantics": "Layer {n} of {total}: {label}",
+  "@layerSemantics": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      },
+      "label": {
+        "type": "String"
+      }
+    }
+  },
   "learningGoal": "What you will learn",
   "sourcesTitle": "Where this comes from",
   "relatedTitle": "More to explore",

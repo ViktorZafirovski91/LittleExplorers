@@ -3,13 +3,13 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 
 import '../../l10n/app_localizations.dart';
-import '../accounts/models.dart';
 import '../accounts/ui_helpers.dart';
 import '../language/language_ui.dart';
 import 'activity_controller.dart';
 import 'bilingual_scope.dart';
 import 'learning_screens.dart';
 import 'library.dart';
+import 'models.dart';
 import 'quiz_screen.dart';
 import 'report_dialog.dart';
 
@@ -56,8 +56,12 @@ class QuestionScreen extends StatefulWidget {
 }
 
 class _QuestionScreenState extends State<QuestionScreen> with WidgetsBindingObserver {
-  // Kept in memory for this view only (ADR-0007: "remembered per question view").
-  late String _band = defaultBand(widget.ageBand);
+  // ADR-0011: the child sees the layers up to their profile band; the rest is one tap away. Both are kept in memory for this
+  // view only (nothing stored, no event): how many layers beyond the band were revealed, and which layers are folded.
+  late final String _band = defaultBand(widget.ageBand);
+  late final int _bandLayers = layerCountForBand(_band);
+  int _extra = 0;
+  final _folded = <int>{};
   final _scroll = ScrollController();
 
   // F03-R4/R5: the language shown for this question, or null for both at once. In memory for this view only; the question
@@ -149,18 +153,23 @@ class _QuestionScreenState extends State<QuestionScreen> with WidgetsBindingObse
       ..showSnackBar(SnackBar(content: Text(outcome == FavoriteOutcome.limitReached ? t.favoriteLimit : t.saveFailed)));
   }
 
-  Widget _levelPicker(AppLocalizations t) => Semantics(
-        label: t.levelPickerLabel,
-        child: SegmentedButton<String>(
-          key: const Key('level-picker'),
-          showSelectedIcon: false,
-          segments: [
-            for (final band in ageBands) ButtonSegment(value: band, label: Text(t.levelAges(band)), tooltip: t.levelAges(band)),
-          ],
-          selected: {_band},
-          onSelectionChanged: (s) => setState(() => _band = s.first),
-        ),
-      );
+  int get _visibleLayers => _bandLayers + _extra;
+
+  void _toggleFold(int layer) => setState(() => _folded.contains(layer) ? _folded.remove(layer) : _folded.add(layer));
+
+  /// "Want to know even more?": reveals the next layer, in every language shown at once (same layer index).
+  Widget _moreButton(AppLocalizations t, int available) {
+    if (_visibleLayers >= available) return const SizedBox.shrink();
+    return Align(
+      alignment: AlignmentDirectional.centerStart,
+      child: OutlinedButton.icon(
+        key: const Key('want-more'),
+        icon: const Icon(Icons.expand_more),
+        label: Text(t.wantMore),
+        onPressed: () => setState(() => _extra++),
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -211,22 +220,24 @@ class _QuestionScreenState extends State<QuestionScreen> with WidgetsBindingObse
           const SizedBox(height: 16),
         ],
         if (bilingual) ...[
-          _levelPicker(t),
-          const SizedBox(height: 16),
           for (final v in versions)
             Container(
               key: Key('bilingual-${v.language}'),
               margin: const EdgeInsetsDirectional.only(bottom: 16),
-              child: _QuestionText(item: v, band: _band, heading: languageName(t, v.language)),
+              child: _QuestionText(item: v, visible: _visibleLayers, folded: _folded, onFold: _toggleFold, heading: languageName(t, v.language)),
             ),
-        ] else
-          _QuestionText(key: const Key('single-text'), item: shown, band: _band, picker: _levelPicker(t)),
+          _moreButton(t, versions.map((v) => v.question.layers.length).fold(0, (a, b) => a > b ? a : b)),
+        ] else ...[
+          _QuestionText(key: const Key('single-text'), item: shown, visible: _visibleLayers, folded: _folded, onFold: _toggleFold),
+          const SizedBox(height: 12),
+          _moreButton(t, shown.question.layers.length),
+        ],
         if ((question.learningObjective ?? '').isNotEmpty) ...[
           const SizedBox(height: 16),
           Text(t.learningGoal, style: theme.textTheme.titleSmall),
           Text(question.learningObjective!),
         ],
-        if (question.quiz.isNotEmpty) ...[
+        if (question.quiz.any((i) => i.layer <= _bandLayers)) ...[
           const SizedBox(height: 24),
           FilledButton.icon(
             key: const Key('start-quiz'),
@@ -235,7 +246,7 @@ class _QuestionScreenState extends State<QuestionScreen> with WidgetsBindingObse
             onPressed: () {
               _meaningful = true; // starting the quiz counts as meaningfully viewed
               Navigator.of(context).push(MaterialPageRoute<void>(
-                builder: (_) => QuizScreen(item: shown, activity: widget.activity),
+                builder: (_) => QuizScreen(item: shown, activity: widget.activity, layerCount: _bandLayers),
               ));
             },
           ),
@@ -271,20 +282,30 @@ class _QuestionScreenState extends State<QuestionScreen> with WidgetsBindingObse
   }
 }
 
-/// Title, fallback label, short answer and the chosen level of one language version. With [picker] (single-language view) the
-/// level picker sits between the short answer and the level text; [heading] names the language in the bilingual view.
+/// Title, fallback label, short answer and the stacked layers of one language version. [visible] is the number of layers shown;
+/// [folded] holds the folded layer numbers (1-based); [heading] names the language in the bilingual view.
 class _QuestionText extends StatelessWidget {
-  const _QuestionText({super.key, required this.item, required this.band, this.picker, this.heading});
+  const _QuestionText({super.key, required this.item, required this.visible, required this.folded, required this.onFold, this.heading});
   final LibraryQuestion item;
-  final String band;
-  final Widget? picker;
+  final int visible;
+  final Set<int> folded;
+  final void Function(int layer) onFold;
   final String? heading;
+
+  // Step names, not ages (ADR-0011). The MK wording is a placeholder and needs the native reviewer.
+  static String _label(AppLocalizations t, int layer) => switch (layer) {
+        1 => t.layerSimple,
+        2 => t.layerDeeper,
+        _ => t.layerBig,
+      };
 
   @override
   Widget build(BuildContext context) {
     final t = AppLocalizations.of(context)!;
     final theme = Theme.of(context);
     final question = item.question;
+    final layers = question.layers;
+    final count = visible < layers.length ? visible : layers.length;
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       if (heading != null) Text(heading!, style: theme.textTheme.labelLarge),
       Text(question.title, style: theme.textTheme.headlineSmall),
@@ -300,9 +321,29 @@ class _QuestionText extends StatelessWidget {
         const SizedBox(height: 12),
         Text(question.shortAnswer!, key: const Key('short-answer'), style: theme.textTheme.titleMedium),
       ],
-      if (picker != null) ...[const SizedBox(height: 16), picker!],
-      const SizedBox(height: 12),
-      Text(question.levels!.forBand(band), key: const Key('level-text'), style: theme.textTheme.bodyLarge),
+      for (var n = 1; n <= count; n++) ...[
+        const SizedBox(height: 12),
+        _layer(context, t, n, layers[n - 1].text, layers.length),
+      ],
     ]);
+  }
+
+  Widget _layer(BuildContext context, AppLocalizations t, int n, String text, int total) {
+    final theme = Theme.of(context);
+    final label = _label(t, n);
+    final isFolded = folded.contains(n);
+    return Semantics(
+      container: true,
+      label: t.layerSemantics(n, total, label),
+      child: Column(key: Key('layer-$n'), crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [
+          CircleAvatar(radius: 14, child: ExcludeSemantics(child: Text('$n'))),
+          const SizedBox(width: 8),
+          Expanded(child: Text(label, style: theme.textTheme.titleSmall)),
+          TextButton(key: Key('layer-fold-$n'), onPressed: () => onFold(n), child: Text(isFolded ? t.unfoldLayer : t.foldLayer)),
+        ]),
+        if (!isFolded) Text(text, key: Key('layer-text-$n'), style: theme.textTheme.bodyLarge),
+      ]),
+    );
   }
 }
