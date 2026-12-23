@@ -59,6 +59,18 @@ describe('TranslationPanelComponent', () => {
     expect(el.textContent).toContain('Saved as revision 2');
   });
 
+  it('loads and saves the optional image alt text and caption (empty clears)', () => {
+    setup(t({ imageAlt: 'Ракета', imageCaption: null }));
+    expect(fixture.componentInstance.form.controls.imageAlt.value).toBe('Ракета');
+    fixture.componentInstance.form.controls.imageAlt.setValue('  ');
+    fixture.componentInstance.form.controls.imageCaption.setValue(' Лансирање ');
+    fixture.componentInstance.save();
+    const r = http.expectOne(url);
+    expect(r.request.body.imageAlt).toBe('');
+    expect(r.request.body.imageCaption).toBe('Лансирање');
+    r.flush(t({ revision: 2 }));
+  });
+
   it('does not call the API when required text is missing or the quiz is invalid', () => {
     setup(t());
     fixture.componentInstance.form.controls.shortAnswer.setValue('');

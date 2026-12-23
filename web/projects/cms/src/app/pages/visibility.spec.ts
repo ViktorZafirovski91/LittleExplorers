@@ -80,6 +80,7 @@ describe('role-based visibility', () => {
       const f = TestBed.createComponent(CategoriesComponent);
       f.detectChanges();
       http.expectOne('/api/v1/cms/categories').flush([{ id: 'c', slug: 'space', sortOrder: 1, names: { en: 'Space' } }]);
+      http.expectOne('/api/v1/cms/media').flush([]);
       f.detectChanges();
       expect(!!(f.nativeElement as HTMLElement).querySelector('form')).toBe(review);
     }
@@ -152,5 +153,51 @@ describe('role-based visibility', () => {
     http.expectOne('/api/v1/cms/categories').flush([]);
     f.detectChanges();
     expect((f.nativeElement as HTMLElement).textContent).toContain('NEW');
+  });
+});
+
+describe('image publish errors and category covers (ADR-0012)', () => {
+  afterEach(() => sessionStorage.clear());
+
+  it('shows the API reason when publishing is refused with 409 (placeholder or missing alt)', () => {
+    const http = signInWith({ ...none, publish: true });
+    const f = TestBed.createComponent(ReleasesComponent);
+    f.detectChanges();
+    http.expectOne('/api/v1/cms/releases').flush([]);
+    f.detectChanges();
+    f.componentInstance.publish('en');
+    http.expectOne('/api/v1/cms/releases/en').flush({ detail: 'Question X has a placeholder image.' }, { status: 409, statusText: 'Conflict' });
+    f.detectChanges();
+    const alert = (f.nativeElement as HTMLElement).querySelector('p.error[role="alert"]');
+    expect(alert?.textContent).toContain('Not published: Question X has a placeholder image.');
+  });
+
+  it('sets and clears a category cover and saves alt text with the name', () => {
+    const http = signInWith({ ...none, review: true });
+    const f = TestBed.createComponent(CategoriesComponent);
+    f.detectChanges();
+    const cat = { id: 'c1', slug: 'space', sortOrder: 1, names: { en: 'Space' }, coverMediaId: null, imageAlts: {} };
+    http.expectOne('/api/v1/cms/categories').flush([cat]);
+    http.expectOne('/api/v1/cms/media').flush([]);
+    f.componentInstance.setCover(cat, 'm1');
+    const r = http.expectOne('/api/v1/cms/categories/c1/cover-media');
+    expect(r.request.method).toBe('PUT');
+    expect(r.request.body).toEqual({ mediaId: 'm1' });
+    r.flush(null, { status: 204, statusText: 'No Content' });
+    http.expectOne('/api/v1/cms/categories').flush([cat]);
+    http.expectOne('/api/v1/cms/media').flush([]);
+    f.componentInstance.setCover(cat, null);
+    const clear = http.expectOne('/api/v1/cms/categories/c1/cover-media');
+    expect(clear.request.body).toEqual({ mediaId: null });
+    clear.flush(null, { status: 204, statusText: 'No Content' });
+    http.expectOne('/api/v1/cms/categories').flush([cat]);
+    http.expectOne('/api/v1/cms/media').flush([]);
+    f.componentInstance.editAlt('c1', 'en', ' A rocket ');
+    f.componentInstance.saveNames(cat);
+    const put = http.expectOne('/api/v1/cms/categories/c1/translations/en');
+    expect(put.request.body).toEqual({ name: 'Space', imageAlt: 'A rocket' });
+    put.flush(null, { status: 204, statusText: 'No Content' });
+    http.expectOne('/api/v1/cms/categories').flush([cat]);
+    http.expectOne('/api/v1/cms/media').flush([]);
   });
 });

@@ -17,7 +17,7 @@ builder.Services
     .AddContentModule(builder.Configuration)
     .AddLearningModule(builder.Configuration)
     .AddBillingModule(builder.Configuration)
-    .AddMediaModule();
+    .AddMediaModule(builder.Configuration);
 
 builder.Services.Configure<ForwardedHeadersOptions>(o => ForwardedHeadersConfig.Apply(o, builder.Configuration));
 

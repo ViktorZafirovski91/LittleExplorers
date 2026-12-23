@@ -47,6 +47,9 @@ export interface Category {
   slug: string;
   sortOrder: number;
   names: Partial<Record<Locale, string>>;
+  /** ADR-0012: cover image (media asset id) and its per-language alt text; absent from older API versions. */
+  coverMediaId?: string | null;
+  imageAlts?: Partial<Record<Locale, string>>;
 }
 export interface CategoryRequest { slug: string; sortOrder: number }
 
@@ -73,6 +76,8 @@ export interface QuestionSummary {
   ageBands: AgeBand[];
   isFree: boolean;
   archived: boolean;
+  /** ADR-0012: hero image (media asset id). */
+  heroMediaId?: string | null;
   translations: TranslationSummary[];
 }
 
@@ -86,9 +91,14 @@ export interface TranslationRequest {
   method: TranslationMethod;
   engine: string | null;
   quiz: QuizItem[];
+  /** ADR-0012, optional: omitted keeps the stored text, empty clears it. */
+  imageAlt?: string;
+  imageCaption?: string;
 }
 
-export interface Translation extends TranslationRequest {
+export interface Translation extends Omit<TranslationRequest, 'imageAlt' | 'imageCaption'> {
+  imageAlt?: string | null;
+  imageCaption?: string | null;
   locale: Locale;
   status: TranslationStatus;
   revision: number;
@@ -217,3 +227,35 @@ export interface GlossaryTerm {
   active: boolean;
 }
 export interface GlossaryRequest { mkTerm: string; enAccepted: string[]; matchMode: GlossaryMatchMode; note: string | null; active: boolean }
+
+// ---- media library (ADR-0012, slice I3: placeholder art only)
+export type MediaSourceType = 'placeholder' | 'commissioned' | 'licensed' | 'ai_assisted';
+export const MEDIA_SOURCE_TYPES: readonly MediaSourceType[] = ['placeholder', 'commissioned', 'licensed', 'ai_assisted'];
+/** Types a person may choose when uploading a file (placeholders are generated, not uploaded). */
+export const UPLOAD_SOURCE_TYPES: readonly MediaSourceType[] = ['commissioned', 'licensed', 'ai_assisted'];
+export const PLACEHOLDER_BADGE = 'PLACEHOLDER, not for release';
+export interface MediaAsset {
+  id: string;
+  hash: string;
+  width: number;
+  height: number;
+  format: string;
+  sizeBytes: number;
+  sourceType: MediaSourceType;
+  status: string;
+  author: string | null;
+  licence: string | null;
+  territory: string | null;
+  expiresOn: string | null; // yyyy-MM-dd
+  agreementRef: string | null;
+  createdAt: string;
+}
+export interface MediaUploadRequest {
+  contentBase64: string;
+  sourceType: MediaSourceType;
+  author: string | null;
+  licence: string | null;
+  territory: string | null;
+  expiresOn: string | null;
+  agreementRef: string | null;
+}

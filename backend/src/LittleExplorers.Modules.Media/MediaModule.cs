@@ -1,5 +1,12 @@
+using LittleExplorers.Modules.Media.Data;
+using LittleExplorers.Modules.Media.Endpoints;
+using LittleExplorers.Modules.Media.Services;
+using LittleExplorers.SharedKernel;
 using Microsoft.AspNetCore.Routing;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace LittleExplorers.Modules.Media;
 
@@ -8,7 +15,37 @@ public static class MediaModule
 {
     public const string Name = "Media";
 
-    public static IServiceCollection AddMediaModule(this IServiceCollection services) => services;
+    internal const string ReadPolicy = "media.read";
+    internal const string WritePolicy = "media.write";
 
-    public static IEndpointRouteBuilder MapMediaEndpoints(this IEndpointRouteBuilder routes) => routes;
+    public static IServiceCollection AddMediaModule(this IServiceCollection services, IConfiguration config)
+    {
+        ArgumentNullException.ThrowIfNull(services);
+        ArgumentNullException.ThrowIfNull(config);
+
+        services.Configure<MediaOptions>(config.GetSection("Media"));
+        services.TryAddSingleton(TimeProvider.System);
+        services.AddSingleton<IMediaStorage, LocalDiskMediaStorage>();
+
+        // Authorisation by role name only; the Identity module issues the role claims (same roles as content authoring).
+        services.AddAuthorizationBuilder()
+            .AddPolicy(ReadPolicy, p => p.RequireRole(StaffRoles.All))
+            .AddPolicy(WritePolicy, p => p.RequireRole(StaffRoles.Author, StaffRoles.Reviewer, StaffRoles.Admin));
+
+        var connection = config.GetConnectionString("Media") ?? config.GetConnectionString("Identity");
+        if (!string.IsNullOrEmpty(connection))
+        {
+            services.AddDbContext<MediaDb>(o => o.UseNpgsql(connection));
+            services.AddScoped<MediaUploads>();
+            services.AddScoped<IMediaAssetCatalog, MediaAssetCatalog>();
+        }
+        return services;
+    }
+
+    public static IEndpointRouteBuilder MapMediaEndpoints(this IEndpointRouteBuilder routes)
+    {
+        ArgumentNullException.ThrowIfNull(routes);
+        MediaEndpoints.Map(routes);
+        return routes;
+    }
 }
