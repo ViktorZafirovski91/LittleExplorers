@@ -1,0 +1,30 @@
+# Founder decisions, 2026-12-23
+Recorded from Viktor's answers on decision cards in the project chat. Docs only: nothing here is implemented. Proposal PRs (87 content plan, 84/85/89 illustrations and UI) stay unmerged until their authors fold these in. Anything not listed is still open.
+
+## Content plan (PR 87)
+| Id | Decision | Follow-up |
+|---|---|---|
+| D2 | Each single-answer imported record is mapped to **one age band** (shown to that band and older, per the cumulative layers of PR 86). | Importer adds a reading-level band per record; humans assign it in review. |
+| D3 | Macedonian launches as **UI plus the yes/no pack only**. No AI, paid or volunteer translation, no new written content for now. | Macedonian explanatory content stays at 0 until reopened. |
+| D4 | A **separate share-alike pack** (CC BY-SA) is accepted, with its own licence file and per-pack credits. **A lawyer review is required before first release.** | Lawyer not yet named. |
+| D5 | **Oak: undecided.** Viktor withdrew his first answer. No email to Oak is drafted or sent. | Open. |
+| D6 | OpenBookQA-MK stays **on hold** (no licence). | Unchanged. |
+| D7 | **Agriculture and survival categories launch together**, with safety rules: risky items (fire, knives, wild food, untreated water, medical advice) are excluded, not rewritten, and a **named safety reviewer signs off**. | Reviewer not yet named; no release of these categories before that. |
+Still open from PR 87: D1 (AI/machine sources already allowed with human review per earlier decision, see memory of 2026-12-23) and guide names.
+
+## Illustrations (ADR-0011, PR 89)
+- **Scope:** category images plus the 150-200 MVP questions; later questions may publish without an image.
+- **Offline:** images **online-only** in the first release; offline prefetch (slice I6) follows the offline decision.
+- **Premium:** free users see **title only** for premium questions, as today (no protected image delivery needed yet).
+- **Budget:** **get illustrator quotes first**; no ceiling set. Engineering proceeds with placeholder art.
+- Still open: licensing terms and legal reviewer, AI for published images, brand/approvals, priority.
+
+## UI (PR 85) and font
+- **Mascot:** one animal plus a friend, matching the existing fox and owl avatars; names and personality open.
+- **Font:** **Nunito with Noto Sans fallback** (DP-C2), subject to the glyph check of ѓ ќ ѕ џ љ њ on the real files in regular and bold; if it fails, Noto Sans.
+
+## Hosting (paper 03)
+- **App on a cheap EU host with a managed PostgreSQL database** (option C, about EUR 25-50 a month, estimate), API on `api.<domain>` over https only. Provider, region, budget ceiling and domain name are not chosen yet. An architect writes the ADR.
+
+## Still open
+Parent portal stack (paper 01), Oak (D5), D1, email provider, offline (paper 02), payments (deferred), reviewer names (safety, lawyer, native Macedonian).
