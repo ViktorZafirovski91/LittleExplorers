@@ -9,8 +9,8 @@ abstract final class Tokens {
   static const ink = Color(0xFF1F2A5A);
   static const sun = Color(0xFFFFC93C);
   static const sky = Color(0xFF1E6FD9);
-  static const leaf = Color(0xFF2E9E5B);
-  static const berry = Color(0xFFD6457A);
+  static const leaf = Color(0xFF1F7A45);
+  static const berry = Color(0xFFB8325F);
   static const grape = Color(0xFF7B4FD0);
 
   /// One accent per category, in order; use [categoryAccent] to pick by index.
@@ -38,7 +38,6 @@ abstract final class Tokens {
   static const tapMin = 48.0;
   static const tapKid = 56.0;
   static const tapKidLarge = 72.0;
-  static const minGap = 12.0;
 
   // Body text size for the kid room (DP 06 section 2: 18-20 for ages 5-7).
   static const kidBodySize = 18.0;

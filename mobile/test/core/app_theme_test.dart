@@ -8,6 +8,17 @@ void main() {
     test('kid room text pairs', () {
       expect(contrastRatio(Tokens.ink, Tokens.cream), greaterThanOrEqualTo(4.5));
       expect(contrastRatio(Colors.white, Tokens.sky), greaterThanOrEqualTo(4.5));
+      for (final accent in [Tokens.leaf, Tokens.berry, Tokens.grape]) {
+        expect(contrastRatio(Colors.white, accent), greaterThanOrEqualTo(4.5));
+      }
+      expect(contrastRatio(Tokens.ink, Tokens.sun), greaterThanOrEqualTo(4.5));
+    });
+    test('kid and parent scheme on-colour pairs', () {
+      for (final s in [AppTheme.kid().colorScheme, AppTheme.parent().colorScheme]) {
+        for (final pair in [(s.onPrimary, s.primary), (s.onSecondary, s.secondary), (s.onTertiary, s.tertiary), (s.onSurface, s.surface), (s.onError, s.error)]) {
+          expect(contrastRatio(pair.$1, pair.$2), greaterThanOrEqualTo(4.5));
+        }
+      }
     });
     test('parent room text pairs', () {
       expect(contrastRatio(Tokens.parentInk, Tokens.parentSurface), greaterThanOrEqualTo(4.5));
@@ -48,11 +59,15 @@ void main() {
     expect(Tokens.categoryAccent(0), Tokens.categoryAccent(Tokens.categoryAccents.length));
   });
 
-  testWidgets('a button keeps its tap target at 200 percent text scale', (tester) async {
+  testWidgets('a long label at 200 percent text scale in a narrow width wraps without overflow', (tester) async {
     await tester.pumpWidget(MaterialApp(
       theme: AppTheme.kid(),
       builder: (c, child) => MediaQuery(data: MediaQuery.of(c).copyWith(textScaler: const TextScaler.linear(2)), child: child!),
-      home: Scaffold(body: Center(child: FilledButton(onPressed: () {}, child: const Text('Go')))),
+      home: Scaffold(
+        body: Center(
+          child: SizedBox(width: 220, child: FilledButton(onPressed: () {}, child: const Text('Прикажи ми повеќе прашања', textAlign: TextAlign.center))),
+        ),
+      ),
     ));
     expect(tester.getSize(find.byType(FilledButton)).height, greaterThanOrEqualTo(Tokens.tapKid));
     expect(tester.takeException(), isNull);
