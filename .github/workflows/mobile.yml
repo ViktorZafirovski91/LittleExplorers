@@ -31,3 +31,5 @@ jobs:
       - run: flutter analyze
       # test_live needs a running API and is excluded; only test/ runs here
       - run: flutter test
+      # keeps the local web test target (P1) from rotting; CanvasKit is bundled, not loaded from a CDN
+      - run: flutter build web --release --no-web-resources-cdn

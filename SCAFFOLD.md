@@ -20,6 +20,27 @@ Not yet decided (see ADR-0001 / briefs): parent-portal stack (Angular vs Flutter
    `LIVE_API=http://localhost:5000 LIVE_OUTBOX=/tmp/le-outbox flutter test test_live`
 5. CMS (Angular, `web/projects/cms`): the API has no CORS, so the dev server proxies `/api` to `http://localhost:5000` (`web/projects/cms/proxy.conf.json`, wired in `angular.json`). Create the first Admin by setting `Identity__BootstrapAdmin__Email` and `Identity__BootstrapAdmin__Password` (environment variables, not files) when starting the API, and apply the Content migration too (`ConnectionStrings__Content=... dotnet ef database update` in `backend/src/LittleExplorers.Modules.Content`). Then `cd web && npx ng serve cms` and open http://localhost:4200 (sign in as that Admin; create other staff on the Staff page). Tests: `cd web && CHROME_BIN=<chromium> npx ng test cms --watch=false --browsers=ChromeHeadlessCI` (the CI launcher in `web/karma.conf.js` adds `--no-sandbox`, needed when running as root).
 
+### Web preview (local testing only)
+A browser build of the mobile app for testing without a phone. It settles no portal, offline or hosting decision, and web storage is in memory (a reload re-downloads content and drops pending events). Start the API on `http://localhost:5000`, then:
+```
+cd mobile && flutter build web --release --no-web-resources-cdn --dart-define=API_BASE_URL=http://localhost:8080
+node scripts/serve_web_preview.mjs        # http://127.0.0.1:8080, proxies /api to API_TARGET (default http://localhost:5000); PORT overrides the port
+```
+The script only binds to 127.0.0.1. Self-check: `node --test scripts/serve_web_preview.test.mjs`.
+
+### Demo seed (local testing only)
+`scripts/seed_demo.py` fills a **local** API with demo data through its public HTTP API (Python 3 standard library only). It creates a second staff user (`reviewer@example.test`, Reviewer) so approvals are independent (Admin writes, Reviewer checks and approves), 5 categories, 20 questions (MK source text + EN translation, free and premium, all three age bands, 2-3 quiz items each), publishes releases for `mk` and `en`, and registers the demo family `demo@example.test` (parent PIN `1234`, profiles "Demo A" and "Demo B", Family plan grant). The content is `scripts/seed_data/demo_content.json`: demo content, not for release, no native Macedonian review, source citations not checked.
+```
+export Identity__BootstrapAdmin__Email=... Identity__BootstrapAdmin__Password=...   # same values the API was started with
+export DEMO_OUTBOX_PATH=/tmp/le-outbox       # the API's Identity__Email__OutboxPath (the e-mail code is read from there)
+python3 scripts/seed_demo.py [--api-url http://localhost:5000] [--no-premium]
+python3 -I -m unittest discover -s scripts -p test_seed_demo.py     # self-test against a stub server, no API needed
+```
+- Safety: the script refuses any API host except exactly `localhost`, `127.0.0.1` or `::1` (no override flag; userinfo and lookalike hosts are rejected). Secrets come only from environment variables and are never printed. Optional: `DEMO_REVIEWER_PASSWORD`, `DEMO_FAMILY_PASSWORD` (documented local-only defaults otherwise).
+- Re-running skips everything that exists and resumes an interrupted run. It does not overwrite edited content.
+- `--no-premium` skips the Family grant to test the lock (the free plan then allows one profile, so only "Demo A" is created). A family that already has the plan keeps it: reset the database to start over.
+- Releases are write-once and cannot be deleted through the API; to remove demo data, reset the local database (`docker compose down -v`).
+
 ## Behind a reverse proxy: forwarded headers
 Per-IP rate limits (content error reports, auth endpoints) use the client address. Behind a proxy, set the `ForwardedHeaders` config section so the API trusts the proxy's `X-Forwarded-For`/`X-Forwarded-Proto`; otherwise every client shares the proxy IP. Unset, only loopback proxies are trusted (nothing else is ever trusted implicitly).
 - `ForwardedHeaders:KnownProxies` list of proxy IPs, `ForwardedHeaders:KnownNetworks` list of CIDRs (for example a load balancer subnet), `ForwardedHeaders:ForwardLimit` integer >= 1 (default 1; raise only for a chain of trusted proxies).
@@ -28,4 +49,4 @@ Per-IP rate limits (content error reports, auth endpoints) use the client addres
 - The proxy and its address are not chosen yet (hosting is an open decision); this only provides the switch.
 
 ## CI (GitHub Actions)
-Workflows in `.github/workflows/` run on pull requests and pushes to `master`, using the same commands as above: `backend.yml` (`dotnet build` + `dotnet test`), `web.yml` (`ng build` and headless `ng test` for portal and cms), `mobile.yml` (`flutter analyze` + `flutter test`; `test_live` is not run, it needs a live API) and `duplication.yml` (`scripts/check_duplication.sh`). Each app workflow only triggers when its own folder changes.
+Workflows in `.github/workflows/` run on pull requests and pushes to `master`, using the same commands as above: `backend.yml` (`dotnet build` + `dotnet test`), `web.yml` (`ng build` and headless `ng test` for portal and cms), `mobile.yml` (`flutter analyze` + `flutter test` + `flutter build web`; `test_live` is not run, it needs a live API) and `duplication.yml` (`scripts/check_duplication.sh`). Each app workflow only triggers when its own folder changes.
