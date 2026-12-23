@@ -49,10 +49,11 @@ class _ChildHomeScreenState extends State<ChildHomeScreen> with WidgetsBindingOb
     final profile = controller.active!;
     return Scaffold(
       appBar: AppBar(title: Text(t.appTitle), actions: [
-        TextButton.icon(
+        // Icon only with a tooltip and spoken label: a small grown-ups control that also fits narrow phones at large text.
+        IconButton(
           key: const Key('exit-child-mode'),
           icon: const Icon(Icons.lock),
-          label: Text(t.exitChildMode),
+          tooltip: t.exitChildMode,
           onPressed: () async {
             if (await showParentGate(context, controller, allowCreate: false)) controller.exitChildMode();
           },

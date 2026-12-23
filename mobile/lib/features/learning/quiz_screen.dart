@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/theme/design_tokens.dart';
+import '../../core/theme/kid_widgets.dart';
 import '../../l10n/app_localizations.dart';
 import 'activity_controller.dart';
 import 'library.dart';
@@ -96,22 +98,27 @@ class _QuizScreenState extends State<QuizScreen> {
   Widget _option(QuizItem item, int i, int? chosen) {
     final isCorrect = i == item.correctIndex;
     final picked = chosen == i;
+    final scheme = Theme.of(context).colorScheme;
     // After answering, show the right answer and the child's pick; wrong picks are marked gently, no red alarm.
+    // Never colour alone: the right answer gets a check, a wrong pick gets an outline icon.
     final icon = chosen == null
         ? null
         : isCorrect
-            ? const Icon(Icons.check_circle, color: Colors.green)
+            ? const Icon(Icons.check_circle_rounded, color: Tokens.leaf)
             : picked
                 ? const Icon(Icons.cancel_outlined)
                 : null;
+    final highlighted = chosen != null && (picked || isCorrect);
     return Padding(
-      padding: const EdgeInsets.only(bottom: 8),
+      padding: const EdgeInsets.only(bottom: Tokens.space3),
       child: OutlinedButton(
         key: Key('quiz-option-$i'),
         style: OutlinedButton.styleFrom(
-          alignment: Alignment.centerLeft,
-          minimumSize: const Size.fromHeight(56),
-          side: BorderSide(width: picked || (chosen != null && isCorrect) ? 2 : 1, color: Theme.of(context).colorScheme.outline),
+          alignment: AlignmentDirectional.centerStart,
+          minimumSize: const Size.fromHeight(Tokens.tapKidLarge),
+          padding: const EdgeInsets.symmetric(horizontal: Tokens.space4, vertical: Tokens.space3),
+          backgroundColor: highlighted ? (isCorrect ? Tokens.leaf.withValues(alpha: 0.12) : Tokens.creamDeep) : Colors.white,
+          side: BorderSide(width: highlighted ? 4 : 2, color: highlighted && isCorrect ? Tokens.leaf : scheme.primary),
         ),
         onPressed: chosen == null ? () => _choose(i) : null,
         child: Row(children: [Expanded(child: Text(item.options[i])), ?icon]),
@@ -122,6 +129,8 @@ class _QuizScreenState extends State<QuizScreen> {
   Widget _result(AppLocalizations t) {
     final theme = Theme.of(context);
     return ListView(padding: const EdgeInsets.all(24), children: [
+      StarRow(earned: _correct, total: _items.length),
+      const SizedBox(height: 16),
       Text(t.quizResult(_correct, _items.length), key: const Key('quiz-result'), style: theme.textTheme.headlineMedium, textAlign: TextAlign.center),
       const SizedBox(height: 8),
       Text(t.quizResultNote, textAlign: TextAlign.center),
