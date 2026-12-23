@@ -14,7 +14,6 @@ import 'quiz_screen.dart';
 import 'report_dialog.dart';
 
 /// Three layers at most (ADR-0011).
-const _maxLayers = 3;
 
 /// How long a child must stay on a question in the foreground for it to count as meaningfully viewed (F04-R7).
 /// Assumption: ADR-0007 open question 1, recommended answer.
@@ -161,8 +160,8 @@ class _QuestionScreenState extends State<QuestionScreen> with WidgetsBindingObse
   void _toggleFold(int layer) => setState(() => _folded.contains(layer) ? _folded.remove(layer) : _folded.add(layer));
 
   /// "Want to know even more?": reveals the next layer, in every language shown at once (same layer index).
-  Widget _moreButton(AppLocalizations t) {
-    if (_visibleLayers >= _maxLayers) return const SizedBox.shrink();
+  Widget _moreButton(AppLocalizations t, int available) {
+    if (_visibleLayers >= available) return const SizedBox.shrink();
     return Align(
       alignment: AlignmentDirectional.centerStart,
       child: OutlinedButton.icon(
@@ -229,11 +228,11 @@ class _QuestionScreenState extends State<QuestionScreen> with WidgetsBindingObse
               margin: const EdgeInsetsDirectional.only(bottom: 16),
               child: _QuestionText(item: v, visible: _visibleLayers, folded: _folded, onFold: _toggleFold, heading: languageName(t, v.language)),
             ),
-          _moreButton(t),
+          _moreButton(t, versions.map((v) => v.question.layers.length).fold(0, (a, b) => a > b ? a : b)),
         ] else ...[
           _QuestionText(key: const Key('single-text'), item: shown, visible: _visibleLayers, folded: _folded, onFold: _toggleFold),
           const SizedBox(height: 12),
-          _moreButton(t),
+          _moreButton(t, shown.question.layers.length),
         ],
         if ((question.learningObjective ?? '').isNotEmpty) ...[
           const SizedBox(height: 16),

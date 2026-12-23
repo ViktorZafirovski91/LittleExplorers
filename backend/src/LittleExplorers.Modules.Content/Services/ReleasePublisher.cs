@@ -61,7 +61,7 @@ public sealed class ReleasePublisher(ContentDb db, TimeProvider clock, ReleaseSi
                     learningObjective = t.LearningObjective,
                     revision = t.Revision,
                     sources = sources.GetValueOrDefault(q.Id)?.Select(s => new { citation = s.Citation, url = s.Url, dateChecked = s.DateChecked }),
-                    quiz = (JsonSerializer.Deserialize<QuizItem[]>(t.QuizJson, TranslationWorkflow.Json) ?? []).Select(x => x with { Layer = x.Layer is < 1 or > 3 ? 1 : x.Layer }),
+                    quiz = (JsonSerializer.Deserialize<QuizItem[]>(t.QuizJson, TranslationWorkflow.Json)!).Select(x => x with { Layer = x.Layer is < 1 or > 3 ? 1 : x.Layer }),
                 };
             }),
         };
