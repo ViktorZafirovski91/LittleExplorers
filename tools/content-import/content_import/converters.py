@@ -3,7 +3,7 @@ import glob
 import os
 import re
 
-from .common import make_record, read_jsonl, read_text
+from .common import HISTORY_BASE, make_record, read_jsonl, read_text
 
 JIGYASA_CATEGORY = {"physics": "science", "chemistry": "science", "biology": "nature",
                     "astronomy": "space", "earth science": "nature", "modern technology": "technology"}
@@ -34,7 +34,7 @@ def parse_trivia(text):
         for l in lines[1:]:
             if l.startswith("^"):
                 correct = l[1:].strip()
-            elif re.match(r"^[A-Z] ", l):
+            elif len(l) > 1 and l[1] == " " and l[0] == chr(ord("A") + len(options)):
                 options.append(l[2:].strip())
             elif options:  # continuation of the previous option text
                 options[-1] += " " + l.strip()
@@ -47,6 +47,8 @@ def parse_trivia(text):
 def convert_opentriviaqa(raw_dir, manifest, categories=DEFAULT_TRIVIA, start=1):
     recs, n = [], start
     for cat in categories:
+        if not re.fullmatch(r"[A-Za-z0-9_-]+", cat):
+            raise ValueError("bad trivia category name: %r" % cat)
         path = os.path.join(raw_dir, "categories", cat)
         if not os.path.exists(path):
             path = os.path.join(raw_dir, cat)
@@ -68,7 +70,7 @@ def convert_boolq_mk(path, manifest, start=1):
         ans = True if label in (1, True) else False if label in (0, False) else None
         recs.append(make_record("boolq-mk", manifest, start + i, (row.get("question") or "").strip(), "general",
                                 row.get("idx", i), answer=ans, passage=(row.get("passage") or "").strip(),
-                                history=["format conversion only; text unchanged",
+                                history=[HISTORY_BASE,
                                          "label 1 read as yes, 0 as no (card does not define it; UNVERIFIED)",
                                          "source text is machine translated (Google Translate) per dataset card"]))
     return recs

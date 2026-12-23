@@ -17,26 +17,48 @@ def shingles(text, n=3):
     return set(" ".join(w[i:i + n]) for i in range(max(1, len(w) - n + 1))) if w else set()
 
 
+def _extra(r):
+    """What besides the question tells two records apart (answer, options, passage)."""
+    return norm(" ".join([str(r.get("answer") or ""), " ".join(r.get("options") or []), r.get("supportingPassage") or ""]))
+
+
 def dedupe(records, threshold=0.9):
-    """Exact normalised match, then near match by shingle Jaccard >= threshold (same language only)."""
-    kept, rejected, seen, sh = [], [], {}, []
+    """Exact match on question plus answer/options/passage, then near match by shingle Jaccard >= threshold.
+
+    Same language only. Explanatory records compare the question alone for near matches; the others also
+    need the same answer/options/passage, so repeated generic questions with different content are kept.
+    Uses an inverted shingle index, so cost follows shared shingles, not n squared.
+    """
+    kept, rejected, seen, index, info = [], [], {}, {}, []
     for r in records:
-        key = (r["language"], norm(r["question"]))
+        extra = _extra(r)
+        key = (r["language"], norm(r["question"]), extra)
         if key in seen:
             rejected.append({"record": r, "reason": "duplicate of " + seen[key]})
             continue
         s = shingles(r["question"])
         dup = None
         if len(s) >= 3:
-            for rid, lang, other in sh:
-                if lang == r["language"] and other and len(s & other) / float(len(s | other)) >= threshold:
+            counts = {}
+            for sh in s:
+                for i in index.get(sh, ()):
+                    counts[i] = counts.get(i, 0) + 1
+            for i, c in sorted(counts.items()):
+                rid, lang, other, oextra, oct_ = info[i]
+                if lang != r["language"]:
+                    continue
+                if (r["contentType"] != "explanatory" or oct_ != "explanatory") and oextra != extra:
+                    continue
+                if c / float(len(s) + len(other) - c) >= threshold:
                     dup = rid
                     break
         if dup:
             rejected.append({"record": r, "reason": "near-duplicate of " + dup})
             continue
         seen[key] = r["id"]
-        sh.append((r["id"], r["language"], s))
+        info.append((r["id"], r["language"], s, extra, r["contentType"]))
+        for sh in s:
+            index.setdefault(sh, []).append(len(info) - 1)
         kept.append(r)
     return kept, rejected
 
@@ -49,33 +71,57 @@ def screen(records):
         flags = [("sensitive:" + k) for k in SENSITIVE if (k in words or (" " in k and k in text))] if r["language"] == "en" else []
         if r["language"] == "mk":
             flags = ["not_screened:mk"]
-        r["flags"] = flags
+        r["flags"] = flags + ["provenance:" + p for p in r.get("provenance", [])]
     return records
 
 
-def validate_record(r, manifest):
+C1 = re.compile("[\u0080-\u009f]")
+PACK_FOR_STATUS = {"cleared": "open", "sharealike": "sharealike", "hold": "quarantine"}
+ID_RE = re.compile(r"^(EN|MK)-[A-Z]{2,4}-[0-9]{6}$")
+
+
+def validate_record(r, manifest, expected_pack=None):
+    """Checks the rules in schema/record.schema.json plus licence gating against the manifest."""
     errs = []
-    for k in ("id", "language", "contentType", "question", "source", "verified"):
-        if k not in r or r[k] in (None, ""):
-            if k != "verified":
+    if not isinstance(r, dict):
+        return ["record is not an object"]
+    for k in ("id", "language", "contentType", "question", "category", "source", "adaptationHistory", "flags"):
+        if r.get(k) in (None, ""):
+            if not (k in ("adaptationHistory", "flags") and isinstance(r.get(k), list) and k in r):
                 errs.append("missing " + k)
+    if r.get("adaptationHistory") in ([], None):
+        errs.append("missing adaptationHistory")
+    if not isinstance(r.get("id"), str) or not ID_RE.match(r.get("id") or ""):
+        errs.append("bad id format")
     if r.get("verified") is not False:
         errs.append("verified must be false on import")
+    if r.get("ageRange") is not None:
+        errs.append("ageRange must be null on import")
     if r.get("language") not in ("en", "mk"):
         errs.append("bad language")
     if r.get("contentType") not in ("explanatory", "multiple_choice", "boolean"):
         errs.append("bad contentType")
-    q = r.get("question") or ""
-    if any(m in q or m in str(r.get("answer") or "") for m in MOJIBAKE):
+    opts = r.get("options")
+    if opts is not None and not (isinstance(opts, list) and all(isinstance(x, str) for x in opts)):
+        errs.append("options must be a list of strings")
+        opts = []
+    for k in ("question", "category"):
+        if not isinstance(r.get(k), str):
+            errs.append(k + " must be a string")
+    if r.get("supportingPassage") is not None and not isinstance(r.get("supportingPassage"), str):
+        errs.append("supportingPassage must be a string")
+    q = r.get("question") if isinstance(r.get("question"), str) else ""
+    text = " ".join([q, str(r.get("answer") or ""), " ".join(opts or []), str(r.get("supportingPassage") or "")])
+    if any(m in text for m in MOJIBAKE) or C1.search(text):
         errs.append("broken characters")
     ct = r.get("contentType")
     if ct == "explanatory" and not (isinstance(r.get("answer"), str) and r["answer"].strip()):
         errs.append("empty answer")
     if ct == "multiple_choice":
-        o, ci = r.get("options") or [], r.get("correctIndex")
+        o, ci = opts or [], r.get("correctIndex")
         if len(o) < 2:
             errs.append("fewer than 2 options")
-        if not isinstance(ci, int) or not (0 <= ci < len(o)):
+        if not isinstance(ci, int) or isinstance(ci, bool) or not (0 <= ci < len(o)):
             errs.append("correct index out of range")
         if len(set(o)) != len(o):
             errs.append("duplicate options")
@@ -86,13 +132,23 @@ def validate_record(r, manifest):
             errs.append("missing supporting passage")
     if r.get("language") == "mk" and q and not re.search("[\u0400-\u04FF]", q):
         errs.append("Macedonian record has no Cyrillic question")
-    src = r.get("source") or {}
+    src = r.get("source") if isinstance(r.get("source"), dict) else {}
     m = manifest["sources"].get(src.get("dataset"))
     if not m:
         errs.append("source not in manifest")
-    elif m["status"] in ("hold", "excluded") and src.get("pack") != "quarantine":
-        errs.append("source status %s but not quarantined" % m["status"])
-    for k in ("originalId", "licence"):
+    else:
+        want = PACK_FOR_STATUS.get(m["status"])
+        if want is None:
+            errs.append("source status %s is not importable" % m["status"])
+        elif src.get("pack") != want:
+            errs.append("pack %r does not match manifest status %s (expected %s)" % (src.get("pack"), m["status"], want))
+        if expected_pack is not None and want is not None and expected_pack != want:
+            errs.append("record stored in %r but belongs in %r" % (expected_pack, want))
+        if src.get("licence") != m.get("licence"):
+            errs.append("licence differs from manifest")
+        if r.get("language") != m.get("language"):
+            errs.append("language differs from manifest")
+    for k in ("originalId", "licence", "dataset"):
         if not src.get(k):
             errs.append("source." + k + " missing")
     return errs

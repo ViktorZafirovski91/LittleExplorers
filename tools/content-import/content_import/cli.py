@@ -79,7 +79,7 @@ def cmd_validate(a):
         if os.sep + "rejected" + os.sep in p or os.sep + "quarantine" + os.sep in p:
             continue
         for r in json.loads(read_text(p)):
-            e = validate_record(r, m)
+            e = validate_record(r, m, expected_pack=os.path.basename(os.path.dirname(p)))
             if e:
                 bad += 1
                 print(p, r.get("id"), e)

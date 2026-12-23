@@ -25,6 +25,7 @@
       }
     },
     "adaptationHistory": {"type": "array", "items": {"type": "string"}},
+    "provenance": {"type": "array", "items": {"type": "string"}},
     "verified": {"const": false},
     "flags": {"type": "array", "items": {"type": "string"}}
   }

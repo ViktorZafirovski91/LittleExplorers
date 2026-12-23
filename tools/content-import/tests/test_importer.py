@@ -7,7 +7,7 @@ import unittest
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 from content_import import converters as C
 from content_import.cli import main
-from content_import.common import load_manifest
+from content_import.common import load_manifest, make_record, read_text
 from content_import.quality import dedupe, screen, validate_record
 
 M = load_manifest()
@@ -83,7 +83,7 @@ class Tests(unittest.TestCase):
         self.assertIn("duplicate", rej[0]["reason"])
 
     def test_screen_flags_without_editing(self):
-        r = C.convert_jigyasa.__globals__["make_record"]("jigyasa-simple", M, 1, "Why do wars kill people?", "science", "x", answer="Because.")
+        r = make_record("jigyasa-simple", M, 1, "Why do wars kill people?", "science", "x", answer="Because.")
         before = dict(r)
         screen([r])
         self.assertTrue(any(f.startswith("sensitive") for f in r["flags"]))
@@ -114,12 +114,72 @@ class Tests(unittest.TestCase):
     def test_excluded_sources_have_no_converter_or_pack(self):
         for sid, s in M["sources"].items():
             if s["status"] == "excluded":
-                self.assertNotIn(sid, C.__dict__)
+                self.assertFalse([n for n in dir(C) if sid.replace("-", "_") in n.lower()])
                 self.assertNotIn("pack", s)
 
     def test_schema_is_valid_json(self):
         p = os.path.join(os.path.dirname(__file__), "..", "schema", "record.schema.json")
-        self.assertEqual(json.load(open(p))["type"], "object")
+        with open(p, encoding="utf-8") as f:
+            self.assertEqual(json.load(f)["type"], "object")
+
+    def _good(self):
+        return make_record("jigyasa-simple", M, 1, "Why is the sky blue?", "science", "a", answer="Scattered light.")
+
+    def test_validate_catches_pack_and_licence_tampering(self):
+        r = self._good()
+        self.assertEqual(validate_record(r, M, expected_pack="open"), [])
+        self.assertTrue(any("stored in" in e for e in validate_record(r, M, expected_pack="sharealike")))
+        r2 = self._good()
+        r2["source"]["pack"] = "quarantine"
+        self.assertTrue(any("does not match" in e for e in validate_record(r2, M)))
+        o = make_record("opentriviaqa", M, 1, "Which animal barks?", "animals", "c:1", answer="Dog", options=["Dog", "Cat"], correct_index=0)
+        o["source"]["pack"] = "open"
+        self.assertTrue(any("does not match" in e for e in validate_record(o, M)))
+        r3 = self._good()
+        r3["source"]["licence"] = "MIT"
+        self.assertIn("licence differs from manifest", validate_record(r3, M))
+
+    def test_validate_enforces_schema_required_and_types(self):
+        for k in ("category", "adaptationHistory", "flags", "id", "question"):
+            r = self._good()
+            del r[k]
+            self.assertTrue(validate_record(r, M), k)
+        r = self._good()
+        r["ageRange"] = "5-7"
+        self.assertIn("ageRange must be null on import", validate_record(r, M))
+        r = make_record("opentriviaqa", M, 1, "Q one two three?", "animals", "c:1", options=[["x"], "y"], correct_index=0)
+        self.assertIn("options must be a list of strings", validate_record(r, M))  # no crash on unhashable
+        r = self._good()
+        r["answer"] = "caf\u0092"
+        self.assertIn("broken characters", validate_record(r, M))
+
+    def test_dedupe_keeps_same_question_with_different_content(self):
+        a = make_record("boolq-mk", M, 1, "\u0414\u0430\u043b\u0438 \u0435 \u0442\u043e\u0430 \u0442\u043e\u0447\u043d\u043e \u0441\u0435\u0433\u0430", "general", 1, answer=True, passage="\u043f\u0430\u0441\u0443\u0441 \u043e\u0434\u0430")
+        b = make_record("boolq-mk", M, 2, a["question"], "general", 2, answer=False, passage="\u0434\u0440\u0443\u0433 \u043f\u0430\u0441\u0443\u0441")
+        kept, rej = dedupe([a, b])
+        self.assertEqual((len(kept), len(rej)), (2, 0))
+
+    def test_trivia_wrapped_line_starting_with_capital_is_not_an_option(self):
+        items = C.parse_trivia("#Q Which statement is right?\n^ B\nA first\nB second\nA third option wrapped\nC third\n")
+        self.assertEqual(items[0][2], ["first", "second A third option wrapped", "third"])
+
+    def test_text_round_trips_and_bom_ok(self):
+        with tempfile.TemporaryDirectory() as d:
+            p = os.path.join(d, "j.jsonl")
+            with open(p, "wb") as f:
+                f.write(b"\xef\xbb\xbf" + json.dumps({"id": 1, "question": "Why  is it so?", "answer": "Because; ok.", "topic": "physics"}).encode())
+            r = C.convert_jigyasa(p, M)[0]
+        self.assertEqual((r["question"], r["answer"]), ("Why  is it so?", "Because; ok."))
+        self.assertIn("ai_generated", r["provenance"])
+
+    def test_cp1252_fallback_and_bad_category_rejected(self):
+        with tempfile.TemporaryDirectory() as d:
+            p = os.path.join(d, "t")
+            with open(p, "wb") as f:
+                f.write(b"it\x92s")
+            self.assertEqual(read_text(p), "it\u2019s")
+            with self.assertRaises(ValueError):
+                C.convert_opentriviaqa(d, M, categories=("../x",))
 
 
 if __name__ == "__main__":
