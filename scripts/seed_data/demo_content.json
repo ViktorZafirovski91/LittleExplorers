@@ -1,6 +1,6 @@
 {
   "notice": "DEMO CONTENT, NOT FOR RELEASE. Drafted for local testing only. No native Macedonian review has been done (same open label-review decision as the app labels). The source citations are general references and were not checked against the pages. Never reuse this file for the real library.",
-  "sourceDateChecked": "2026-12-23",
+  "sourceDateChecked": "2000-01-01",
   "categories": [
     {"slug": "space", "sortOrder": 1, "names": {"mk": "Вселена", "en": "Space"}},
     {"slug": "animals", "sortOrder": 2, "names": {"mk": "Животни", "en": "Animals"}},
@@ -383,7 +383,7 @@
         "shortAnswer": "Виножитото настанува кога сончевата светлина минува низ капки дожд и се разложува на боите.",
         "level5To7": "Кога сонцето сјае, а во воздухот има капки дожд, светлината минува низ капките и се раздвојува на шарени бои. Така се појавува виножито.",
         "level8To10": "Сончевата светлина изгледа бела, но во неа се кријат сите бои. Кога минува низ капка дожд, светлината се прекршува, се одбива од задната страна на капката и излегува разложена на бои. Виножитото го гледаме кога Сонцето е зад нас, а дождот пред нас.",
-        "level11To12": "Белата светлина се состои од зраци со различни бранови должини. Кога влегува во капка дожд, се прекршува, при што секоја боја под малку различен агол. Потоа се одбива од задниот дел на капката и повторно се прекршува кога излегува. Така милиони капки создаваат лак со црвена боја одвнатре и виолетова од надвор, гледан од позицијата на набљудувачот.",
+        "level11To12": "Белата светлина се состои од зраци со различни бранови должини. Кога влегува во капка дожд, се прекршува, при што секоја боја под малку различен агол. Потоа се одбива од задниот дел на капката и повторно се прекршува кога излегува. Така милиони капки создаваат лак со црвена боја однадвор и виолетова одвнатре, гледан од позицијата на набљудувачот.",
         "learningObjective": "Детето знае дека виножитото настанува од светлина и капки вода.",
         "quiz": [
           {"kind": "multiple_choice", "prompt": "Што е потребно за да се појави виножито?", "options": ["Сончева светлина и капки дожд", "Снег и ветер", "Само облаци"], "correctIndex": 0},
@@ -395,7 +395,7 @@
         "shortAnswer": "A rainbow forms when sunlight passes through raindrops and splits into colours.",
         "level5To7": "When the sun is shining and there are raindrops in the air, the light passes through the drops and splits into bright colours. This is how a rainbow appears.",
         "level8To10": "Sunlight looks white, but all the colours are hidden in it. When it passes through a raindrop, the light bends, bounces off the back of the drop and comes out split into colours. We see a rainbow when the Sun is behind us and the rain is in front of us.",
-        "level11To12": "White light is made of rays with different wavelengths. When it enters a raindrop, it bends, and each colour bends at a slightly different angle. Then it reflects off the back of the drop and bends again as it leaves. So millions of drops make an arc with red on the inside and violet on the outside, as seen from the position of the observer.",
+        "level11To12": "White light is made of rays with different wavelengths. When it enters a raindrop, it bends, and each colour bends at a slightly different angle. Then it reflects off the back of the drop and bends again as it leaves. So millions of drops make an arc with red on the outside and violet on the inside, as seen from the position of the observer.",
         "learningObjective": "The child knows that a rainbow comes from light and drops of water.",
         "quiz": [
           {"kind": "multiple_choice", "prompt": "What is needed for a rainbow to appear?", "options": ["Sunlight and raindrops", "Snow and wind", "Only clouds"], "correctIndex": 0},
@@ -443,7 +443,7 @@
         "learningObjective": "Детето знае дека снегот се состои од ледени кристали што настануваат во облаци.",
         "quiz": [
           {"kind": "multiple_choice", "prompt": "Од што е направен снегот?", "options": ["Од ледени кристали", "Од бел песок", "Од мов"], "correctIndex": 0},
-          {"kind": "true_false", "prompt": "Снегулките имаат шест краци.", "options": ["Точно", "Неточно"], "correctIndex": 0}
+          {"kind": "true_false", "prompt": "Снегулките се направени од мраз.", "options": ["Точно", "Неточно"], "correctIndex": 0}
         ]
       },
       "en": {
@@ -455,7 +455,7 @@
         "learningObjective": "The child knows that snow consists of ice crystals that form in clouds.",
         "quiz": [
           {"kind": "multiple_choice", "prompt": "What is snow made of?", "options": ["Ice crystals", "White sand", "Moss"], "correctIndex": 0},
-          {"kind": "true_false", "prompt": "Snowflakes have six arms.", "options": ["True", "False"], "correctIndex": 0}
+          {"kind": "true_false", "prompt": "Snowflakes are made of ice.", "options": ["True", "False"], "correctIndex": 0}
         ]
       }
     },

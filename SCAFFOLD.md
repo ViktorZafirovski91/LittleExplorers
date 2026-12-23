@@ -26,7 +26,7 @@ A browser build of the mobile app for testing without a phone. It settles no por
 cd mobile && flutter build web --release --no-web-resources-cdn --dart-define=API_BASE_URL=http://localhost:8080
 node scripts/serve_web_preview.mjs        # http://127.0.0.1:8080, proxies /api to API_TARGET (default http://localhost:5000); PORT overrides the port
 ```
-The script only binds to 127.0.0.1. Self-check: `node --test scripts/serve_web_preview.test.mjs`.
+The script only binds to 127.0.0.1. Self-check: `node --test scripts/serve_web_preview.test.mjs`. It is a local tool: it forwards the Authorization header to API_TARGET, so keep API_TARGET on localhost, and do not expose the port.
 
 ### Demo seed (local testing only)
 `scripts/seed_demo.py` fills a **local** API with demo data through its public HTTP API (Python 3 standard library only). It creates a second staff user (`reviewer@example.test`, Reviewer) so approvals are independent (Admin writes, Reviewer checks and approves), 5 categories, 20 questions (MK source text + EN translation, free and premium, all three age bands, 2-3 quiz items each), publishes releases for `mk` and `en`, and registers the demo family `demo@example.test` (parent PIN `1234`, profiles "Demo A" and "Demo B", Family plan grant). The content is `scripts/seed_data/demo_content.json`: demo content, not for release, no native Macedonian review, source citations not checked.

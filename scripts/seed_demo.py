@@ -204,7 +204,7 @@ class Api:
     def __init__(self, base, sleep=time.sleep):
         self.base = base
         self._sleep = sleep
-        self._opener = urllib.request.build_opener(_NoRedirect)
+        self._opener = urllib.request.build_opener(urllib.request.ProxyHandler({}), _NoRedirect)  # never use env proxies: tokens and passwords stay on this machine
 
     def call(self, method, path, body=None, token=None, retries=4):
         """Return (status, parsed_json_or_None)."""

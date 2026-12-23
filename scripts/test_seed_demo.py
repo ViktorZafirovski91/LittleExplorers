@@ -311,3 +311,15 @@ class IdempotentFlow(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class NoEnvProxy(unittest.TestCase):
+    def test_env_proxy_is_ignored(self):
+        import os, urllib.request
+        os.environ["http_proxy"] = "http://proxy.invalid:3128"
+        try:
+            api = sd.Api("http://localhost:5000")
+            handlers = [h for h in api._opener.handlers if isinstance(h, urllib.request.ProxyHandler)]
+            self.assertTrue(all(not h.proxies for h in handlers))
+        finally:
+            del os.environ["http_proxy"]
