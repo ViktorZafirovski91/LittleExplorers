@@ -157,7 +157,11 @@ def _validate_translation(t, where, fail):
     quiz = t.get("quiz", [])
     if not 2 <= len(quiz) <= 3:
         fail(f"{where}: a quiz of 2-3 items is required")
+    _validate_layers(t, where, fail)
     for item in quiz:
+        layer = item.get("layer")
+        if not isinstance(layer, int) or isinstance(layer, bool) or not 1 <= layer <= 3:
+            fail(f"{where}: every quiz item needs a layer from 1 to 3")
         opts = item.get("options", [])
         n = len(opts)
         if item.get("kind") not in ("multiple_choice", "true_false"):
@@ -173,13 +177,33 @@ def _validate_translation(t, where, fail):
             fail(f"{where}: quiz correctIndex out of range")
 
 
+def _sentences(text):
+    return {re.sub(r"\W+", " ", s).strip().lower() for s in re.split(r"[.!?]+", text) if s.strip()}
+
+
+def _validate_layers(t, where, fail):
+    """ADR-0011: the three texts are layers 1, 2, 3 and each ADDS to the ones below, so no sentence may repeat across layers."""
+    layers = [t["level5To7"], t["level8To10"], t["level11To12"]]
+    seen = {}
+    for n, text in enumerate(layers, 1):
+        for s in _sentences(text):
+            if s in seen and seen[s] != n:
+                fail(f"{where}: layer {n} repeats a sentence of layer {seen[s]}; each layer must add new information")
+            seen[s] = n
+    if len({re.sub(r"\W+", " ", x).strip().lower() for x in layers}) != 3:
+        fail(f"{where}: the three layers must differ")
+    quiz = t.get("quiz", [])
+    if not any(isinstance(i, dict) and i.get("layer") == 1 for i in quiz):
+        fail(f"{where}: the quiz needs at least one layer-1 item")
+
+
 def _validate_quiz_parity(mk, en, where, fail):
     """The server's automatic check rejects a translation whose quiz shape differs from the source."""
     if len(mk) != len(en):
         fail(f"{where}: MK and EN quizzes differ in length")
     for a, b in zip(mk, en):
-        if (a["kind"], len(a["options"]), a["correctIndex"]) != (b["kind"], len(b["options"]), b["correctIndex"]):
-            fail(f"{where}: MK and EN quiz items differ in kind, option count or correct answer")
+        if (a["kind"], len(a["options"]), a["correctIndex"], a["layer"]) != (b["kind"], len(b["options"]), b["correctIndex"], b["layer"]):
+            fail(f"{where}: MK and EN quiz items differ in kind, option count, correct answer or layer")
 
 
 def load_content(path):

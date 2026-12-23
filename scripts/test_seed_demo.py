@@ -71,6 +71,16 @@ class ContentValidation(unittest.TestCase):
         for c in d["categories"]:
             self.assertGreaterEqual(sum(q["category"] == c["slug"] for q in d["questions"]), 3)
 
+    def test_every_question_has_stacked_layers_and_layered_quiz(self):
+        for q in self.data["questions"]:
+            for lang in sd.LANGS:
+                t = q[lang]
+                layers = [i["layer"] for i in t["quiz"]]
+                self.assertIn(1, layers, q["mk"]["title"])
+                self.assertTrue(all(l in (1, 2, 3) for l in layers))
+            self.assertEqual([i["layer"] for i in q["mk"]["quiz"]], [i["layer"] for i in q["en"]["quiz"]])
+        self.assertTrue({2, 3} <= {i["layer"] for q in self.data["questions"] for i in q["mk"]["quiz"]})
+
     def test_rejections(self):
         cases = {
             "no notice": lambda d: d.pop("notice"),
@@ -92,6 +102,17 @@ class ContentValidation(unittest.TestCase):
             "all free": lambda d: [q.update(isFree=True) for q in d["questions"]],
             "bad slug": lambda d: d["categories"][0].update(slug="Bad Slug"),
             "tag with comma": lambda d: d["questions"][0].update(tags=["a,b"]),
+            "layer 2 repeats layer 1": lambda d: d["questions"][0]["en"].update(level8To10=d["questions"][0]["en"]["level5To7"]),
+            "layer 3 repeats a sentence of layer 2": lambda d: d["questions"][0]["mk"].update(
+                level11To12=d["questions"][0]["mk"]["level11To12"] + " " + d["questions"][0]["mk"]["level8To10"].split(".")[0] + "."),
+            "layer 3 repeats layer 1": lambda d: d["questions"][5]["mk"].update(level11To12=d["questions"][5]["mk"]["level5To7"]),
+            "quiz layer 0": lambda d: d["questions"][0]["mk"]["quiz"][0].update(layer=0),
+            "quiz layer 4": lambda d: d["questions"][0]["en"]["quiz"][0].update(layer=4),
+            "quiz layer missing": lambda d: d["questions"][0]["mk"]["quiz"][0].pop("layer"),
+            "quiz layer not a number": lambda d: d["questions"][0]["mk"]["quiz"][0].update(layer="1"),
+            "quiz layer is bool": lambda d: d["questions"][0]["mk"]["quiz"][0].update(layer=True),
+            "no layer-1 quiz item": lambda d: [i.update(layer=2) for l in ("mk", "en") for i in d["questions"][0][l]["quiz"]],
+            "quiz layer differs MK/EN": lambda d: d["questions"][0]["en"]["quiz"][0].update(layer=2),
         }
         for name, fn in cases.items():
             with self.assertRaises(sd.SeedError, msg=name):
@@ -171,7 +192,7 @@ class Handler(BaseHTTPRequestHandler):
         if p[:2] == ["cms", "questions"] and p[3] == "translations":
             q, loc, act = S["qs"][p[2]], p[4], p[5] if len(p) > 5 else None
             if act is None:
-                q["tr"][loc] = {"title": body["title"], "status": "machine_draft"}
+                q["tr"][loc] = {"title": body["title"], "status": "machine_draft", "quiz": body["quiz"]}
                 return self.reply(200, {})
             t = q["tr"][loc]
             if act == "check" and t["status"] == "machine_draft" and q["sources"] and who == "reviewer":
@@ -261,6 +282,8 @@ class IdempotentFlow(unittest.TestCase):
         self.assertTrue(all(t["status"] == "approved" for q in S["qs"].values() for t in q["tr"].values()))
         self.assertEqual(S["releases"], {"mk": 1, "en": 1})
         self.assertEqual(S["plan"], "family")
+        # every quiz item is sent with its layer (ADR-0011)
+        self.assertTrue(all(i["layer"] in (1, 2, 3) for q in S["qs"].values() for t in q["tr"].values() for i in t["quiz"]))
         self.assertEqual(len(S["profiles"]), 2)
         self.assertTrue(any("unlocked" in l for l in lines))
         before = len(Stub.requests)

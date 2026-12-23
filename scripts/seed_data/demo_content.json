@@ -10,384 +10,451 @@
   ],
   "questions": [
     {
-      "category": "space", "isFree": true, "ageBands": ["5-7", "8-10"], "tags": ["moon"],
+      "category": "space",
+      "isFree": true,
+      "ageBands": ["5-7", "8-10"],
+      "tags": ["moon"],
       "source": {"citation": "Demo reference (not checked): NASA Space Place, Moon phases", "url": "https://spaceplace.nasa.gov/"},
       "mk": {
         "title": "Зошто Месечината менува облик?",
         "shortAnswer": "Месечината не менува облик. Ние гледаме различен дел од нејзината осветлена страна додека таа кружи околу Земјата.",
         "level5To7": "Месечината е како голема топка што свети од Сонцето. Секоја вечер ние ја гледаме од друг агол, па понекогаш изгледа како банана, а понекогаш како круг.",
-        "level8To10": "Месечината нема своја светлина, таа ја одбива светлината од Сонцето. Додека кружи околу Земјата, од Земјата гледаме различен дел од осветлената половина, и затоа се менуваат фазите.",
-        "level11To12": "Секогаш е осветлена половина од Месечината, но аголот меѓу Сонцето, Земјата и Месечината се менува додека таа орбитира околу Земјата. Затоа од Земјата гледаме различен дел од осветлената половина, од млада Месечина до полна Месечина и назад.",
+        "level8To10": "Месечината нема своја светлина. Таа сјае затоа што ја одбива светлината од Сонцето. Секогаш е осветлена едната половина, но додека Месечината кружи околу Земјата, ние гледаме поголем или помал дел од таа осветлена половина. Така настануваат фазите: млада Месечина, полумесечина и полна Месечина.",
+        "level11To12": "Фазите зависат од аголот меѓу Сонцето, Земјата и Месечината. Тие не се сенка на Земјата: сенката на Земјата паѓа врз Месечината само при месечева еклипса, а тоа се случува ретко. Месечината секогаш ни ја покажува истата страна, бидејќи се врти околу себе точно за времето за кое кружи околу Земјата.",
         "learningObjective": "Детето знае дека фазите на Месечината се должат на аголот под кој ја гледаме осветлената страна, а не на сенка на Земјата.",
         "quiz": [
-          {"kind": "multiple_choice", "prompt": "Од каде доаѓа светлината на Месечината?", "options": ["Од Сонцето", "Од Земјата", "Од Месечината самата"], "correctIndex": 0},
-          {"kind": "true_false", "prompt": "Месечината навистина менува облик секоја вечер.", "options": ["Точно", "Неточно"], "correctIndex": 1}
+          {"kind": "multiple_choice", "prompt": "Од каде доаѓа светлината на Месечината?", "options": ["Од Сонцето", "Од Земјата", "Од Месечината самата"], "correctIndex": 0, "layer": 1},
+          {"kind": "true_false", "prompt": "Месечината навистина менува облик секоја вечер.", "options": ["Точно", "Неточно"], "correctIndex": 1, "layer": 1},
+          {"kind": "true_false", "prompt": "Сенката на Земјата ги предизвикува фазите на Месечината.", "options": ["Точно", "Неточно"], "correctIndex": 1, "layer": 3}
         ]
       },
       "en": {
         "title": "Why does the Moon change shape?",
         "shortAnswer": "The Moon does not change shape. We see a different part of its lit side as it travels around the Earth.",
         "level5To7": "The Moon is like a big ball that shines because of the Sun. Every evening we see it from a different angle, so sometimes it looks like a banana and sometimes like a circle.",
-        "level8To10": "The Moon has no light of its own; it bounces back light from the Sun. As it travels around the Earth, we see a different part of its lit half, and that is why the phases change.",
-        "level11To12": "Half of the Moon is always lit, but the angle between the Sun, the Earth and the Moon changes as it orbits the Earth. So from the Earth we see a different part of the lit half, from new Moon to full Moon and back.",
+        "level8To10": "The Moon has no light of its own. It shines because it bounces back the light of the Sun. One half of it is always lit, but as the Moon travels around the Earth, we see a bigger or a smaller part of that lit half. This is how the phases happen: new Moon, half Moon and full Moon.",
+        "level11To12": "The phases depend on the angle between the Sun, the Earth and the Moon. They are not the shadow of the Earth: the Earth's shadow falls on the Moon only during a lunar eclipse, which is rare. The Moon always shows us the same face, because it spins around itself in exactly the time it takes to go around the Earth.",
         "learningObjective": "The child knows that the Moon's phases come from the angle at which we see the lit side, not from the Earth's shadow.",
         "quiz": [
-          {"kind": "multiple_choice", "prompt": "Where does the Moon's light come from?", "options": ["From the Sun", "From the Earth", "From the Moon itself"], "correctIndex": 0},
-          {"kind": "true_false", "prompt": "The Moon really changes its shape every evening.", "options": ["True", "False"], "correctIndex": 1}
+          {"kind": "multiple_choice", "prompt": "Where does the Moon's light come from?", "options": ["From the Sun", "From the Earth", "From the Moon itself"], "correctIndex": 0, "layer": 1},
+          {"kind": "true_false", "prompt": "The Moon really changes its shape every evening.", "options": ["True", "False"], "correctIndex": 1, "layer": 1},
+          {"kind": "true_false", "prompt": "The Earth's shadow causes the phases of the Moon.", "options": ["True", "False"], "correctIndex": 1, "layer": 3}
         ]
       }
     },
     {
-      "category": "space", "isFree": true, "ageBands": ["5-7", "8-10"], "tags": ["sun", "star"],
+      "category": "space",
+      "isFree": true,
+      "ageBands": ["5-7", "8-10"],
+      "tags": ["sun", "star"],
       "source": {"citation": "Demo reference (not checked): NASA Space Place, The Sun", "url": "https://spaceplace.nasa.gov/"},
       "mk": {
         "title": "Што е Сонцето?",
         "shortAnswer": "Сонцето е ѕвезда, огромна топка од жешки гасови што ни дава светлина и топлина.",
         "level5To7": "Сонцето е ѕвезда. Тоа е огромна, многу жешка топка што ни дава светлина и топлина. Без него на Земјата би било темно и студено.",
-        "level8To10": "Сонцето е ѕвезда составена најмногу од водород и хелиум. Во неговата внатрешност се создава огромна енергија, а таа стигнува до нас како светлина и топлина. Изгледа поголемо од другите ѕвезди само затоа што е најблиску до нас.",
-        "level11To12": "Сонцето е ѕвезда од главната низа што енергија добива со нуклеарна фузија, при која јадра на водород се спојуваат во хелиум. Таа енергија патува низ неговите слоеви и од површината се зрачи во вселената. Другите ѕвезди што ги гледаме ноќе се слични на Сонцето, само многу подалеку.",
+        "level8To10": "Сонцето е направено најмногу од водород и хелиум. Изгледа многу поголемо и посветло од другите ѕвезди само затоа што е најблиску до нас. Другите ѕвезди ги гледаме ноќе како ситни светли точки.",
+        "level11To12": "Сонцето добива енергија со нуклеарна фузија: во неговото јадро јадрата на водородот се спојуваат во хелиум и се ослободува енергија. Таа енергија патува кон површината и се зрачи во вселената, а до Земјата стигнува за околу 8 минути.",
         "learningObjective": "Детето знае дека Сонцето е ѕвезда и дека е извор на светлина и топлина за Земјата.",
         "quiz": [
-          {"kind": "multiple_choice", "prompt": "Што е Сонцето?", "options": ["Планета", "Ѕвезда", "Месечина"], "correctIndex": 1},
-          {"kind": "true_false", "prompt": "Сонцето ни дава светлина и топлина.", "options": ["Точно", "Неточно"], "correctIndex": 0}
+          {"kind": "multiple_choice", "prompt": "Што е Сонцето?", "options": ["Планета", "Ѕвезда", "Месечина"], "correctIndex": 1, "layer": 1},
+          {"kind": "true_false", "prompt": "Сонцето ни дава светлина и топлина.", "options": ["Точно", "Неточно"], "correctIndex": 0, "layer": 1},
+          {"kind": "multiple_choice", "prompt": "Како Сонцето создава енергија?", "options": ["Со спојување на јадра на водород", "Со горење на јаглен", "Со ветер од вселената"], "correctIndex": 0, "layer": 3}
         ]
       },
       "en": {
         "title": "What is the Sun?",
         "shortAnswer": "The Sun is a star, a huge ball of hot gas that gives us light and warmth.",
         "level5To7": "The Sun is a star. It is a huge, very hot ball that gives us light and warmth. Without it, the Earth would be dark and cold.",
-        "level8To10": "The Sun is a star made mostly of hydrogen and helium. Huge amounts of energy are made inside it, and that energy reaches us as light and warmth. It looks bigger than other stars only because it is the closest one to us.",
-        "level11To12": "The Sun is a main-sequence star that gets its energy from nuclear fusion, in which hydrogen nuclei join to make helium. That energy travels through its layers and is radiated from the surface into space. The other stars we see at night are similar to the Sun, only much farther away.",
+        "level8To10": "The Sun is made mostly of hydrogen and helium. It looks much bigger and brighter than other stars only because it is the closest one to us. The other stars we see at night as tiny bright dots.",
+        "level11To12": "The Sun gets its energy from nuclear fusion: in its core, hydrogen nuclei join to make helium and energy is released. That energy travels to the surface and is radiated into space, and it reaches the Earth in about 8 minutes.",
         "learningObjective": "The child knows that the Sun is a star and a source of light and warmth for the Earth.",
         "quiz": [
-          {"kind": "multiple_choice", "prompt": "What is the Sun?", "options": ["A planet", "A star", "A moon"], "correctIndex": 1},
-          {"kind": "true_false", "prompt": "The Sun gives us light and warmth.", "options": ["True", "False"], "correctIndex": 0}
+          {"kind": "multiple_choice", "prompt": "What is the Sun?", "options": ["A planet", "A star", "A moon"], "correctIndex": 1, "layer": 1},
+          {"kind": "true_false", "prompt": "The Sun gives us light and warmth.", "options": ["True", "False"], "correctIndex": 0, "layer": 1},
+          {"kind": "multiple_choice", "prompt": "How does the Sun make its energy?", "options": ["By joining hydrogen nuclei together", "By burning coal", "By wind from space"], "correctIndex": 0, "layer": 3}
         ]
       }
     },
     {
-      "category": "space", "isFree": true, "ageBands": ["5-7"], "tags": ["earth", "day"],
+      "category": "space",
+      "isFree": true,
+      "ageBands": ["5-7"],
+      "tags": ["earth", "day"],
       "source": {"citation": "Demo reference (not checked): NASA Space Place, Earth", "url": "https://spaceplace.nasa.gov/"},
       "mk": {
         "title": "Зошто има ден и ноќ?",
         "shortAnswer": "Земјата се врти околу својата оска. Страната свртена кон Сонцето има ден, а другата страна има ноќ.",
         "level5To7": "Земјата се врти како пумпалка. Кога твојата страна гледа кон Сонцето, има ден. Кога се сврти на другата страна, станува ноќ.",
-        "level8To10": "Земјата се врти околу својата оска, а во секој момент Сонцето осветлува само половина од неа. Каде што е осветлено има ден, а каде што не е има ноќ. Затоа во различни земји времето не е исто.",
-        "level11To12": "Земјата се врти околу својата оска, а во секој момент Сонцето осветлува само половина од неа. Кај нас сме на осветлената страна од изгрејсонце до зајдисонце, а на неосветлената страна ноќе. Овој ротациски период одговара на еден ден.",
+        "level8To10": "Во секој момент Сонцето осветлува само половина од Земјата. Таму каде што е осветлено е ден, а на спротивната страна е ноќ. Затоа кога кај нас е ден, на другиот крај од светот е ноќ, па времето не е исто во различни земји.",
+        "level11To12": "Сонцето изгрева на исток и заоѓа на запад бидејќи Земјата се врти од запад кон исток, па ни изгледа дека Сонцето се движи по небото, а всушност се движиме ние. Едно целосно вртење трае околу 24 часа. Оската на Земјата е навалена, и затоа должината на денот се менува низ годината.",
         "learningObjective": "Детето знае дека денот и ноќта се должат на вртењето на Земјата, а не на движењето на Сонцето.",
         "quiz": [
-          {"kind": "multiple_choice", "prompt": "Што се врти за да има ден и ноќ?", "options": ["Земјата", "Сонцето", "Месечината"], "correctIndex": 0},
-          {"kind": "true_false", "prompt": "Кога е ден кај нас, Сонцето ја осветлува нашата страна од Земјата.", "options": ["Точно", "Неточно"], "correctIndex": 0}
+          {"kind": "multiple_choice", "prompt": "Што се врти за да има ден и ноќ?", "options": ["Земјата", "Сонцето", "Месечината"], "correctIndex": 0, "layer": 1},
+          {"kind": "true_false", "prompt": "Кога е ден кај нас, Сонцето ја осветлува нашата страна од Земјата.", "options": ["Точно", "Неточно"], "correctIndex": 0, "layer": 2},
+          {"kind": "multiple_choice", "prompt": "Зошто ни изгледа дека Сонцето се движи по небото?", "options": ["Затоа што Земјата се врти", "Затоа што Сонцето оди околу Земјата", "Затоа што облаците го туркаат"], "correctIndex": 0, "layer": 3}
         ]
       },
       "en": {
         "title": "Why are there day and night?",
         "shortAnswer": "The Earth spins around its axis. The side facing the Sun has day, and the other side has night.",
         "level5To7": "The Earth spins like a spinning top. When your side faces the Sun, it is day. When it turns to the other side, it becomes night.",
-        "level8To10": "The Earth spins around its axis, and at any moment the Sun lights only half of it. Where it is lit, there is day, and where it is not, there is night. That is why the time is not the same in different countries.",
-        "level11To12": "The Earth spins around its axis, and at any moment the Sun lights only half of it. We are on the lit side from sunrise to sunset, and on the dark side at night. This rotation period matches one day.",
+        "level8To10": "At any moment the Sun lights only half of the Earth. Where it is lit, it is day, and on the opposite side it is night. That is why when it is day here, it is night on the other side of the world, so the time is not the same in different countries.",
+        "level11To12": "The Sun rises in the east and sets in the west because the Earth spins from west to east, so it looks as if the Sun moves across the sky, when in fact we are the ones moving. A full spin takes about 24 hours. The Earth's axis is tilted, and that is why the length of the day changes through the year.",
         "learningObjective": "The child knows that day and night come from the spinning of the Earth, not from the movement of the Sun.",
         "quiz": [
-          {"kind": "multiple_choice", "prompt": "What spins to make day and night?", "options": ["The Earth", "The Sun", "The Moon"], "correctIndex": 0},
-          {"kind": "true_false", "prompt": "When it is day where we live, the Sun lights our side of the Earth.", "options": ["True", "False"], "correctIndex": 0}
+          {"kind": "multiple_choice", "prompt": "What spins to make day and night?", "options": ["The Earth", "The Sun", "The Moon"], "correctIndex": 0, "layer": 1},
+          {"kind": "true_false", "prompt": "When it is day where we live, the Sun lights our side of the Earth.", "options": ["True", "False"], "correctIndex": 0, "layer": 2},
+          {"kind": "multiple_choice", "prompt": "Why does the Sun seem to move across the sky?", "options": ["Because the Earth spins", "Because the Sun walks around the Earth", "Because the clouds push it"], "correctIndex": 0, "layer": 3}
         ]
       }
     },
     {
-      "category": "space", "isFree": false, "ageBands": ["8-10", "11-12"], "tags": ["black-hole", "gravity"],
+      "category": "space",
+      "isFree": false,
+      "ageBands": ["8-10", "11-12"],
+      "tags": ["black-hole", "gravity"],
       "source": {"citation": "Demo reference (not checked): NASA Space Place, Black holes", "url": "https://spaceplace.nasa.gov/"},
       "mk": {
         "title": "Што е црна дупка?",
         "shortAnswer": "Црната дупка е место во вселената со толку силна гравитација што од неа не може да побегне ни светлината.",
         "level5To7": "Црната дупка е место во вселената што привлекува сè околу себе многу силно. Дури и светлината не може да излезе од неа.",
-        "level8To10": "Црната дупка е место во вселената каде многу материја е стисната во мал простор, па гравитацијата е огромна. Ако нешто се приближи премногу, не може да се врати, дури ни светлината. Затоа црната дупка не се гледа директно.",
-        "level11To12": "Црната дупка е област во која гравитацијата е толку силна што брзината на бегство е поголема од брзината на светлината. Границата околу неа се вика хоризонт на настани. Некои црни дупки настануваат кога многу масивна ѕвезда ќе го заврши своето гориво и ќе се урне, а астрономите ги откриваат по влијанието врз околната материја и светлина.",
+        "level8To10": "Црната дупка настанува кога многу материја е стисната во многу мал простор, па гравитацијата е огромна. Ако нешто се приближи премногу, не може да се врати. Затоа црната дупка не се гледа директно, туку само се забележува по тоа како влијае на околината.",
+        "level11To12": "Границата од која нема враќање се вика хоризонт на настани: таму брзината на бегство ја достигнува брзината на светлината. Некои црни дупки настануваат кога многу масивна ѕвезда ќе го заврши горивото и ќе се урне. Огромни црни дупки има и во центарот на многу галаксии.",
         "learningObjective": "Детето знае дека црната дупка е место со многу силна гравитација и дека не се гледа директно.",
         "quiz": [
-          {"kind": "multiple_choice", "prompt": "Зошто црната дупка не се гледа директно?", "options": ["Од неа не може да излезе светлина", "Премногу е мала", "Секогаш се крие зад Месечината"], "correctIndex": 0},
-          {"kind": "true_false", "prompt": "Гравитацијата во црна дупка е многу слаба.", "options": ["Точно", "Неточно"], "correctIndex": 1}
+          {"kind": "multiple_choice", "prompt": "Зошто црната дупка не се гледа директно?", "options": ["Од неа не може да излезе светлина", "Премногу е мала", "Секогаш се крие зад Месечината"], "correctIndex": 0, "layer": 1},
+          {"kind": "true_false", "prompt": "Гравитацијата во црна дупка е многу слаба.", "options": ["Точно", "Неточно"], "correctIndex": 1, "layer": 1},
+          {"kind": "multiple_choice", "prompt": "Како се вика границата околу црната дупка од која нема враќање?", "options": ["Хоризонт на настани", "Месечев појас", "Светлосен ѕид"], "correctIndex": 0, "layer": 3}
         ]
       },
       "en": {
         "title": "What is a black hole?",
         "shortAnswer": "A black hole is a place in space with gravity so strong that not even light can escape from it.",
         "level5To7": "A black hole is a place in space that pulls everything around it very strongly. Even light cannot get out of it.",
-        "level8To10": "A black hole is a place in space where a lot of matter is squeezed into a small space, so the gravity is huge. If something comes too close, it cannot come back, not even light. That is why a black hole cannot be seen directly.",
-        "level11To12": "A black hole is a region where gravity is so strong that the escape speed is greater than the speed of light. The boundary around it is called the event horizon. Some black holes form when a very massive star runs out of fuel and collapses, and astronomers find them by their effect on the matter and light around them.",
+        "level8To10": "A black hole forms when a lot of matter is squeezed into a very small space, so the gravity is huge. If something comes too close, it cannot come back. That is why a black hole cannot be seen directly, and we notice it only by how it affects its surroundings.",
+        "level11To12": "The boundary of no return is called the event horizon: there the escape speed reaches the speed of light. Some black holes form when a very massive star runs out of fuel and collapses. Huge black holes also sit in the centre of many galaxies.",
         "learningObjective": "The child knows that a black hole is a place with very strong gravity and that it cannot be seen directly.",
         "quiz": [
-          {"kind": "multiple_choice", "prompt": "Why can a black hole not be seen directly?", "options": ["No light can escape from it", "It is too small", "It always hides behind the Moon"], "correctIndex": 0},
-          {"kind": "true_false", "prompt": "The gravity in a black hole is very weak.", "options": ["True", "False"], "correctIndex": 1}
+          {"kind": "multiple_choice", "prompt": "Why can a black hole not be seen directly?", "options": ["No light can escape from it", "It is too small", "It always hides behind the Moon"], "correctIndex": 0, "layer": 1},
+          {"kind": "true_false", "prompt": "The gravity in a black hole is very weak.", "options": ["True", "False"], "correctIndex": 1, "layer": 1},
+          {"kind": "multiple_choice", "prompt": "What is the boundary of no return around a black hole called?", "options": ["Event horizon", "Moon belt", "Light wall"], "correctIndex": 0, "layer": 3}
         ]
       }
     },
     {
-      "category": "animals", "isFree": true, "ageBands": ["5-7", "8-10"], "tags": ["birds", "migration"],
+      "category": "animals",
+      "isFree": true,
+      "ageBands": ["5-7", "8-10"],
+      "tags": ["birds", "migration"],
       "source": {"citation": "Demo reference (not checked): National Geographic Kids, Bird migration", "url": "https://kids.nationalgeographic.com/"},
       "mk": {
         "title": "Зошто птиците летаат на југ кога ќе дојде зима?",
         "shortAnswer": "Многу птици летаат на топли места затоа што зиме тука има малку храна и е студено.",
         "level5To7": "Зиме има малку јадење за птиците и е многу студено. Затоа некои птици летаат на топли места, а кога ќе дојде пролет, се враќаат.",
-        "level8To10": "Многу птици се селидбени. Зиме инсектите и плодовите ги има малку, па птиците летаат кон потопли краеви каде има доволно храна. Во пролет се враќаат за да се гнездат. Штркот, на пример, ја минува зимата во Африка.",
-        "level11To12": "Селидбата на птиците е прилагодување на сезонските промени во количеството храна. Птиците се ориентираат според Сонцето, ѕвездите и магнетното поле на Земјата, а многу од нив секоја година ги следат истите патишта. Не мигрираат сите видови, некои остануваат и зиме.",
+        "level8To10": "Ваквите птици се викаат преселливи. Инсектите и плодовите со кои се хранат во зима ги нема, па летаат до места каде ги има. Штркот, на пример, зимува во Африка, а напролет се враќа во своето гнездо за да одгледува птенчиња.",
+        "level11To12": "Птиците го наоѓаат патот според Сонцето, ѕвездите и магнетното поле на Земјата, а многу од нив секоја година ги следат истите рути. Дел од знаењето за патот им е вродено. Не сите видови се преселуваат: некои, како врапците, остануваат и во зима.",
         "learningObjective": "Детето знае дека птиците се селат за да најдат храна и дека не се селат сите видови.",
         "quiz": [
-          {"kind": "multiple_choice", "prompt": "Зошто некои птици се селат зиме?", "options": ["За да најдат храна и потопло време", "Затоа што им е досадно", "Затоа што не умеат да пливаат"], "correctIndex": 0},
-          {"kind": "true_false", "prompt": "Сите видови птици се селат.", "options": ["Точно", "Неточно"], "correctIndex": 1}
+          {"kind": "multiple_choice", "prompt": "Зошто некои птици се селат зиме?", "options": ["За да најдат храна и потопло време", "Затоа што им е досадно", "Затоа што не умеат да пливаат"], "correctIndex": 0, "layer": 1},
+          {"kind": "true_false", "prompt": "Сите видови птици се селат.", "options": ["Точно", "Неточно"], "correctIndex": 1, "layer": 3},
+          {"kind": "multiple_choice", "prompt": "Каде зимува штркот?", "options": ["Во Африка", "На Северниот пол", "Под мразот"], "correctIndex": 0, "layer": 2}
         ]
       },
       "en": {
         "title": "Why do birds fly south when winter comes?",
         "shortAnswer": "Many birds fly to warm places because there is little food and it is cold here in winter.",
         "level5To7": "In winter there is little food for birds and it is very cold. So some birds fly to warm places, and when spring comes, they return.",
-        "level8To10": "Many birds are migratory. In winter there are few insects and fruits, so birds fly to warmer places where there is enough food. In spring they come back to nest. A stork, for example, spends the winter in Africa.",
-        "level11To12": "Bird migration is an adaptation to seasonal changes in the amount of food. Birds find their way by the Sun, the stars and the Earth's magnetic field, and many of them follow the same routes every year. Not all species migrate; some stay through the winter.",
+        "level8To10": "Such birds are called migratory. The insects and fruits they eat are gone in winter, so they fly to places where there are some. A stork, for example, spends the winter in Africa, and in spring it comes back to its nest to raise chicks.",
+        "level11To12": "Birds find their way by the Sun, the stars and the Earth's magnetic field, and many of them follow the same routes every year. Part of the knowledge of the route is inborn. Not all species migrate: some, like sparrows, stay through the winter.",
         "learningObjective": "The child knows that birds migrate to find food and that not all species migrate.",
         "quiz": [
-          {"kind": "multiple_choice", "prompt": "Why do some birds migrate in winter?", "options": ["To find food and warmer weather", "Because they are bored", "Because they cannot swim"], "correctIndex": 0},
-          {"kind": "true_false", "prompt": "All species of birds migrate.", "options": ["True", "False"], "correctIndex": 1}
+          {"kind": "multiple_choice", "prompt": "Why do some birds migrate in winter?", "options": ["To find food and warmer weather", "Because they are bored", "Because they cannot swim"], "correctIndex": 0, "layer": 1},
+          {"kind": "true_false", "prompt": "All species of birds migrate.", "options": ["True", "False"], "correctIndex": 1, "layer": 3},
+          {"kind": "multiple_choice", "prompt": "Where does a stork spend the winter?", "options": ["In Africa", "At the North Pole", "Under the ice"], "correctIndex": 0, "layer": 2}
         ]
       }
     },
     {
-      "category": "animals", "isFree": true, "ageBands": ["8-10"], "tags": ["bees", "honey"],
+      "category": "animals",
+      "isFree": true,
+      "ageBands": ["8-10"],
+      "tags": ["bees", "honey"],
       "source": {"citation": "Demo reference (not checked): Britannica Kids, Honeybee", "url": "https://kids.britannica.com/"},
       "mk": {
         "title": "Како пчелите прават мед?",
         "shortAnswer": "Пчелите собираат нектар од цвеќиња, го преработуваат во кошницата и го оставаат да се згусне во мед.",
         "level5To7": "Пчелите летаат од цвет до цвет и собираат слатка течност. Ја носат во кошницата, а таму од неа настанува мед.",
-        "level8To10": "Пчелите собираат нектар од цветови и го носат во кошницата во специјален стомак за нектар. Таму пчелите го предаваат од една на друга и го сушат со вентилирање со крилјата, додека не стане густ мед. Потоа го складираат во восочни ќелии.",
-        "level11To12": "Нектарот содржи многу вода и шеќери. Пчелите работнички го мешаат со ензими, а потоа со вентилирање со крилјата ја испаруваат водата додека не се згусне во мед, кој не се расипува лесно. Медот им е храна на пчелите, особено зиме, кога нема цвеќиња.",
+        "level8To10": "Пчелите го носат нектарот до кошницата во посебен стомак за нектар. Таму си го предаваат од една пчела на друга и го сушат со мавтање со крилјата додека не стане густ мед. Потоа го складираат во восочни ќелии.",
+        "level11To12": "Нектарот содржи многу вода и шеќери. Работничките пчели го мешаат со ензими што ги разградуваат шеќерите, и затоа медот тешко се расипува. Медот им е храна на пчелите, особено зиме кога нема цвеќиња.",
         "learningObjective": "Детето знае дека медот настанува од нектар што го собираат и преработуваат пчелите.",
         "quiz": [
-          {"kind": "multiple_choice", "prompt": "Од што пчелите прават мед?", "options": ["Од нектар", "Од трева", "Од вода и сол"], "correctIndex": 0},
-          {"kind": "true_false", "prompt": "Пчелите го складираат медот во восочни ќелии.", "options": ["Точно", "Неточно"], "correctIndex": 0}
+          {"kind": "multiple_choice", "prompt": "Од што пчелите прават мед?", "options": ["Од нектар", "Од трева", "Од вода и сол"], "correctIndex": 0, "layer": 1},
+          {"kind": "true_false", "prompt": "Пчелите го складираат медот во восочни ќелии.", "options": ["Точно", "Неточно"], "correctIndex": 0, "layer": 2},
+          {"kind": "multiple_choice", "prompt": "Што додаваат работничките пчели во нектарот?", "options": ["Ензими", "Песок", "Млеко"], "correctIndex": 0, "layer": 3}
         ]
       },
       "en": {
         "title": "How do bees make honey?",
         "shortAnswer": "Bees collect nectar from flowers, process it in the hive and let it thicken into honey.",
         "level5To7": "Bees fly from flower to flower and collect a sweet liquid. They carry it to the hive, and there it turns into honey.",
-        "level8To10": "Bees collect nectar from flowers and carry it to the hive in a special nectar stomach. There they pass it from one bee to another and dry it by fanning it with their wings until it becomes thick honey. Then they store it in wax cells.",
-        "level11To12": "Nectar contains a lot of water and sugars. Worker bees mix it with enzymes, and then they evaporate the water by fanning with their wings until it thickens into honey, which does not spoil easily. Honey is food for the bees, especially in winter, when there are no flowers.",
+        "level8To10": "Bees carry the nectar to the hive in a special nectar stomach. There they pass it from one bee to another and dry it by fanning it with their wings until it becomes thick honey. Then they store it in wax cells.",
+        "level11To12": "Nectar contains a lot of water and sugars. Worker bees mix it with enzymes that break down the sugars, and that is why honey does not spoil easily. Honey is food for the bees, especially in winter, when there are no flowers.",
         "learningObjective": "The child knows that honey is made from nectar that bees collect and process.",
         "quiz": [
-          {"kind": "multiple_choice", "prompt": "What do bees make honey from?", "options": ["From nectar", "From grass", "From water and salt"], "correctIndex": 0},
-          {"kind": "true_false", "prompt": "Bees store honey in wax cells.", "options": ["True", "False"], "correctIndex": 0}
+          {"kind": "multiple_choice", "prompt": "What do bees make honey from?", "options": ["From nectar", "From grass", "From water and salt"], "correctIndex": 0, "layer": 1},
+          {"kind": "true_false", "prompt": "Bees store honey in wax cells.", "options": ["True", "False"], "correctIndex": 0, "layer": 2},
+          {"kind": "multiple_choice", "prompt": "What do worker bees add to the nectar?", "options": ["Enzymes", "Sand", "Milk"], "correctIndex": 0, "layer": 3}
         ]
       }
     },
     {
-      "category": "animals", "isFree": false, "ageBands": ["5-7", "8-10"], "tags": ["cats"],
+      "category": "animals",
+      "isFree": false,
+      "ageBands": ["5-7", "8-10"],
+      "tags": ["cats"],
       "source": {"citation": "Demo reference (not checked): Britannica Kids, Domestic cat", "url": "https://kids.britannica.com/"},
       "mk": {
         "title": "Зошто мачките преат?",
         "shortAnswer": "Мачките најчесто преат кога се задоволни, но преат и кога се исплашени или болни, веројатно за да се смират.",
         "level5To7": "Мачката преде кога ѝ е добро, на пример кога ја галиш. Но понекогаш преде и кога ѝ е тешко, за да се смири.",
-        "level8To10": "Мачките преат со вибрации во гркланот. Најчесто тоа значи дека се задоволни, но преат и кога се исплашени, гладни или болни. Научниците мислат дека преењето може да им помага да се смират, а можеби и да закрепнат.",
-        "level11To12": "Преењето настанува со брзо стегање на мускулите во гркланот. Мачките го користат за комуникација, меѓу другото меѓу мачето и мајката. Научниците не се сигурни во сите причини, но претпоставуваат дека вибрациите можат да им помогнат да се смират, а можеби и да закрепнат, затоа што преат и кога се повредени.",
+        "level8To10": "Мачките преат со треперење во грлото. Најчесто тоа значи дека се задоволни, но преат и кога се исплашени, гладни или болни.",
+        "level11To12": "Преењето настанува кога мускулите во грлото многу брзо се стегаат и опуштаат. Мачките го користат и за да комуницираат, на пример малото маче со мајка си. Научниците не се сигурни за сите причини, но претпоставуваат дека вибрациите можат да помогнат и при закрепнување.",
         "learningObjective": "Детето знае дека мачките преат од различни причини и не само кога се среќни.",
         "quiz": [
-          {"kind": "multiple_choice", "prompt": "Кога мачките најчесто преат?", "options": ["Кога се задоволни", "Само кога спијат", "Само кога се лути"], "correctIndex": 0},
-          {"kind": "true_false", "prompt": "Мачките понекогаш преат и кога се исплашени или болни.", "options": ["Точно", "Неточно"], "correctIndex": 0}
+          {"kind": "multiple_choice", "prompt": "Кога мачките најчесто преат?", "options": ["Кога се задоволни", "Само кога спијат", "Само кога се лути"], "correctIndex": 0, "layer": 1},
+          {"kind": "true_false", "prompt": "Мачките понекогаш преат и кога се исплашени или болни.", "options": ["Точно", "Неточно"], "correctIndex": 0, "layer": 2},
+          {"kind": "true_false", "prompt": "Научниците ги знаат сите причини зошто мачките преат.", "options": ["Точно", "Неточно"], "correctIndex": 1, "layer": 3}
         ]
       },
       "en": {
         "title": "Why do cats purr?",
         "shortAnswer": "Cats usually purr when they are content, but they also purr when they are scared or sick, probably to calm themselves.",
         "level5To7": "A cat purrs when it feels good, for example when you pet it. But sometimes it purrs also when it is having a hard time, to calm down.",
-        "level8To10": "Cats purr with vibrations in their throat. Most often this means they are content, but they also purr when they are scared, hungry or sick. Scientists think purring may help them calm down, and maybe also to recover.",
-        "level11To12": "Purring happens with fast tightening of the muscles in the throat. Cats use it to communicate, among other things between a kitten and its mother. Scientists are not sure about all the reasons, but they suspect the vibrations can help cats calm down, and maybe also to recover, because cats purr when they are hurt too.",
+        "level8To10": "Cats purr with vibrations in their throat. Most often this means they are content, but they also purr when they are scared, hungry or sick.",
+        "level11To12": "Purring happens when the muscles in the throat tighten and relax very fast. Cats also use it to communicate, for example a kitten with its mother. Scientists are not sure about all the reasons, but they suspect the vibrations may also help with recovery.",
         "learningObjective": "The child knows that cats purr for different reasons and not only when they are happy.",
         "quiz": [
-          {"kind": "multiple_choice", "prompt": "When do cats most often purr?", "options": ["When they are content", "Only when they sleep", "Only when they are angry"], "correctIndex": 0},
-          {"kind": "true_false", "prompt": "Cats sometimes purr when they are scared or sick.", "options": ["True", "False"], "correctIndex": 0}
+          {"kind": "multiple_choice", "prompt": "When do cats most often purr?", "options": ["When they are content", "Only when they sleep", "Only when they are angry"], "correctIndex": 0, "layer": 1},
+          {"kind": "true_false", "prompt": "Cats sometimes purr when they are scared or sick.", "options": ["True", "False"], "correctIndex": 0, "layer": 2},
+          {"kind": "true_false", "prompt": "Scientists know every reason why cats purr.", "options": ["True", "False"], "correctIndex": 1, "layer": 3}
         ]
       }
     },
     {
-      "category": "animals", "isFree": false, "ageBands": ["8-10", "11-12"], "tags": ["chameleon", "colour"],
+      "category": "animals",
+      "isFree": false,
+      "ageBands": ["8-10", "11-12"],
+      "tags": ["chameleon", "colour"],
       "source": {"citation": "Demo reference (not checked): Britannica Kids, Chameleon", "url": "https://kids.britannica.com/"},
       "mk": {
         "title": "Како хамелеонот ја менува бојата?",
         "shortAnswer": "Кожата на хамелеонот има клетки со ситни кристали што ја менуваат светлината, па бојата се менува кога тој ќе ги разместува.",
         "level5To7": "Хамелеонот може да ја промени бојата на кожата. Тој тоа го прави кога е исплашен, лут или кога сака да им покаже нешто на другите хамелеони.",
-        "level8To10": "Во кожата на хамелеонот има клетки со ситни кристали. Кога хамелеонот ќе го промени растојанието меѓу кристалите, кожата одбива друга боја на светлина. Менувањето на бојата не служи само за криење, туку и за комуникација, расположение и регулирање на температурата.",
-        "level11To12": "Во кожата на хамелеонот има слој клетки со наноструктури од кристали на гванин. Кога кожата се истегнува или собира, растојанието меѓу кристалите се менува, па се менува и бојата на светлината што ја одбиваат. Истражувањата покажуваат дека бојата има повеќе улоги, а не само камуфлажа: комуникација со други хамелеони, расположение и температура.",
+        "level8To10": "Во кожата на хамелеонот има клетки со ситни кристали. Кога хамелеонот ќе го смени растојанието меѓу кристалите, кожата одбива светлина со друга боја.",
+        "level11To12": "Кристалите се направени од гванин, супстанца што ја има и во ДНК. Кога кожата се растегнува или собира, кристалите се разместуваат. Истражувањата покажуваат дека хамелеоните не ја менуваат бојата само за да се скријат, туку и за да ја регулираат температурата на телото.",
         "learningObjective": "Детето знае дека хамелеонот ја менува бојата поради кристали во кожата и дека тоа не е само камуфлажа.",
         "quiz": [
-          {"kind": "multiple_choice", "prompt": "Што му овозможува на хамелеонот да ја менува бојата?", "options": ["Ситни кристали во кожата", "Боја што ја пие", "Сенката во која стои"], "correctIndex": 0},
-          {"kind": "true_false", "prompt": "Хамелеонот ја менува бојата само за да се скрие.", "options": ["Точно", "Неточно"], "correctIndex": 1}
+          {"kind": "multiple_choice", "prompt": "Што му овозможува на хамелеонот да ја менува бојата?", "options": ["Ситни кристали во кожата", "Боја што ја пие", "Сенката во која стои"], "correctIndex": 0, "layer": 2},
+          {"kind": "true_false", "prompt": "Хамелеонот ја менува бојата само за да се скрие.", "options": ["Точно", "Неточно"], "correctIndex": 1, "layer": 1},
+          {"kind": "multiple_choice", "prompt": "Од што се направени кристалите во кожата на хамелеонот?", "options": ["Од гванин", "Од шеќер", "Од сол"], "correctIndex": 0, "layer": 3}
         ]
       },
       "en": {
         "title": "How does a chameleon change colour?",
         "shortAnswer": "A chameleon's skin has cells with tiny crystals that change the light, so the colour changes when it moves them.",
         "level5To7": "A chameleon can change the colour of its skin. It does this when it is scared, angry or when it wants to show something to other chameleons.",
-        "level8To10": "A chameleon's skin has cells with tiny crystals. When the chameleon changes the distance between the crystals, the skin reflects a different colour of light. Changing colour is not only for hiding, but also for communication, mood and controlling temperature.",
-        "level11To12": "A chameleon's skin has a layer of cells with nanostructures made of guanine crystals. When the skin stretches or tightens, the distance between the crystals changes, so the colour of the light they reflect changes too. Research shows that colour has several roles, not only camouflage: communication with other chameleons, mood and temperature.",
+        "level8To10": "A chameleon's skin has cells with tiny crystals. When the chameleon changes the distance between the crystals, the skin reflects light of a different colour.",
+        "level11To12": "The crystals are made of guanine, a substance that is also found in DNA. When the skin stretches or tightens, the crystals move apart or closer. Research shows that chameleons do not change colour only to hide, but also to control their body temperature.",
         "learningObjective": "The child knows that a chameleon changes colour because of crystals in its skin and that it is not only camouflage.",
         "quiz": [
-          {"kind": "multiple_choice", "prompt": "What lets a chameleon change colour?", "options": ["Tiny crystals in its skin", "Paint that it drinks", "The shade it stands in"], "correctIndex": 0},
-          {"kind": "true_false", "prompt": "A chameleon changes colour only to hide.", "options": ["True", "False"], "correctIndex": 1}
+          {"kind": "multiple_choice", "prompt": "What lets a chameleon change colour?", "options": ["Tiny crystals in its skin", "Paint that it drinks", "The shade it stands in"], "correctIndex": 0, "layer": 2},
+          {"kind": "true_false", "prompt": "A chameleon changes colour only to hide.", "options": ["True", "False"], "correctIndex": 1, "layer": 1},
+          {"kind": "multiple_choice", "prompt": "What are the crystals in a chameleon's skin made of?", "options": ["Of guanine", "Of sugar", "Of salt"], "correctIndex": 0, "layer": 3}
         ]
       }
     },
     {
-      "category": "body", "isFree": true, "ageBands": ["5-7", "8-10"], "tags": ["sleep"],
+      "category": "body",
+      "isFree": true,
+      "ageBands": ["5-7", "8-10"],
+      "tags": ["sleep"],
       "source": {"citation": "Demo reference (not checked): KidsHealth, Why we sleep", "url": "https://kidshealth.org/"},
       "mk": {
         "title": "Зошто спиеме?",
         "shortAnswer": "Додека спиеме, телото и мозокот се одмораат, растат и ги средуваат информациите што сме ги научиле.",
         "level5To7": "Кога спиеш, телото се одмора и расте. Мозокот исто така се одмора, па утрото си свеж и спремен да играш и да учиш.",
-        "level8To10": "Сонот му е потребен на целото тело. Додека спиеме, телото се обновува, а мозокот ги средува информациите од денот, па полесно го паметиме наученото. Децата имаат потреба од повеќе сон од возрасните.",
-        "level11To12": "Сонот е активен процес, а не само одмор. Во текот на ноќта мозокот се менува низ различни фази на сон, ги утврдува спомените и ги отстранува ненужните врски. Телото во тоа време излачува хормони за раст и ги поправа ткивата, а недостигот од сон влијае на вниманието, расположението и имунитетот.",
+        "level8To10": "Мозокот ги средува информациите од денот, па полесно помниме што сме научиле. Децата имаат потреба од повеќе сон отколку возрасните.",
+        "level11To12": "Спиењето не е само одмор, туку активен процес. Во текот на ноќта мозокот минува низ различни фази на сон, а во некои од нив се зајакнуваат важните врски и се отстрануваат непотребните. Во длабокиот сон се лачат хормони на раст, а недостигот од сон влијае на вниманието, расположението и имунитетот.",
         "learningObjective": "Детето знае дека спиењето му е потребно за одмор, раст и учење.",
         "quiz": [
-          {"kind": "multiple_choice", "prompt": "Што прави мозокот додека спиеме?", "options": ["Ги средува информациите од денот", "Целосно запира да работи", "Игра игри"], "correctIndex": 0},
-          {"kind": "true_false", "prompt": "Децата имаат потреба од повеќе сон од возрасните.", "options": ["Точно", "Неточно"], "correctIndex": 0},
-          {"kind": "true_false", "prompt": "Телото не расте додека спиеме.", "options": ["Точно", "Неточно"], "correctIndex": 1}
+          {"kind": "multiple_choice", "prompt": "Што прави мозокот додека спиеме?", "options": ["Ги средува информациите од денот", "Целосно запира да работи", "Игра игри"], "correctIndex": 0, "layer": 2},
+          {"kind": "true_false", "prompt": "Додека спиеме, мозокот минува низ различни фази на сон.", "options": ["Точно", "Неточно"], "correctIndex": 0, "layer": 3},
+          {"kind": "true_false", "prompt": "Телото не расте додека спиеме.", "options": ["Точно", "Неточно"], "correctIndex": 1, "layer": 1}
         ]
       },
       "en": {
         "title": "Why do we sleep?",
         "shortAnswer": "While we sleep, the body and the brain rest, grow and sort out the information we have learned.",
         "level5To7": "When you sleep, your body rests and grows. Your brain rests too, so in the morning you are fresh and ready to play and learn.",
-        "level8To10": "The whole body needs sleep. While we sleep, the body renews itself, and the brain sorts out the information from the day, so it is easier to remember what we learned. Children need more sleep than adults.",
-        "level11To12": "Sleep is an active process, not just rest. During the night the brain moves through different stages of sleep, strengthens memories and removes unneeded connections. In that time the body releases growth hormones and repairs tissue, and lack of sleep affects attention, mood and immunity.",
+        "level8To10": "The brain sorts out the information from the day, so it is easier to remember what we learned. Children need more sleep than adults.",
+        "level11To12": "Sleep is an active process, not just rest. During the night the brain moves through different stages of sleep, and in some of them the important connections are strengthened and the unneeded ones are removed. Growth hormones are released in deep sleep, and lack of sleep affects attention, mood and immunity.",
         "learningObjective": "The child knows that sleep is needed for rest, growth and learning.",
         "quiz": [
-          {"kind": "multiple_choice", "prompt": "What does the brain do while we sleep?", "options": ["It sorts out the information from the day", "It stops working completely", "It plays games"], "correctIndex": 0},
-          {"kind": "true_false", "prompt": "Children need more sleep than adults.", "options": ["True", "False"], "correctIndex": 0},
-          {"kind": "true_false", "prompt": "The body does not grow while we sleep.", "options": ["True", "False"], "correctIndex": 1}
+          {"kind": "multiple_choice", "prompt": "What does the brain do while we sleep?", "options": ["It sorts out the information from the day", "It stops working completely", "It plays games"], "correctIndex": 0, "layer": 2},
+          {"kind": "true_false", "prompt": "While we sleep, the brain moves through different stages of sleep.", "options": ["True", "False"], "correctIndex": 0, "layer": 3},
+          {"kind": "true_false", "prompt": "The body does not grow while we sleep.", "options": ["True", "False"], "correctIndex": 1, "layer": 1}
         ]
       }
     },
     {
-      "category": "body", "isFree": true, "ageBands": ["5-7", "8-10"], "tags": ["heart"],
+      "category": "body",
+      "isFree": true,
+      "ageBands": ["5-7", "8-10"],
+      "tags": ["heart"],
       "source": {"citation": "Demo reference (not checked): KidsHealth, Your heart", "url": "https://kidshealth.org/"},
       "mk": {
         "title": "Што прави срцето?",
         "shortAnswer": "Срцето е мускул што ја пумпа крвта низ целото тело.",
         "level5To7": "Срцето е мускул во градите. Тоа чука цело време и ја испраќа крвта низ целото тело. Ако ја ставиш раката на градите, можеш да го почувствуваш.",
-        "level8To10": "Срцето е мускул што работи како пумпа. Тоа ја испраќа крвта низ крвните садови до сите делови од телото. Крвта носи кислород и храна, а ги собира и отпадните материи. Кога трчаш, срцето чука побрзо затоа што мускулите бараат повеќе кислород.",
-        "level11To12": "Срцето има четири шуплини: две преткомори и две комори. Десната страна праќа крв до белите дробови каде таа прима кислород, а левата страна ја испраќа крвта богата со кислород низ телото. При физичка активност срцето чука побрзо за да им обезбеди на мускулите повеќе кислород.",
+        "level8To10": "Срцето работи како пумпа. Крвта ја праќа низ крвните садови до сите делови на телото. Крвта носи кислород и храна, а собира и отпадни материи. Кога трчаме, срцето чука побрзо, бидејќи мускулите имаат потреба од повеќе кислород.",
+        "level11To12": "Срцето има четири шуплини: две преткомори и две комори. Десната страна праќа крв до белите дробови, каде што зема кислород, а левата страна ја праќа крвта богата со кислород низ телото. Залистоците меѓу шуплините му дозволуваат на крвта да тече само напред.",
         "learningObjective": "Детето знае дека срцето е мускул што ја пумпа крвта и дека чука побрзо при движење.",
         "quiz": [
-          {"kind": "multiple_choice", "prompt": "Што прави срцето?", "options": ["Ја пумпа крвта", "Ја вари храната", "Ни помага да дишеме"], "correctIndex": 0},
-          {"kind": "true_false", "prompt": "Кога трчаме, срцето чука побрзо.", "options": ["Точно", "Неточно"], "correctIndex": 0}
+          {"kind": "multiple_choice", "prompt": "Што прави срцето?", "options": ["Ја пумпа крвта", "Ја вари храната", "Ни помага да дишеме"], "correctIndex": 0, "layer": 1},
+          {"kind": "true_false", "prompt": "Кога трчаме, срцето чука побрзо.", "options": ["Точно", "Неточно"], "correctIndex": 0, "layer": 2},
+          {"kind": "multiple_choice", "prompt": "Која страна од срцето праќа крв до белите дробови?", "options": ["Десната", "Левата", "Ниту една"], "correctIndex": 0, "layer": 3}
         ]
       },
       "en": {
         "title": "What does the heart do?",
         "shortAnswer": "The heart is a muscle that pumps blood through the whole body.",
         "level5To7": "The heart is a muscle in your chest. It beats all the time and sends blood through your whole body. If you put your hand on your chest, you can feel it.",
-        "level8To10": "The heart is a muscle that works like a pump. It sends blood through blood vessels to all parts of the body. The blood carries oxygen and food, and it also collects waste. When you run, the heart beats faster because the muscles need more oxygen.",
-        "level11To12": "The heart has four chambers: two atria and two ventricles. The right side sends blood to the lungs, where it takes in oxygen, and the left side sends the oxygen-rich blood through the body. During physical activity the heart beats faster to give the muscles more oxygen.",
+        "level8To10": "The heart works like a pump. It sends blood through blood vessels to all parts of the body. The blood carries oxygen and food, and it also collects waste. When we run, the heart beats faster because the muscles need more oxygen.",
+        "level11To12": "The heart has four chambers: two atria and two ventricles. The right side sends blood to the lungs, where it takes in oxygen, and the left side sends the oxygen-rich blood through the body. Valves between the chambers let the blood flow only forward.",
         "learningObjective": "The child knows that the heart is a muscle that pumps blood and that it beats faster during movement.",
         "quiz": [
-          {"kind": "multiple_choice", "prompt": "What does the heart do?", "options": ["It pumps blood", "It digests food", "It helps us breathe"], "correctIndex": 0},
-          {"kind": "true_false", "prompt": "When we run, the heart beats faster.", "options": ["True", "False"], "correctIndex": 0}
+          {"kind": "multiple_choice", "prompt": "What does the heart do?", "options": ["It pumps blood", "It digests food", "It helps us breathe"], "correctIndex": 0, "layer": 1},
+          {"kind": "true_false", "prompt": "When we run, the heart beats faster.", "options": ["True", "False"], "correctIndex": 0, "layer": 2},
+          {"kind": "multiple_choice", "prompt": "Which side of the heart sends blood to the lungs?", "options": ["The right side", "The left side", "Neither side"], "correctIndex": 0, "layer": 3}
         ]
       }
     },
     {
-      "category": "body", "isFree": false, "ageBands": ["8-10", "11-12"], "tags": ["skin", "goosebumps"],
+      "category": "body",
+      "isFree": false,
+      "ageBands": ["8-10", "11-12"],
+      "tags": ["skin", "goosebumps"],
       "source": {"citation": "Demo reference (not checked): Britannica Kids, Goose bumps", "url": "https://kids.britannica.com/"},
       "mk": {
         "title": "Зошто добиваме најежување?",
         "shortAnswer": "Најежувањето е рефлекс на кожата кога ни е студено или кога силно ќе почувствуваме нешто, на пример страв или возбуда.",
         "level5To7": "Кога ти е студено или кога се исплашиш, влакненцата на кожата ти се исправаат и кожата добива ситни испупчувања.",
-        "level8To10": "Под кожата има ситни мускулчиња поврзани со влакненцата. Кога ни е студено или кога доживуваме силна емоција, тие се стегаат и влакненцата се исправаат, а на кожата се појавуваат ситни испупчувања. Тоа е рефлекс што не можеме да го контролираме.",
-        "level11To12": "Најежувањето го предизвикува симпатичкиот нервен систем: ситните мускули што се закачени за влакненцата се стегаат и ги исправаат. Кај нашите предци со густа влакнеста покривка тоа им помагало да задржат топлина или да изгледаат поголеми, а кај луѓето останало како рефлекс што се јавува при студ и силни емоции.",
+        "level8To10": "Под кожата има ситни мускули закачени за влакненцата. Кога ни е студено или чувствуваме силна емоција, како возбуда, тие се стегаат и ги креваат влакненцата. Тоа е рефлекс што не можеме да го контролираме.",
+        "level11To12": "Најежувањето го управува симпатичкиот нервен систем. Кај нашите предци со густа влакнеста облина тоа помагало да се загреат или да изгледаат поголеми, а кај луѓето останало како рефлекс.",
         "learningObjective": "Детето знае дека најежувањето е рефлекс на кожата кој не се контролира и може да се јави од студ или емоција.",
         "quiz": [
-          {"kind": "multiple_choice", "prompt": "Што се случува со влакненцата при најежување?", "options": ["Се исправаат", "Паѓаат", "Стануваат подолги"], "correctIndex": 0},
-          {"kind": "true_false", "prompt": "Најежувањето може да се јави и од силна емоција.", "options": ["Точно", "Неточно"], "correctIndex": 0}
+          {"kind": "multiple_choice", "prompt": "Што се случува со влакненцата при најежување?", "options": ["Се исправаат", "Паѓаат", "Стануваат подолги"], "correctIndex": 0, "layer": 1},
+          {"kind": "true_false", "prompt": "Најежувањето може да се јави и од силна емоција.", "options": ["Точно", "Неточно"], "correctIndex": 0, "layer": 1},
+          {"kind": "true_false", "prompt": "Најежувањето некогаш им помагало на нашите предци да изгледаат поголеми.", "options": ["Точно", "Неточно"], "correctIndex": 0, "layer": 3}
         ]
       },
       "en": {
         "title": "Why do we get goosebumps?",
         "shortAnswer": "Goosebumps are a reflex of the skin when we are cold or when we feel something strongly, for example fear or excitement.",
         "level5To7": "When you are cold or when you get scared, the tiny hairs on your skin stand up and the skin gets small bumps.",
-        "level8To10": "Under the skin there are tiny muscles connected to the hairs. When we are cold or when we feel a strong emotion, they tighten and the hairs stand up, and small bumps appear on the skin. This is a reflex that we cannot control.",
-        "level11To12": "Goosebumps are caused by the sympathetic nervous system: the tiny muscles attached to the hairs tighten and make them stand up. In our ancestors with thick body hair this helped them keep warm or look bigger, and in humans it remained as a reflex that appears with cold and strong emotions.",
+        "level8To10": "Under the skin there are tiny muscles attached to the hairs. When we are cold or feel a strong emotion, such as excitement, they tighten and pull the hairs up. This is a reflex that we cannot control.",
+        "level11To12": "Goosebumps are controlled by the sympathetic nervous system. In our ancestors with thick body hair this helped them keep warm or look bigger, and in humans it remained as a reflex.",
         "learningObjective": "The child knows that goosebumps are a reflex of the skin that cannot be controlled and can come from cold or emotion.",
         "quiz": [
-          {"kind": "multiple_choice", "prompt": "What happens to the hairs during goosebumps?", "options": ["They stand up", "They fall out", "They grow longer"], "correctIndex": 0},
-          {"kind": "true_false", "prompt": "Goosebumps can also come from a strong emotion.", "options": ["True", "False"], "correctIndex": 0}
+          {"kind": "multiple_choice", "prompt": "What happens to the hairs during goosebumps?", "options": ["They stand up", "They fall out", "They grow longer"], "correctIndex": 0, "layer": 1},
+          {"kind": "true_false", "prompt": "Goosebumps can also come from a strong emotion.", "options": ["True", "False"], "correctIndex": 0, "layer": 1},
+          {"kind": "true_false", "prompt": "Goosebumps once helped our ancestors look bigger.", "options": ["True", "False"], "correctIndex": 0, "layer": 3}
         ]
       }
     },
     {
-      "category": "body", "isFree": false, "ageBands": ["11-12"], "tags": ["immune-system", "vaccines"],
+      "category": "body",
+      "isFree": false,
+      "ageBands": ["11-12"],
+      "tags": ["immune-system", "vaccines"],
       "source": {"citation": "Demo reference (not checked): WHO, Vaccines and immunization", "url": "https://www.who.int/"},
       "mk": {
         "title": "Како вакцините му помагаат на телото?",
         "shortAnswer": "Вакцината го учи имуниот систем да препознае предизвикувач на болест однапред, па телото побрзо и посигурно се брани ако се сретне со него.",
-        "level5To7": "Вакцината му помага на телото да научи како да се брани од одредена болест, пред да се разболиме.",
-        "level8To10": "Вакцината му помага на телото да научи како да се брани од одредена болест, пред да се разболиме.",
-        "level11To12": "Вакцината содржи ослабена или убиена форма на предизвикувачот, или негов дел, што не може да нè разболи сериозно. Имуниот систем го препознава како туѓ и создава антитела и клетки на меморија. Ако подоцна се сретнеме со вистинскиот предизвикувач, одговорот на телото е побрз и посилен. Вакцинирањето заштитува и други луѓе, особено оние што не можат да се вакцинираат.",
+        "level5To7": "Вакцината му помага на телото да вежба. Му покажува безопасен примерок од предизвикувачот на болеста, па телото учи како да се брани пред да се разболиме.",
+        "level8To10": "Вакцината содржи ослабена или убиена клица, или само дел од неа, што не може сериозно да нѐ разболи. Одбранбениот систем на телото, имунитетот, ја препознава како туѓа и создава антитела.",
+        "level11To12": "Имунитетот создава и мемориски клетки што ја паметат клицата. Ако подоцна ја сретнеме вистинската клица, одговорот на телото е побрз и посилен. Вакцинацијата штити и други луѓе, особено оние што не можат да се вакцинираат, бидејќи болеста потешко се шири.",
         "learningObjective": "Детето знае дека вакцините го тренираат имуниот систем однапред и дека не ја предизвикуваат болеста.",
         "quiz": [
-          {"kind": "multiple_choice", "prompt": "Што му овозможува вакцината на имуниот систем?", "options": ["Однапред да научи да препознава предизвикувач на болест", "Да запре да работи", "Да расте како мускул"], "correctIndex": 0},
-          {"kind": "true_false", "prompt": "Вакцината содржи опасна количина од предизвикувачот на болеста.", "options": ["Точно", "Неточно"], "correctIndex": 1}
+          {"kind": "multiple_choice", "prompt": "Што му овозможува вакцината на имуниот систем?", "options": ["Однапред да научи да препознава предизвикувач на болест", "Да запре да работи", "Да расте како мускул"], "correctIndex": 0, "layer": 1},
+          {"kind": "true_false", "prompt": "Вакцината содржи опасна количина од предизвикувачот на болеста.", "options": ["Точно", "Неточно"], "correctIndex": 1, "layer": 2},
+          {"kind": "true_false", "prompt": "Вакцинацијата може да штити и луѓе што не можат да се вакцинираат.", "options": ["Точно", "Неточно"], "correctIndex": 0, "layer": 3}
         ]
       },
       "en": {
         "title": "How do vaccines help the body?",
         "shortAnswer": "A vaccine teaches the immune system to recognise a disease-causing germ in advance, so the body defends itself faster and more reliably if it meets the germ.",
-        "level5To7": "A vaccine helps the body learn how to defend itself against a certain disease, before we get sick.",
-        "level8To10": "A vaccine helps the body learn how to defend itself against a certain disease, before we get sick.",
-        "level11To12": "A vaccine contains a weakened or killed form of the germ, or a part of it, that cannot make us seriously ill. The immune system recognises it as foreign and makes antibodies and memory cells. If we later meet the real germ, the body's response is faster and stronger. Vaccination also protects other people, especially those who cannot be vaccinated.",
+        "level5To7": "A vaccine helps the body practise. It shows the body a harmless sample of the germ that causes a disease, so the body learns how to defend itself before we get sick.",
+        "level8To10": "A vaccine contains a weakened or killed germ, or only a part of it, that cannot make us seriously ill. The body's defence system, the immune system, recognises it as foreign and makes antibodies.",
+        "level11To12": "The immune system also makes memory cells that remember the germ. If we later meet the real germ, the body's response is faster and stronger. Vaccination also protects other people, especially those who cannot be vaccinated, because the disease spreads less easily.",
         "learningObjective": "The child knows that vaccines train the immune system in advance and that they do not cause the disease.",
         "quiz": [
-          {"kind": "multiple_choice", "prompt": "What does a vaccine let the immune system do?", "options": ["Learn in advance to recognise a germ", "Stop working", "Grow like a muscle"], "correctIndex": 0},
-          {"kind": "true_false", "prompt": "A vaccine contains a dangerous amount of the germ that causes the disease.", "options": ["True", "False"], "correctIndex": 1}
+          {"kind": "multiple_choice", "prompt": "What does a vaccine let the immune system do?", "options": ["Learn in advance to recognise a germ", "Stop working", "Grow like a muscle"], "correctIndex": 0, "layer": 1},
+          {"kind": "true_false", "prompt": "A vaccine contains a dangerous amount of the germ that causes the disease.", "options": ["True", "False"], "correctIndex": 1, "layer": 2},
+          {"kind": "true_false", "prompt": "Vaccination can also protect people who cannot be vaccinated.", "options": ["True", "False"], "correctIndex": 0, "layer": 3}
         ]
       }
     },
     {
-      "category": "weather", "isFree": true, "ageBands": ["5-7", "8-10"], "tags": ["rain", "water-cycle"],
+      "category": "weather",
+      "isFree": true,
+      "ageBands": ["5-7", "8-10"],
+      "tags": ["rain", "water-cycle"],
       "source": {"citation": "Demo reference (not checked): NASA Space Place, Water cycle", "url": "https://spaceplace.nasa.gov/"},
       "mk": {
         "title": "Зошто врне дожд?",
         "shortAnswer": "Сонцето ја загрева водата, таа се издига како пареа, во облаците се претвора во капки, а кога капките ќе станат тешки, паѓаат како дожд.",
         "level5To7": "Сонцето ја загрева водата од морињата и реките, и таа се качува во небото. Таму станува облак. Кога облакот ќе стане многу тежок, водата паѓа како дожд.",
-        "level8To10": "Сонцето ја загрева водата и таа испарува како невидлива пареа. Високо во воздухот е ладно, па пареата се кондензира во ситни капки што го сочинуваат облакот. Кога капките ќе се споат и ќе станат тешки, паѓаат на земјата како дожд. Тоа е дел од кружењето на водата.",
-        "level11To12": "Водата испарува, топлиот воздух се издига и се лади, а водената пареа се кондензира околу ситни честички прашина во капки. Кога капките во облакот ќе се спојат и ќе станат премногу тешки за воздухот да ги држи, паѓаат како дожд. Тоа е дел од кружењето на водата: испарување, кондензација, врнежи и повторно собирање во реки и мориња.",
+        "level8To10": "Кога Сонцето ја загрева водата, таа испарува и станува невидлива водена пареа. Високо во воздухот е ладно, па пареата се кондензира во ситни капки што го сочинуваат облакот.",
+        "level11To12": "Пареата се кондензира околу ситни честички прашина. Топлиот воздух се крева и се лади, а капките во облакот се спојуваат сè додека не станат претешки за воздухот да ги држи. Целиот пат се вика кружен тек на водата: испарување, кондензација, врнежи и повторно собирање во реки и мориња.",
         "learningObjective": "Детето знае дека дождот е дел од кружењето на водата.",
         "quiz": [
-          {"kind": "multiple_choice", "prompt": "Што ја загрева водата за да испарува?", "options": ["Сонцето", "Месечината", "Ветерот"], "correctIndex": 0},
-          {"kind": "true_false", "prompt": "Облаците се направени од ситни капки вода.", "options": ["Точно", "Неточно"], "correctIndex": 0}
+          {"kind": "multiple_choice", "prompt": "Што ја загрева водата за да испарува?", "options": ["Сонцето", "Месечината", "Ветерот"], "correctIndex": 0, "layer": 1},
+          {"kind": "true_false", "prompt": "Облаците се направени од ситни капки вода.", "options": ["Точно", "Неточно"], "correctIndex": 0, "layer": 2},
+          {"kind": "multiple_choice", "prompt": "Како се вика целиот пат на водата од море до облак и назад?", "options": ["Кружен тек на водата", "Дождовно тркало", "Облачен пат"], "correctIndex": 0, "layer": 3}
         ]
       },
       "en": {
         "title": "Why does it rain?",
         "shortAnswer": "The Sun warms water, it rises as vapour, turns into drops in the clouds, and when the drops get heavy, they fall as rain.",
         "level5To7": "The Sun warms the water from the seas and rivers, and it goes up into the sky. There it becomes a cloud. When the cloud gets very heavy, the water falls as rain.",
-        "level8To10": "The Sun warms the water and it evaporates as invisible vapour. High in the air it is cold, so the vapour condenses into tiny drops that make up the cloud. When the drops join together and get heavy, they fall to the ground as rain. This is part of the water cycle.",
-        "level11To12": "Water evaporates, warm air rises and cools, and the water vapour condenses around tiny dust particles into drops. When the drops in a cloud join and become too heavy for the air to hold, they fall as rain. This is part of the water cycle: evaporation, condensation, precipitation and collection again in rivers and seas.",
+        "level8To10": "When the Sun warms the water, it evaporates and becomes invisible water vapour. High in the air it is cold, so the vapour condenses into tiny drops that make up the cloud.",
+        "level11To12": "The vapour condenses around tiny dust particles. Warm air rises and cools, and the drops in a cloud join together until they become too heavy for the air to hold. The whole journey is called the water cycle: evaporation, condensation, precipitation and collection again in rivers and seas.",
         "learningObjective": "The child knows that rain is part of the water cycle.",
         "quiz": [
-          {"kind": "multiple_choice", "prompt": "What warms the water so that it evaporates?", "options": ["The Sun", "The Moon", "The wind"], "correctIndex": 0},
-          {"kind": "true_false", "prompt": "Clouds are made of tiny drops of water.", "options": ["True", "False"], "correctIndex": 0}
+          {"kind": "multiple_choice", "prompt": "What warms the water so that it evaporates?", "options": ["The Sun", "The Moon", "The wind"], "correctIndex": 0, "layer": 1},
+          {"kind": "true_false", "prompt": "Clouds are made of tiny drops of water.", "options": ["True", "False"], "correctIndex": 0, "layer": 2},
+          {"kind": "multiple_choice", "prompt": "What is the whole journey of water from the sea to a cloud and back called?", "options": ["The water cycle", "The rain wheel", "The cloud road"], "correctIndex": 0, "layer": 3}
         ]
       }
     },
     {
-      "category": "weather", "isFree": true, "ageBands": ["5-7", "8-10"], "tags": ["rainbow", "light"],
+      "category": "weather",
+      "isFree": true,
+      "ageBands": ["5-7", "8-10"],
+      "tags": ["rainbow", "light"],
       "source": {"citation": "Demo reference (not checked): NASA Space Place, Rainbows", "url": "https://spaceplace.nasa.gov/"},
       "mk": {
         "title": "Како настанува виножитото?",
         "shortAnswer": "Виножитото настанува кога сончевата светлина минува низ капки дожд и се разложува на боите.",
         "level5To7": "Кога сонцето сјае, а во воздухот има капки дожд, светлината минува низ капките и се раздвојува на шарени бои. Така се појавува виножито.",
-        "level8To10": "Сончевата светлина изгледа бела, но во неа се кријат сите бои. Кога минува низ капка дожд, светлината се прекршува, се одбива од задната страна на капката и излегува разложена на бои. Виножитото го гледаме кога Сонцето е зад нас, а дождот пред нас.",
-        "level11To12": "Белата светлина се состои од зраци со различни бранови должини. Кога влегува во капка дожд, се прекршува, при што секоја боја под малку различен агол. Потоа се одбива од задниот дел на капката и повторно се прекршува кога излегува. Така милиони капки создаваат лак со црвена боја однадвор и виолетова одвнатре, гледан од позицијата на набљудувачот.",
+        "level8To10": "Сончевата светлина изгледа бела, но во неа се скриени сите бои. Кога минува низ дождовна капка, светлината се свиткува, се одбива од задниот дел на капката и излегува поделена на бои. Виножито гледаме кога Сонцето е зад нас, а дождот пред нас.",
+        "level11To12": "Белата светлина е составена од зраци со различни бранови должини, и секоја боја се свиткува под малку различен агол. Милиони капки заедно создаваат лак со црвената боја однадвор и виолетовата однатре. Секој набљудувач гледа свое виножито, а од авион понекогаш може да се види цел круг.",
         "learningObjective": "Детето знае дека виножитото настанува од светлина и капки вода.",
         "quiz": [
-          {"kind": "multiple_choice", "prompt": "Што е потребно за да се појави виножито?", "options": ["Сончева светлина и капки дожд", "Снег и ветер", "Само облаци"], "correctIndex": 0},
-          {"kind": "true_false", "prompt": "Белата сончева светлина во себе ги содржи сите бои.", "options": ["Точно", "Неточно"], "correctIndex": 0}
+          {"kind": "multiple_choice", "prompt": "Што е потребно за да се појави виножито?", "options": ["Сончева светлина и капки дожд", "Снег и ветер", "Само облаци"], "correctIndex": 0, "layer": 1},
+          {"kind": "true_false", "prompt": "Белата сончева светлина во себе ги содржи сите бои.", "options": ["Точно", "Неточно"], "correctIndex": 0, "layer": 2},
+          {"kind": "multiple_choice", "prompt": "Која боја е однадвор на лакот на виножитото?", "options": ["Црвената", "Виолетовата", "Зелената"], "correctIndex": 0, "layer": 3}
         ]
       },
       "en": {
@@ -395,83 +462,98 @@
         "shortAnswer": "A rainbow forms when sunlight passes through raindrops and splits into colours.",
         "level5To7": "When the sun is shining and there are raindrops in the air, the light passes through the drops and splits into bright colours. This is how a rainbow appears.",
         "level8To10": "Sunlight looks white, but all the colours are hidden in it. When it passes through a raindrop, the light bends, bounces off the back of the drop and comes out split into colours. We see a rainbow when the Sun is behind us and the rain is in front of us.",
-        "level11To12": "White light is made of rays with different wavelengths. When it enters a raindrop, it bends, and each colour bends at a slightly different angle. Then it reflects off the back of the drop and bends again as it leaves. So millions of drops make an arc with red on the outside and violet on the inside, as seen from the position of the observer.",
+        "level11To12": "White light is made of rays with different wavelengths, and each colour bends at a slightly different angle. Millions of drops together make an arc with red on the outside and violet on the inside. Every observer sees their own rainbow, and from an airplane a full circle can sometimes be seen.",
         "learningObjective": "The child knows that a rainbow comes from light and drops of water.",
         "quiz": [
-          {"kind": "multiple_choice", "prompt": "What is needed for a rainbow to appear?", "options": ["Sunlight and raindrops", "Snow and wind", "Only clouds"], "correctIndex": 0},
-          {"kind": "true_false", "prompt": "White sunlight contains all the colours.", "options": ["True", "False"], "correctIndex": 0}
+          {"kind": "multiple_choice", "prompt": "What is needed for a rainbow to appear?", "options": ["Sunlight and raindrops", "Snow and wind", "Only clouds"], "correctIndex": 0, "layer": 1},
+          {"kind": "true_false", "prompt": "White sunlight contains all the colours.", "options": ["True", "False"], "correctIndex": 0, "layer": 2},
+          {"kind": "multiple_choice", "prompt": "Which colour is on the outside of a rainbow's arc?", "options": ["Red", "Violet", "Green"], "correctIndex": 0, "layer": 3}
         ]
       }
     },
     {
-      "category": "weather", "isFree": false, "ageBands": ["8-10", "11-12"], "tags": ["thunder", "lightning"],
+      "category": "weather",
+      "isFree": false,
+      "ageBands": ["8-10", "11-12"],
+      "tags": ["thunder", "lightning"],
       "source": {"citation": "Demo reference (not checked): NOAA, Lightning safety and science", "url": "https://www.noaa.gov/"},
       "mk": {
         "title": "Што предизвикува грмотевици и молњи?",
         "shortAnswer": "Молњата е огромна електрична искра во облак, а громот е звукот што го прави кога воздухот околу неа нагло се загрева.",
         "level5To7": "Во големите темни облаци се собира електрична енергија. Кога таа ќе скокне, гледаме молња и слушаме грмотевица.",
-        "level8To10": "Во бурни облаци ситните капки и ледени кристали се триат и собираат електричен полнеж. Кога полнежот ќе стане премногу голем, се ослободува како електрична искра, што е молња. Молњата нагло го загрева воздухот, а тој се шири и создава звук, громот. Светлината патува побрзо од звукот, па прво ја гледаме молњата, а потоа го слушаме громот.",
-        "level11To12": "Во кумулонимбус облак судирите меѓу ледени честички и капки одвојуваат електрични полнежи, па горниот и долниот дел од облакот добиваат различен полнеж. Кога напонот ќе премине граница, воздухот се јонизира и тече голема струја, молња. Воздухот околу неа се загрева многу брзо и експлодира на ширина, а тоа е ударниот бран што го слушаме како гром. Затоа што звукот е многу побавен од светлината, меѓу молњата и громот има пауза.",
+        "level8To10": "Во бурните облаци ситни капки и ледени кристали се триат еден од друг и собираат електричен полнеж. Кога полнежот ќе стане преголем, се ослободува како електрична искра: тоа е молњата. Молњата одеднаш го загрева воздухот, воздухот се шири и создава звук, громот. Светлината патува побрзо од звукот, па прво ја гледаме молњата, а потоа го слушаме громот.",
+        "level11To12": "Во облак кумулонимбус, судирите на ледени честички и капки ги раздвојуваат електричните полнежи, па горниот и долниот дел на облакот добиваат различни полнежи. Кога напонот ќе премине граница, воздухот се јонизира и тече голема струја. Воздухот околу неа се загрева побрзо отколку што може да се шири, и тоа е ударниот бран што го слушаме. Молњата може да удри и од облак кон земја.",
         "learningObjective": "Детето знае дека молњата е електрично празнење, а громот е звукот од загреаниот воздух.",
         "quiz": [
-          {"kind": "multiple_choice", "prompt": "Што слушаме како гром?", "options": ["Звук од воздух што нагло се загрева", "Облаци што се судираат како камења", "Ветер во дрвјата"], "correctIndex": 0},
-          {"kind": "true_false", "prompt": "Светлината патува побрзо од звукот.", "options": ["Точно", "Неточно"], "correctIndex": 0}
+          {"kind": "multiple_choice", "prompt": "Што слушаме како гром?", "options": ["Звук од воздух што нагло се загрева", "Облаци што се судираат како камења", "Ветер во дрвјата"], "correctIndex": 0, "layer": 2},
+          {"kind": "true_false", "prompt": "Светлината патува побрзо од звукот.", "options": ["Точно", "Неточно"], "correctIndex": 0, "layer": 2},
+          {"kind": "multiple_choice", "prompt": "Што гледаме кога електричеството во облакот ќе скокне?", "options": ["Молња", "Виножито", "Снег"], "correctIndex": 0, "layer": 1}
         ]
       },
       "en": {
         "title": "What causes thunder and lightning?",
         "shortAnswer": "Lightning is a huge electric spark in a cloud, and thunder is the sound it makes when the air around it suddenly heats up.",
         "level5To7": "Electricity builds up in big dark clouds. When it jumps, we see lightning and hear thunder.",
-        "level8To10": "In stormy clouds, tiny drops and ice crystals rub against each other and collect an electric charge. When the charge gets too big, it is released as an electric spark, which is lightning. Lightning suddenly heats the air, and the air expands and makes a sound, thunder. Light travels faster than sound, so we first see the lightning and then hear the thunder.",
-        "level11To12": "In a cumulonimbus cloud, collisions between ice particles and drops separate electric charges, so the upper and lower parts of the cloud get different charges. When the voltage passes a limit, the air becomes ionised and a large current flows, which is lightning. The air around it heats up very fast and expands outwards, and this is the shock wave we hear as thunder. Because sound is much slower than light, there is a pause between the lightning and the thunder.",
+        "level8To10": "In stormy clouds, tiny drops and ice crystals rub against each other and collect an electric charge. When the charge gets too big, it is released as an electric spark: that is lightning. Lightning suddenly heats the air, the air expands and makes a sound, the thunder. Light travels faster than sound, so we first see the lightning and then hear the thunder.",
+        "level11To12": "In a cumulonimbus cloud, collisions between ice particles and drops separate electric charges, so the upper and lower parts of the cloud get different charges. When the voltage passes a limit, the air becomes ionised and a large current flows. The air around it heats up faster than it can expand, and this is the shock wave we hear. Lightning can also strike from a cloud to the ground.",
         "learningObjective": "The child knows that lightning is an electric discharge and that thunder is the sound of the heated air.",
         "quiz": [
-          {"kind": "multiple_choice", "prompt": "What do we hear as thunder?", "options": ["The sound of air that suddenly heats up", "Clouds crashing like rocks", "Wind in the trees"], "correctIndex": 0},
-          {"kind": "true_false", "prompt": "Light travels faster than sound.", "options": ["True", "False"], "correctIndex": 0}
+          {"kind": "multiple_choice", "prompt": "What do we hear as thunder?", "options": ["The sound of air that suddenly heats up", "Clouds crashing like rocks", "Wind in the trees"], "correctIndex": 0, "layer": 2},
+          {"kind": "true_false", "prompt": "Light travels faster than sound.", "options": ["True", "False"], "correctIndex": 0, "layer": 2},
+          {"kind": "multiple_choice", "prompt": "What do we see when the electricity in a cloud jumps?", "options": ["Lightning", "A rainbow", "Snow"], "correctIndex": 0, "layer": 1}
         ]
       }
     },
     {
-      "category": "weather", "isFree": false, "ageBands": ["5-7", "8-10"], "tags": ["snow"],
+      "category": "weather",
+      "isFree": false,
+      "ageBands": ["5-7", "8-10"],
+      "tags": ["snow"],
       "source": {"citation": "Demo reference (not checked): NOAA SciJinks, How does snow form", "url": "https://scijinks.gov/"},
       "mk": {
         "title": "Од што е направен снегот?",
         "shortAnswer": "Снегот е направен од ситни ледени кристали што се создаваат во облаците кога е многу студено.",
         "level5To7": "Кога е многу студено, во облаците се прават ситни ледени кристали. Тие се спојуваат во снегулки и паѓаат на земјата како снег.",
-        "level8To10": "Кога во облакот температурата е многу ниска, водената пареа се претвора во ситни ледени кристали. Кристалите растат и се спојуваат во снегулки. Ако воздухот меѓу облакот и земјата е доволно студен, снегулките стигнуваат до земјата како снег. Секоја снегулка има убав симетричен облик.",
-        "level11To12": "Снегулките се формираат кога водената пареа директно се претвора во мраз околу ситна честичка во облакот. Заради структурата на молекулите на водата, кристалите растат со шестоаголна симетрија, па снегулките имаат шест краци. Дали ќе падне снег или дожд зависи од температурата на воздухот по целиот пат до земјата.",
+        "level8To10": "Кога температурата во облакот е многу ниска, водената пареа се претвора во ситни ледени кристали што растат и се спојуваат во снегулки. Ако воздухот меѓу облакот и земјата е доволно студен, снегулките стигнуваат како снег, а инаку се топат и паѓаат како дожд.",
+        "level11To12": "Водената пареа се претвора директно во мраз околу ситна честичка во облакот. Поради градбата на молекулите на водата, кристалите растат со шестоаголна симетрија, па снегулките имаат шест краци, а речиси секоја има свој облик.",
         "learningObjective": "Детето знае дека снегот се состои од ледени кристали што настануваат во облаци.",
         "quiz": [
-          {"kind": "multiple_choice", "prompt": "Од што е направен снегот?", "options": ["Од ледени кристали", "Од бел песок", "Од мов"], "correctIndex": 0},
-          {"kind": "true_false", "prompt": "Снегулките се направени од мраз.", "options": ["Точно", "Неточно"], "correctIndex": 0}
+          {"kind": "multiple_choice", "prompt": "Од што е направен снегот?", "options": ["Од ледени кристали", "Од бел песок", "Од мов"], "correctIndex": 0, "layer": 1},
+          {"kind": "true_false", "prompt": "Снегулките секогаш стигнуваат до земјата како снег, дури и во топол воздух.", "options": ["Точно", "Неточно"], "correctIndex": 1, "layer": 2},
+          {"kind": "multiple_choice", "prompt": "Каква симетрија имаат кристалите на снегулките?", "options": ["Шестоаголна", "Квадратна", "Кружна"], "correctIndex": 0, "layer": 3}
         ]
       },
       "en": {
         "title": "What is snow made of?",
         "shortAnswer": "Snow is made of tiny ice crystals that form in clouds when it is very cold.",
         "level5To7": "When it is very cold, tiny ice crystals form in the clouds. They join into snowflakes and fall to the ground as snow.",
-        "level8To10": "When the temperature in a cloud is very low, water vapour turns into tiny ice crystals. The crystals grow and join into snowflakes. If the air between the cloud and the ground is cold enough, the snowflakes reach the ground as snow. Every snowflake has a beautiful symmetrical shape.",
-        "level11To12": "Snowflakes form when water vapour turns straight into ice around a tiny particle in the cloud. Because of the structure of water molecules, the crystals grow with hexagonal symmetry, so snowflakes have six arms. Whether snow or rain falls depends on the air temperature all the way down to the ground.",
+        "level8To10": "When the temperature in a cloud is very low, water vapour turns into tiny ice crystals that grow and join into snowflakes. If the air between the cloud and the ground is cold enough, the snowflakes arrive as snow, and otherwise they melt and fall as rain.",
+        "level11To12": "Water vapour turns straight into ice around a tiny particle in the cloud. Because of the structure of water molecules, the crystals grow with hexagonal symmetry, so snowflakes have six arms, and almost every one has its own shape.",
         "learningObjective": "The child knows that snow consists of ice crystals that form in clouds.",
         "quiz": [
-          {"kind": "multiple_choice", "prompt": "What is snow made of?", "options": ["Ice crystals", "White sand", "Moss"], "correctIndex": 0},
-          {"kind": "true_false", "prompt": "Snowflakes are made of ice.", "options": ["True", "False"], "correctIndex": 0}
+          {"kind": "multiple_choice", "prompt": "What is snow made of?", "options": ["Ice crystals", "White sand", "Moss"], "correctIndex": 0, "layer": 1},
+          {"kind": "true_false", "prompt": "Snowflakes always reach the ground as snow, even in warm air.", "options": ["True", "False"], "correctIndex": 1, "layer": 2},
+          {"kind": "multiple_choice", "prompt": "What kind of symmetry do snowflake crystals have?", "options": ["Hexagonal", "Square", "Round"], "correctIndex": 0, "layer": 3}
         ]
       }
     },
     {
-      "category": "how-things-work", "isFree": true, "ageBands": ["5-7", "8-10"], "tags": ["magnet"],
+      "category": "how-things-work",
+      "isFree": true,
+      "ageBands": ["5-7", "8-10"],
+      "tags": ["magnet"],
       "source": {"citation": "Demo reference (not checked): Britannica Kids, Magnet", "url": "https://kids.britannica.com/"},
       "mk": {
         "title": "Како работи магнетот?",
         "shortAnswer": "Магнетот има магнетно поле што привлекува некои метали, како железо, а два магнети се привлекуваат или се одбиваат според тоа како се свртени полови.",
         "level5To7": "Магнетот привлекува некои предмети од метал, како клинци од железо. Два магнета можат да се залепат еден за друг или да се туркаат.",
         "level8To10": "Секој магнет има два пола, северен и јужен. Спротивните полови се привлекуваат, а истите се одбиваат. Околу магнетот има невидливо магнетно поле што привлекува железо, никел и кобалт, но не и дрво или пластика.",
-        "level11To12": "Магнетизмот доаѓа од движењето на електроните во атомите. Во материјали како железото, многу атоми се порамнети, па создаваат јако магнетно поле. Магнетното поле има линии што излегуваат од северниот пол и влегуваат во јужниот. Земјата е исто така голем магнет, и затоа компасот покажува север.",
+        "level11To12": "Магнетизмот доаѓа од движењето на електроните во атомите. Кај железото многу атоми се наредени во ист правец, па создаваат силно поле. Линиите на полето излегуваат од северниот пол и влегуваат во јужниот. И Земјата е голем магнет, и затоа компасот покажува кон север.",
         "learningObjective": "Детето знае дека магнетите имаат два пола и дека привлекуваат одредени метали.",
         "quiz": [
-          {"kind": "multiple_choice", "prompt": "Што ќе привлече магнет?", "options": ["Железен клинец", "Дрвена лажица", "Пластично шише"], "correctIndex": 0},
-          {"kind": "true_false", "prompt": "Два исти пола на магнети се одбиваат.", "options": ["Точно", "Неточно"], "correctIndex": 0}
+          {"kind": "multiple_choice", "prompt": "Што ќе привлече магнет?", "options": ["Железен клинец", "Дрвена лажица", "Пластично шише"], "correctIndex": 0, "layer": 1},
+          {"kind": "true_false", "prompt": "Два исти пола на магнети се одбиваат.", "options": ["Точно", "Неточно"], "correctIndex": 0, "layer": 2},
+          {"kind": "multiple_choice", "prompt": "Зошто компасот покажува кон север?", "options": ["Затоа што Земјата е голем магнет", "Затоа што го турка ветрот", "Затоа што стрелката е тешка"], "correctIndex": 0, "layer": 3}
         ]
       },
       "en": {
@@ -479,83 +561,98 @@
         "shortAnswer": "A magnet has a magnetic field that attracts some metals, such as iron, and two magnets attract or push each other depending on how their poles are turned.",
         "level5To7": "A magnet attracts some metal objects, such as iron nails. Two magnets can stick to each other or push each other away.",
         "level8To10": "Every magnet has two poles, north and south. Opposite poles attract and the same poles repel. Around the magnet there is an invisible magnetic field that attracts iron, nickel and cobalt, but not wood or plastic.",
-        "level11To12": "Magnetism comes from the movement of electrons in atoms. In materials such as iron, many atoms are lined up, so they make a strong magnetic field. The magnetic field has lines that leave the north pole and enter the south pole. The Earth is also a big magnet, and that is why a compass points north.",
+        "level11To12": "Magnetism comes from the movement of electrons in atoms. In iron, many atoms are lined up in the same direction, so they make a strong field. The lines of the field leave the north pole and enter the south pole. The Earth is also a big magnet, and that is why a compass points north.",
         "learningObjective": "The child knows that magnets have two poles and that they attract certain metals.",
         "quiz": [
-          {"kind": "multiple_choice", "prompt": "What will a magnet attract?", "options": ["An iron nail", "A wooden spoon", "A plastic bottle"], "correctIndex": 0},
-          {"kind": "true_false", "prompt": "Two of the same poles of magnets push each other away.", "options": ["True", "False"], "correctIndex": 0}
+          {"kind": "multiple_choice", "prompt": "What will a magnet attract?", "options": ["An iron nail", "A wooden spoon", "A plastic bottle"], "correctIndex": 0, "layer": 1},
+          {"kind": "true_false", "prompt": "Two of the same poles of magnets push each other away.", "options": ["True", "False"], "correctIndex": 0, "layer": 2},
+          {"kind": "multiple_choice", "prompt": "Why does a compass point north?", "options": ["Because the Earth is a big magnet", "Because the wind pushes it", "Because the needle is heavy"], "correctIndex": 0, "layer": 3}
         ]
       }
     },
     {
-      "category": "how-things-work", "isFree": false, "ageBands": ["8-10", "11-12"], "tags": ["airplane", "flight"],
+      "category": "how-things-work",
+      "isFree": false,
+      "ageBands": ["8-10", "11-12"],
+      "tags": ["airplane", "flight"],
       "source": {"citation": "Demo reference (not checked): NASA Glenn, Beginner's guide to aeronautics", "url": "https://www.nasa.gov/"},
       "mk": {
         "title": "Како авионите остануваат во воздух?",
         "shortAnswer": "Крилјата и моторите работат заедно: моторите го туркаат авионот напред, а воздухот околу крилјата создава сила што го крева нагоре.",
         "level5To7": "Авионот има големи крилја. Кога моторите го туркаат напред многу брзо, воздухот ги крева крилјата, а со нив и авионот.",
-        "level8To10": "Моторите го туркаат авионот напред, а воздухот тече покрај крилјата. Крилјата се обликувани така што воздухот ги крева нагоре. Таа сила се вика подигање. Колку побрзо оди авионот, толку е поголемо подигањето, па затоа авионот мора да забрза на писта пред да полета.",
-        "level11To12": "На авионот дејствуваат четири сили: тежина, подигање, потисок и отпор. Профилот на крилото и неговиот агол кон воздушната струја предизвикуваат воздухот да се насочи надолу, а според третиот Њутнов закон крилото добива сила нагоре. Кога подигањето е поголемо од тежината, авионот се издигнува, а мотори и аеродинамички облик ја победуваат силата на отпор.",
+        "level8To10": "Крилјата се обликувани така што воздухот ги крева нагоре. Таа сила се вика подигачка сила. Колку е поголема брзината, толку е поголема подигачката сила, па затоа авионот мора да забрза на пистата пред да полета.",
+        "level11To12": "На авионот дејствуваат четири сили: тежина, подигачка сила, потисок и отпор. Обликот на крилото и неговиот агол кон струењето го свртуваат воздухот надолу, а според третиот Њутнов закон крилото добива сила нагоре. Кога подигачката сила е поголема од тежината, авионот се крева.",
         "learningObjective": "Детето знае дека крилјата создаваат подигање кога авионот се движи напред и дека подигањето мора да ја надмине тежината.",
         "quiz": [
-          {"kind": "multiple_choice", "prompt": "Како се вика силата што го крева авионот нагоре?", "options": ["Подигање", "Отпор", "Триење"], "correctIndex": 0},
-          {"kind": "true_false", "prompt": "Авионот мора да се движи напред за да го создадат крилјата подигањето.", "options": ["Точно", "Неточно"], "correctIndex": 0}
+          {"kind": "multiple_choice", "prompt": "Како се вика силата што го крева авионот нагоре?", "options": ["Подигање", "Отпор", "Триење"], "correctIndex": 0, "layer": 2},
+          {"kind": "true_false", "prompt": "Авионот мора да се движи напред за да го создадат крилјата подигањето.", "options": ["Точно", "Неточно"], "correctIndex": 0, "layer": 1},
+          {"kind": "multiple_choice", "prompt": "Која сила го влече авионот надолу?", "options": ["Тежината", "Потисокот", "Подигачката сила"], "correctIndex": 0, "layer": 3}
         ]
       },
       "en": {
         "title": "How do airplanes stay in the air?",
         "shortAnswer": "The wings and engines work together: the engines push the plane forward, and the air around the wings makes a force that lifts it up.",
         "level5To7": "An airplane has big wings. When the engines push it forward very fast, the air lifts the wings, and the plane with them.",
-        "level8To10": "The engines push the plane forward, and the air flows past the wings. The wings are shaped so that the air lifts them up. This force is called lift. The faster the plane goes, the bigger the lift, which is why a plane must speed up on the runway before it takes off.",
-        "level11To12": "Four forces act on an airplane: weight, lift, thrust and drag. The shape of the wing and its angle to the airflow make the air turn downward, and according to Newton's third law the wing gets a force upward. When lift is greater than weight, the plane rises, and the engines and the streamlined shape overcome the drag force.",
+        "level8To10": "The wings are shaped so that the air lifts them up. This force is called lift. The faster the plane goes, the bigger the lift, which is why a plane must speed up on the runway before it takes off.",
+        "level11To12": "Four forces act on an airplane: weight, lift, thrust and drag. The shape of the wing and its angle to the airflow turn the air downward, and according to Newton's third law the wing gets a force upward. When lift is greater than weight, the plane rises.",
         "learningObjective": "The child knows that wings make lift when the plane moves forward and that lift must be greater than weight.",
         "quiz": [
-          {"kind": "multiple_choice", "prompt": "What is the force that lifts the plane called?", "options": ["Lift", "Drag", "Friction"], "correctIndex": 0},
-          {"kind": "true_false", "prompt": "The plane must move forward for the wings to make lift.", "options": ["True", "False"], "correctIndex": 0}
+          {"kind": "multiple_choice", "prompt": "What is the force that lifts the plane called?", "options": ["Lift", "Drag", "Friction"], "correctIndex": 0, "layer": 2},
+          {"kind": "true_false", "prompt": "The plane must move forward for the wings to make lift.", "options": ["True", "False"], "correctIndex": 0, "layer": 1},
+          {"kind": "multiple_choice", "prompt": "Which force pulls the plane down?", "options": ["Weight", "Thrust", "Lift"], "correctIndex": 0, "layer": 3}
         ]
       }
     },
     {
-      "category": "how-things-work", "isFree": false, "ageBands": ["11-12"], "tags": ["fridge", "heat"],
+      "category": "how-things-work",
+      "isFree": false,
+      "ageBands": ["11-12"],
+      "tags": ["fridge", "heat"],
       "source": {"citation": "Demo reference (not checked): Britannica, Refrigeration", "url": "https://www.britannica.com/"},
       "mk": {
         "title": "Како фрижидерот ја одржува храната ладна?",
         "shortAnswer": "Фрижидерот не создава студ, туку ја исфрла топлината од внатре на надвор со помош на течност што испарува и се собира.",
-        "level5To7": "Фрижидерот ја носи топлината од внатрешноста кон надвор, па внатре станува ладно.",
-        "level8To10": "Фрижидерот ја носи топлината од внатрешноста кон надвор, па внатре станува ладно.",
-        "level11To12": "Во цевките на фрижидерот циркулира течност за ладење, расладно средство. Во внатрешните цевки таа испарува и притоа презема топлина од храната. Компресорот потоа ја стега пареата, а таа се загрева и во цевките на задната страна ја предава топлината на просторијата, па повторно станува течна. Затоа задниот дел од фрижидерот е топол.",
+        "level5To7": "Фрижидерот не создава студ. Тој ја изнесува топлината однатре, па внатре станува ладно.",
+        "level8To10": "Низ цевките тече посебна течност за ладење. Внатре во фрижидерот таа испарува и од храната зема топлина. Позади, пареата ја предава таа топлина на просторијата и пак станува течност. Затоа задниот дел на фрижидерот е топол.",
+        "level11To12": "Течноста се вика ладилно средство. Компресорот ја стиска пареата, па таа станува потопла од просторијата и топлината лесно излегува. Потоа течноста минува низ тесен вентил, притисокот паѓа и таа повторно станува многу ладна, и кругот започнува одново.",
         "learningObjective": "Детето знае дека фрижидерот ја пренесува топлината од внатре на надвор, а не создава студ.",
         "quiz": [
-          {"kind": "multiple_choice", "prompt": "Што прави фрижидерот со топлината од внатрешноста?", "options": ["Ја пренесува надвор", "Ја претвора во мраз", "Ја складира во храната"], "correctIndex": 0},
-          {"kind": "true_false", "prompt": "Задниот дел на фрижидерот е топол затоа што таму се испушта топлина.", "options": ["Точно", "Неточно"], "correctIndex": 0}
+          {"kind": "multiple_choice", "prompt": "Што прави фрижидерот со топлината од внатрешноста?", "options": ["Ја пренесува надвор", "Ја претвора во мраз", "Ја складира во храната"], "correctIndex": 0, "layer": 1},
+          {"kind": "true_false", "prompt": "Задниот дел на фрижидерот е топол затоа што таму се испушта топлина.", "options": ["Точно", "Неточно"], "correctIndex": 0, "layer": 2},
+          {"kind": "multiple_choice", "prompt": "Што ја стиска пареата во фрижидерот?", "options": ["Компресорот", "Вратата", "Сијаличката"], "correctIndex": 0, "layer": 3}
         ]
       },
       "en": {
         "title": "How does a refrigerator keep food cold?",
         "shortAnswer": "A refrigerator does not make cold; it moves heat from the inside to the outside with a liquid that evaporates and condenses.",
-        "level5To7": "A refrigerator carries the heat from the inside to the outside, so it becomes cold inside.",
-        "level8To10": "A refrigerator carries the heat from the inside to the outside, so it becomes cold inside.",
-        "level11To12": "A cooling liquid, the refrigerant, circulates in the pipes of the refrigerator. In the inside pipes it evaporates and takes heat from the food. The compressor then squeezes the vapour, which gets hot and gives its heat to the room in the pipes at the back, and becomes liquid again. That is why the back of a refrigerator is warm.",
+        "level5To7": "A refrigerator does not make cold. It carries the heat out from the inside, so it becomes cold inside.",
+        "level8To10": "A special cooling liquid flows through the pipes. Inside the refrigerator it evaporates and takes heat from the food. At the back, the vapour gives that heat to the room and becomes liquid again. That is why the back of a refrigerator is warm.",
+        "level11To12": "The liquid is called the refrigerant. The compressor squeezes the vapour, so it becomes warmer than the room and the heat flows out easily. Then the liquid passes through a narrow valve, the pressure drops and it becomes very cold again, and the cycle starts over.",
         "learningObjective": "The child knows that a refrigerator moves heat from the inside to the outside and does not create cold.",
         "quiz": [
-          {"kind": "multiple_choice", "prompt": "What does a refrigerator do with the heat from the inside?", "options": ["It moves it outside", "It turns it into ice", "It stores it in the food"], "correctIndex": 0},
-          {"kind": "true_false", "prompt": "The back of a refrigerator is warm because heat is released there.", "options": ["True", "False"], "correctIndex": 0}
+          {"kind": "multiple_choice", "prompt": "What does a refrigerator do with the heat from the inside?", "options": ["It moves it outside", "It turns it into ice", "It stores it in the food"], "correctIndex": 0, "layer": 1},
+          {"kind": "true_false", "prompt": "The back of a refrigerator is warm because heat is released there.", "options": ["True", "False"], "correctIndex": 0, "layer": 2},
+          {"kind": "multiple_choice", "prompt": "What squeezes the vapour in a refrigerator?", "options": ["The compressor", "The door", "The little light"], "correctIndex": 0, "layer": 3}
         ]
       }
     },
     {
-      "category": "how-things-work", "isFree": true, "ageBands": ["8-10", "11-12"], "tags": ["electricity", "light-bulb"],
+      "category": "how-things-work",
+      "isFree": true,
+      "ageBands": ["8-10", "11-12"],
+      "tags": ["electricity", "light-bulb"],
       "source": {"citation": "Demo reference (not checked): US Department of Energy, How energy-efficient light bulbs compare", "url": "https://www.energy.gov/"},
       "mk": {
         "title": "Како светка сијалицата?",
         "shortAnswer": "Кога струја минува низ сијалицата, се создава светлина: кај старите сијалици се загрева жица, а кај LED сијалиците свети посебен електронски елемент.",
         "level5To7": "Кога ќе го притиснеш прекинувачот, струја стигнува до сијалицата и таа свети.",
-        "level8To10": "Кога ќе го притиснеш прекинувачот, електрична струја тече низ сијалицата. Кај старата сијалица струјата ја загрева тенката жица толку што таа свети. Кај LED сијалицата струјата минува низ мал електронски елемент што директно создава светлина и се загрева многу помалку.",
-        "level11To12": "Кај сијалицата со жичка електричниот отпор на волфрамовата жица ја загрева на многу висока температура, па таа емитува светлина, но голем дел од енергијата се губи како топлина. LED диодата е полупроводник што свети кога низ неа тече струја, при што помалку енергија се губи како топлина. Затоа LED сијалиците трошат помалку струја и траат подолго.",
+        "level8To10": "Кога ќе го притиснеш прекинувачот, низ сијалицата тече електрична струја. Кај старата сијалица струјата толку многу ја загрева тенката жица што таа свети. Кај LED сијалицата струјата минува низ мал електронски дел што прави светлина директно и се загрева многу помалку.",
+        "level11To12": "Жицата во обичната сијалица е од волфрам, а нејзиниот електричен отпор ја загрева до многу висока температура. Голем дел од енергијата се губи како топлина. LED е полупроводник што свети кога низ него тече струја и губи помалку енергија, па LED сијалиците трошат помалку струја и траат подолго.",
         "learningObjective": "Детето знае дека сијалицата претвора електрична енергија во светлина и дека LED сијалиците се поефикасни.",
         "quiz": [
-          {"kind": "multiple_choice", "prompt": "Која сијалица помалку се загрева?", "options": ["LED сијалицата", "Сијалицата со жичка"], "correctIndex": 0},
-          {"kind": "true_false", "prompt": "Сијалицата има потреба од електрична струја за да свети.", "options": ["Точно", "Неточно"], "correctIndex": 0}
+          {"kind": "multiple_choice", "prompt": "Која сијалица помалку се загрева?", "options": ["LED сијалицата", "Сијалицата со жичка"], "correctIndex": 0, "layer": 2},
+          {"kind": "true_false", "prompt": "Сијалицата има потреба од електрична струја за да свети.", "options": ["Точно", "Неточно"], "correctIndex": 0, "layer": 1},
+          {"kind": "multiple_choice", "prompt": "Зошто LED сијалиците трошат помалку струја?", "options": ["Губат помалку енергија како топлина", "Помали се", "Обоени се бело"], "correctIndex": 0, "layer": 3}
         ]
       },
       "en": {
@@ -563,11 +660,12 @@
         "shortAnswer": "When electricity passes through a light bulb, light is made: in old bulbs a wire heats up, and in LED bulbs a special electronic part glows.",
         "level5To7": "When you press the switch, electricity reaches the bulb and it shines.",
         "level8To10": "When you press the switch, an electric current flows through the bulb. In an old bulb, the current heats a thin wire so much that it glows. In an LED bulb, the current passes through a small electronic part that makes light directly and gets much less hot.",
-        "level11To12": "In a filament bulb, the electrical resistance of the tungsten wire heats it to a very high temperature, so it emits light, but a large part of the energy is lost as heat. An LED is a semiconductor that glows when current flows through it, and less energy is lost as heat. That is why LED bulbs use less electricity and last longer.",
+        "level11To12": "The wire in an ordinary bulb is made of tungsten, and its electrical resistance heats it to a very high temperature. A large part of the energy is lost as heat. An LED is a semiconductor that glows when current flows through it and loses less energy, so LED bulbs use less electricity and last longer.",
         "learningObjective": "The child knows that a bulb turns electrical energy into light and that LED bulbs are more efficient.",
         "quiz": [
-          {"kind": "multiple_choice", "prompt": "Which bulb gets less hot?", "options": ["The LED bulb", "The filament bulb"], "correctIndex": 0},
-          {"kind": "true_false", "prompt": "A bulb needs electric current to shine.", "options": ["True", "False"], "correctIndex": 0}
+          {"kind": "multiple_choice", "prompt": "Which bulb gets less hot?", "options": ["The LED bulb", "The filament bulb"], "correctIndex": 0, "layer": 2},
+          {"kind": "true_false", "prompt": "A bulb needs electric current to shine.", "options": ["True", "False"], "correctIndex": 0, "layer": 1},
+          {"kind": "multiple_choice", "prompt": "Why do LED bulbs use less electricity?", "options": ["They lose less energy as heat", "They are smaller", "They are painted white"], "correctIndex": 0, "layer": 3}
         ]
       }
     }
