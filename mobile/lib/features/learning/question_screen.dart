@@ -13,8 +13,6 @@ import 'models.dart';
 import 'quiz_screen.dart';
 import 'report_dialog.dart';
 
-/// Three layers at most (ADR-0011).
-
 /// How long a child must stay on a question in the foreground for it to count as meaningfully viewed (F04-R7).
 /// Assumption: ADR-0007 open question 1, recommended answer.
 const meaningfulViewDuration = Duration(seconds: 15);
