@@ -82,7 +82,7 @@ class FakeContentRepository implements ContentRepository {
 
 /// A quiz item as the release serialises it.
 Map<String, dynamic> quizItemJson(String prompt, List<String> options, int correctIndex, {String kind = 'multiple_choice', int? layer}) =>
-    {'kind': kind, 'prompt': prompt, 'options': options, 'correctIndex': correctIndex, if (layer != null) 'layer': layer};
+    {'kind': kind, 'prompt': prompt, 'options': options, 'correctIndex': correctIndex, 'layer': ?layer};
 
 /// Three items: two multiple choice (correct = first option) and one true/false (correct = true).
 List<Map<String, dynamic>> threeItemQuiz() => [

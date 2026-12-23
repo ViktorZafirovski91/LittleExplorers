@@ -612,11 +612,13 @@ public sealed class F02Tests
         Assert.Equal(new[] { 1, 3 }, question.GetProperty("quiz").EnumerateArray().Select(x => x.GetProperty("layer").GetInt32()).ToArray());
     }
 
+    private static readonly JsonSerializerOptions WebJson = new(JsonSerializerDefaults.Web);
+
     [Fact]
     public void A_stored_quiz_item_without_a_layer_reads_as_layer_1()
     {
         var item = JsonSerializer.Deserialize<LittleExplorers.Modules.Content.Services.QuizItem>(
-            """{"kind":"true_false","prompt":"x","options":["a","b"],"correctIndex":0}""", new JsonSerializerOptions(JsonSerializerDefaults.Web))!;
+            """{"kind":"true_false","prompt":"x","options":["a","b"],"correctIndex":0}""", WebJson)!;
         Assert.Equal(1, item.Layer);
     }
 
