@@ -1,5 +1,5 @@
 # Founder decisions, 2026-12-23
-Recorded from Viktor's answers on decision cards in the project chat. Docs only: nothing here is implemented. Proposal PRs (87 content plan, 84/85/89 illustrations and UI) stay unmerged until their authors fold these in. Anything not listed is still open.
+Recorded from Viktor's answers on decision cards in the project chat. Docs only: nothing here is implemented. Proposal PRs (87 content plan, 84 illustrations paper, 85 UI paper, 89 illustrations ADR, 86 age layers; all open, not on master) stay unmerged until their authors fold these in. Anything not listed is still open, except D1 and D6 which are noted for context.
 
 ## Content plan (PR 87)
 | Id | Decision | Follow-up |
@@ -12,7 +12,7 @@ Recorded from Viktor's answers on decision cards in the project chat. Docs only:
 | D7 | **Agriculture and survival categories launch together**, with safety rules: risky items (fire, knives, wild food, untreated water, medical advice) are excluded, not rewritten, and a **named safety reviewer signs off**. | Reviewer not yet named; no release of these categories before that. |
 Earlier the same day Viktor decided D1: existing AI-written or machine-translated sources may be used, with human review of every record. Still open from PR 87: the guide names.
 
-## Illustrations (ADR-0011, PR 89)
+## Illustrations (ADR draft in PR 89; its number ADR-0011 clashes with the merged cumulative-age-layers ADR-0011 and must be renumbered)
 - **Scope:** category images plus the 150-200 MVP questions; later questions may publish without an image.
 - **Offline:** images **online-only** in the first release; offline prefetch (slice I6) follows the offline decision.
 - **Premium:** free users see **title only** for premium questions, as today (no protected image delivery needed yet).
@@ -20,11 +20,11 @@ Earlier the same day Viktor decided D1: existing AI-written or machine-translate
 - Still open: licensing terms and legal reviewer, AI for published images, brand/approvals, priority.
 
 ## UI (PR 85) and font
-- **Mascot:** one animal plus a friend, matching the existing fox and owl avatars; names and personality open.
+- **Mascot:** one animal plus a friend, as proposed in the PR 85 paper (fox and owl avatars exist in the app per that paper); names and personality open.
 - **Font:** **Nunito with Noto Sans fallback** (DP-C2), subject to the glyph check of ѓ ќ ѕ џ љ њ on the real files in regular and bold; if it fails, Noto Sans.
 
 ## Hosting (paper 03)
 - **App on a cheap EU host with a managed PostgreSQL database** (option C, about EUR 25-50 a month, estimate), API on `api.<domain>` over https only. Provider, region, budget ceiling and domain name are not chosen yet. An architect writes the ADR.
 
 ## Still open
-Parent portal stack (paper 01), Oak (D5), D1, email provider, offline (paper 02), payments (deferred), reviewer names (safety, lawyer, native Macedonian).
+Parent portal stack (paper 01), Oak (D5), the guide names, email provider, offline (paper 02), payments (deferred), reviewer names (safety, lawyer, native Macedonian).
