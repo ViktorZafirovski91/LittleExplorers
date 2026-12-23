@@ -24,7 +24,7 @@
         "learningObjective": "Детето знае дека фазите на Месечината се должат на аголот под кој ја гледаме осветлената страна, а не на сенка на Земјата.",
         "quiz": [
           {"kind": "multiple_choice", "prompt": "Од каде доаѓа светлината на Месечината?", "options": ["Од Сонцето", "Од Земјата", "Од Месечината самата"], "correctIndex": 0, "layer": 1},
-          {"kind": "true_false", "prompt": "Месечината навистина менува облик секоја вечер.", "options": ["Точно", "Неточно"], "correctIndex": 1, "layer": 1},
+          {"kind": "true_false", "prompt": "Месечината е топка, дури и кога изгледа како банана.", "options": ["Точно", "Неточно"], "correctIndex": 0, "layer": 1},
           {"kind": "true_false", "prompt": "Сенката на Земјата ги предизвикува фазите на Месечината.", "options": ["Точно", "Неточно"], "correctIndex": 1, "layer": 3}
         ]
       },
@@ -37,7 +37,7 @@
         "learningObjective": "The child knows that the Moon's phases come from the angle at which we see the lit side, not from the Earth's shadow.",
         "quiz": [
           {"kind": "multiple_choice", "prompt": "Where does the Moon's light come from?", "options": ["From the Sun", "From the Earth", "From the Moon itself"], "correctIndex": 0, "layer": 1},
-          {"kind": "true_false", "prompt": "The Moon really changes its shape every evening.", "options": ["True", "False"], "correctIndex": 1, "layer": 1},
+          {"kind": "true_false", "prompt": "The Moon is a ball, even when it looks like a banana.", "options": ["True", "False"], "correctIndex": 0, "layer": 1},
           {"kind": "true_false", "prompt": "The Earth's shadow causes the phases of the Moon.", "options": ["True", "False"], "correctIndex": 1, "layer": 3}
         ]
       }
@@ -53,7 +53,7 @@
         "shortAnswer": "Сонцето е ѕвезда, огромна топка од жешки гасови што ни дава светлина и топлина.",
         "level5To7": "Сонцето е ѕвезда. Тоа е огромна, многу жешка топка што ни дава светлина и топлина. Без него на Земјата би било темно и студено.",
         "level8To10": "Сонцето е направено најмногу од водород и хелиум. Изгледа многу поголемо и посветло од другите ѕвезди само затоа што е најблиску до нас. Другите ѕвезди ги гледаме ноќе како ситни светли точки.",
-        "level11To12": "Сонцето добива енергија со нуклеарна фузија: во неговото јадро јадрата на водородот се спојуваат во хелиум и се ослободува енергија. Таа енергија патува кон површината и се зрачи во вселената, а до Земјата стигнува за околу 8 минути.",
+        "level11To12": "Сонцето добива енергија со нуклеарна фузија: во неговото јадро јадрата на водородот се спојуваат во хелиум и се ослободува енергија. Таа енергија патува кон површината и се зрачи во вселената како сончева светлина. Светлината од Сонцето до Земјата патува околу 8 минути.",
         "learningObjective": "Детето знае дека Сонцето е ѕвезда и дека е извор на светлина и топлина за Земјата.",
         "quiz": [
           {"kind": "multiple_choice", "prompt": "Што е Сонцето?", "options": ["Планета", "Ѕвезда", "Месечина"], "correctIndex": 1, "layer": 1},
@@ -66,7 +66,7 @@
         "shortAnswer": "The Sun is a star, a huge ball of hot gas that gives us light and warmth.",
         "level5To7": "The Sun is a star. It is a huge, very hot ball that gives us light and warmth. Without it, the Earth would be dark and cold.",
         "level8To10": "The Sun is made mostly of hydrogen and helium. It looks much bigger and brighter than other stars only because it is the closest one to us. The other stars we see at night as tiny bright dots.",
-        "level11To12": "The Sun gets its energy from nuclear fusion: in its core, hydrogen nuclei join to make helium and energy is released. That energy travels to the surface and is radiated into space, and it reaches the Earth in about 8 minutes.",
+        "level11To12": "The Sun gets its energy from nuclear fusion: in its core, hydrogen nuclei join to make helium and energy is released. That energy travels to the surface and is radiated into space as sunlight. Sunlight needs about 8 minutes to travel from the Sun to the Earth.",
         "learningObjective": "The child knows that the Sun is a star and a source of light and warmth for the Earth.",
         "quiz": [
           {"kind": "multiple_choice", "prompt": "What is the Sun?", "options": ["A planet", "A star", "A moon"], "correctIndex": 1, "layer": 1},
@@ -185,7 +185,7 @@
         "shortAnswer": "Пчелите собираат нектар од цвеќиња, го преработуваат во кошницата и го оставаат да се згусне во мед.",
         "level5To7": "Пчелите летаат од цвет до цвет и собираат слатка течност. Ја носат во кошницата, а таму од неа настанува мед.",
         "level8To10": "Пчелите го носат нектарот до кошницата во посебен стомак за нектар. Таму си го предаваат од една пчела на друга и го сушат со мавтање со крилјата додека не стане густ мед. Потоа го складираат во восочни ќелии.",
-        "level11To12": "Нектарот содржи многу вода и шеќери. Работничките пчели го мешаат со ензими што ги разградуваат шеќерите, и затоа медот тешко се расипува. Медот им е храна на пчелите, особено зиме кога нема цвеќиња.",
+        "level11To12": "Нектарот содржи многу вода и шеќери. Работничките пчели додаваат ензими и го сушат со мавтање со крилјата. Медот е толку сладок и сув што во него бактериите тешко растат, и затоа тешко се расипува. Медот им е храна на пчелите, особено зиме кога нема цвеќиња.",
         "learningObjective": "Детето знае дека медот настанува од нектар што го собираат и преработуваат пчелите.",
         "quiz": [
           {"kind": "multiple_choice", "prompt": "Од што пчелите прават мед?", "options": ["Од нектар", "Од трева", "Од вода и сол"], "correctIndex": 0, "layer": 1},
@@ -198,7 +198,7 @@
         "shortAnswer": "Bees collect nectar from flowers, process it in the hive and let it thicken into honey.",
         "level5To7": "Bees fly from flower to flower and collect a sweet liquid. They carry it to the hive, and there it turns into honey.",
         "level8To10": "Bees carry the nectar to the hive in a special nectar stomach. There they pass it from one bee to another and dry it by fanning it with their wings until it becomes thick honey. Then they store it in wax cells.",
-        "level11To12": "Nectar contains a lot of water and sugars. Worker bees mix it with enzymes that break down the sugars, and that is why honey does not spoil easily. Honey is food for the bees, especially in winter, when there are no flowers.",
+        "level11To12": "Nectar contains a lot of water and sugars. Worker bees add enzymes and fan away most of the water. Honey is so sugary and so dry that germs can hardly grow in it, and that is why it does not spoil easily. Honey is food for the bees, especially in winter, when there are no flowers.",
         "learningObjective": "The child knows that honey is made from nectar that bees collect and process.",
         "quiz": [
           {"kind": "multiple_choice", "prompt": "What do bees make honey from?", "options": ["From nectar", "From grass", "From water and salt"], "correctIndex": 0, "layer": 1},
