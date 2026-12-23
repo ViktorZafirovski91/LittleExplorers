@@ -10,7 +10,7 @@ Recorded from Viktor's answers on decision cards in the project chat. Docs only:
 | D5 | **Oak: undecided.** Viktor withdrew his first answer. No email to Oak is drafted or sent. | Open. |
 | D6 | OpenBookQA-MK stays **on hold** (no licence). | Unchanged. |
 | D7 | **Agriculture and survival categories launch together**, with safety rules: risky items (fire, knives, wild food, untreated water, medical advice) are excluded, not rewritten, and a **named safety reviewer signs off**. | Reviewer not yet named; no release of these categories before that. |
-Still open from PR 87: D1 (AI/machine sources already allowed with human review per earlier decision, see memory of 2026-12-23) and guide names.
+Earlier the same day Viktor decided D1: existing AI-written or machine-translated sources may be used, with human review of every record. Still open from PR 87: the guide names.
 
 ## Illustrations (ADR-0011, PR 89)
 - **Scope:** category images plus the 150-200 MVP questions; later questions may publish without an image.
