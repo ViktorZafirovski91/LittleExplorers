@@ -1,17 +1,18 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { forkJoin } from 'rxjs';
+import { catchError, forkJoin, of } from 'rxjs';
 import { ApiClient } from '../core/api-client';
 import { CONFLICT_MESSAGE, errorMessage, isConflict } from '../core/errors';
 import { SessionService } from '../core/session.service';
-import { AGE_BANDS, AgeBand, Capabilities, Category, LOCALES, Locale, Question, QuestionRequest } from '../models';
+import { AGE_BANDS, AgeBand, Capabilities, Category, LOCALES, Locale, MediaAsset, Question, QuestionRequest } from '../models';
+import { MediaPickerComponent } from '../shared/media-picker.component';
 import { TranslationPanelComponent } from './translation-panel.component';
 
 @Component({
   selector: 'app-question-editor',
   standalone: true,
-  imports: [ReactiveFormsModule, RouterLink, TranslationPanelComponent],
+  imports: [ReactiveFormsModule, RouterLink, TranslationPanelComponent, MediaPickerComponent],
   template: `
     <p><a routerLink="/questions">Back to questions</a></p>
     <h1>{{ id() ? 'Edit question' : 'New question' }}</h1>
@@ -56,6 +57,14 @@ import { TranslationPanelComponent } from './translation-panel.component';
       </section>
 
       @if (question(); as q) {
+        <section aria-labelledby="img-h">
+          <h2 id="img-h">Hero image</h2>
+          <p class="muted">Attaching or removing the image sends checked and approved translations back to draft. Alt text and caption are set per language below. No image preview is shown here (metadata only).</p>
+          <app-media-picker [assets]="media()" [current]="assetOf(q.heroMediaId)" [editable]="editCaps().write" [busy]="busy()" label="Hero image"
+                            missing="No hero image." (chosen)="setHero($event)" (cleared)="setHero(null)" />
+          @if (imageError()) { <p class="error" role="alert">{{ imageError() }}</p> }
+        </section>
+
         <section aria-labelledby="src-h">
           <h2 id="src-h">Sources</h2>
           @if (q.sources.length === 0) { <p class="empty">No sources yet. At least one is needed before a translation can be checked.</p> }
@@ -117,6 +126,8 @@ export class QuestionEditorComponent implements OnInit {
   readonly metaError = signal('');
   readonly sourceError = signal('');
   readonly archiveError = signal('');
+  readonly imageError = signal('');
+  readonly media = signal<MediaAsset[]>([]);
   readonly confirmingArchive = signal(false);
 
   readonly meta = this.fb.group({
@@ -147,14 +158,30 @@ export class QuestionEditorComponent implements OnInit {
     this.error.set(null);
     this.conflict.set(false);
     const id = this.id();
-    forkJoin({ categories: this.api.categories(), question: id ? this.api.question(id) : [null] }).subscribe({
-      next: ({ categories, question }) => {
+    // The media list is a convenience: the editor still works when it cannot be loaded.
+    const media = this.api.mediaList().pipe(catchError(() => of([] as MediaAsset[])));
+    forkJoin({ categories: this.api.categories(), question: id ? this.api.question(id) : [null], media }).subscribe({
+      next: ({ categories, question, media }) => {
         this.categories.set(categories);
+        this.media.set(media);
         this.question.set(question);
         if (question) this.meta.reset({ categoryId: question.categoryId, tags: question.tags.join(', '), ageBands: question.ageBands, isFree: question.isFree });
         this.loading.set(false);
       },
       error: (e: unknown) => { this.error.set(errorMessage(e)); this.loading.set(false); },
+    });
+  }
+
+  assetOf(id: string | null | undefined): MediaAsset | null { return this.media().find((a) => a.id === id) ?? null; }
+
+  setHero(mediaId: string | null): void {
+    const id = this.id();
+    if (!id) return;
+    this.imageError.set('');
+    this.busy.set(true);
+    this.api.setQuestionHero(id, mediaId || null).subscribe({
+      next: () => { this.busy.set(false); this.load(false); },
+      error: (e: unknown) => this.fail(e, this.imageError),
     });
   }
 

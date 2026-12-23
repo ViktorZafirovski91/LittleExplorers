@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 
 import '../../l10n/app_localizations.dart';
+import '../../core/images/remote_image.dart';
 import '../accounts/ui_helpers.dart';
 import '../language/language_ui.dart';
 import 'activity_controller.dart';
@@ -203,6 +204,11 @@ class _QuestionScreenState extends State<QuestionScreen> with WidgetsBindingObse
         ),
       ]),
       body: ListView(controller: _scroll, padding: const EdgeInsets.all(16), children: [
+        // Hero (ADR-0012): only for a question whose text is on this device, i.e. never a locked premium one.
+        if (question.image != null && question.hasText) ...[
+          RemoteImage(key: const Key('question-hero'), image: question.image!, signedIn: !question.isFree),
+          const SizedBox(height: 16),
+        ],
         if (versions.length > 1) ...[
           Semantics(
             label: t.languageSwitchLabel,

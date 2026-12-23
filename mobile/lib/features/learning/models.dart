@@ -15,11 +15,45 @@ class Release {
   final List<Question> questions;
 }
 
+/// Optional illustration of a question or category (ADR-0012). The bytes are fetched by [hash]; they are not in the release.
+class ImageRef {
+  const ImageRef({required this.id, required this.hash, required this.width, required this.height, required this.alt});
+  final String id;
+
+  /// Lower-case hex SHA-256 of the image bytes (inside the signed payload).
+  final String hash;
+  final int width;
+  final int height;
+
+  /// Description in the release language; empty means decorative.
+  final String alt;
+
+  static final _hash = RegExp(r'^[0-9a-f]{64}$');
+
+  /// Null when absent or malformed, so a bad image never breaks the release (the text still shows).
+  static ImageRef? tryParse(Object? json) {
+    if (json is! Map<String, dynamic>) return null;
+    final hash = json['hash'];
+    if (hash is! String || !_hash.hasMatch(hash)) return null;
+    final w = json['w'];
+    final h = json['h'];
+    return ImageRef(
+      id: json['id'] is String ? json['id'] as String : '',
+      hash: hash,
+      width: w is int && w > 0 ? w : 4,
+      height: h is int && h > 0 ? h : 3,
+      alt: json['alt'] is String ? json['alt'] as String : '',
+    );
+  }
+}
+
 class Category {
-  const Category({required this.id, required this.name});
-  factory Category.fromJson(Map<String, dynamic> json) => Category(id: json['id'] as String, name: json['name'] as String);
+  const Category({required this.id, required this.name, this.image});
+  factory Category.fromJson(Map<String, dynamic> json) =>
+      Category(id: json['id'] as String, name: json['name'] as String, image: ImageRef.tryParse(json['image']));
   final String id;
   final String name;
+  final ImageRef? image;
 }
 
 /// The three explanation levels, in the order of [ageBands] ('5-7', '8-10', '11-12').
@@ -104,6 +138,7 @@ class Question {
     this.learningObjective,
     this.sources = const [],
     this.quiz = const [],
+    this.image,
   });
 
   factory Question.fromJson(Map<String, dynamic> json) {
@@ -148,6 +183,7 @@ class Question {
         for (final item in (json['quiz'] as List? ?? const []))
           ?QuizItem.tryParse(item),
       ].take(maxQuizItems).toList(),
+      image: ImageRef.tryParse(json['image']),
     );
   }
 
@@ -167,6 +203,9 @@ class Question {
 
   /// Empty for locked questions and for questions without a quiz (the quiz step is then skipped).
   final List<QuizItem> quiz;
+
+  /// Optional illustration; online only, never requested for a locked premium question.
+  final ImageRef? image;
 
   /// True when this device holds the text. A premium question in the public catalog has a title only (F04-R9).
   bool get hasText => levels != null || layers.isNotEmpty;

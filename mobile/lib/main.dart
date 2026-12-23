@@ -17,6 +17,7 @@ import 'features/language/language_ui.dart';
 import 'features/learning/activity_controller.dart';
 import 'features/learning/activity_repository.dart';
 import 'features/learning/content_repository.dart';
+import 'core/images/image_service.dart';
 import 'features/learning/learning_controller.dart';
 import 'features/learning/report_repository.dart';
 import 'l10n/app_localizations.dart';
@@ -45,7 +46,11 @@ Future<void> main() async {
     dashboard.reset();
     content.clearEntitled().catchError((Object _) {}); // best effort; the full copy is also ignored while signed out
   });
-  runApp(WhyApp(controller: controller..start(), learning: learning, activity: activity, dashboard: dashboard));
+  final images = ImageService(api: api, store: storage.imageStore);
+  runApp(ImageServiceScope(
+    service: images,
+    child: WhyApp(controller: controller..start(), learning: learning, activity: activity, dashboard: dashboard),
+  ));
 }
 
 class WhyApp extends StatelessWidget {
