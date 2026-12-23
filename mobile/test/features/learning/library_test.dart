@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:little_explorers/features/learning/library.dart';
+import 'package:little_explorers/features/learning/models.dart';
 
 import '../../support/content_fixtures.dart';
 
@@ -79,6 +80,25 @@ void main() {
     expect(levels.forBand('5-7'), 'Kid a');
     expect(levels.forBand('8-10'), 'Mid a');
     expect(levels.forBand('11-12'), 'Teen a');
+  });
+
+  test('layer count per band: 5-7 one, 8-10 two, 11-12 three, unknown two (ADR-0011)', () {
+    expect([for (final b in ['5-7', '8-10', '11-12', '???']) layerCountForBand(b)], [1, 2, 3, 2]);
+  });
+
+  test('layers are parsed in order; a release with only legacy levels yields the same three layers', () {
+    final fresh = releaseOf('mk', 1, [questionJson('a')]).questions.single;
+    expect(fresh.layers.map((l) => (l.band, l.text)), [('5-7', 'Kid a'), ('8-10', 'Mid a'), ('11-12', 'Teen a')]);
+    final legacy = releaseOf('mk', 1, [questionJson('a', legacyLevelsOnly: true)]).questions.single;
+    expect(legacy.layers.map((l) => (l.band, l.text)), [('5-7', 'Kid a'), ('8-10', 'Mid a'), ('11-12', 'Teen a')]);
+    expect(legacy.hasText, isTrue);
+    expect(releaseOf('mk', 1, [questionJson('b', free: false, locked: true)]).questions.single.layers, isEmpty);
+  });
+
+  test('a quiz item without a layer is layer 1; an invalid layer counts as 1', () {
+    expect(QuizItem.tryParse(quizItemJson('p', ['a', 'b'], 0))!.layer, 1);
+    expect(QuizItem.tryParse(quizItemJson('p', ['a', 'b'], 0, layer: 3))!.layer, 3);
+    expect(QuizItem.tryParse(quizItemJson('p', ['a', 'b'], 0, layer: 9))!.layer, 1);
   });
 
   test('a question without an explicit isFree: true counts as locked (fail-safe)', () {

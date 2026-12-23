@@ -88,8 +88,8 @@ describe('TranslationPanelComponent', () => {
     c.save();
     const body = http.expectOne(url).request.body;
     expect(body.quiz).toEqual([
-      { kind: 'true_false', prompt: 'Is it?', options: ['Точно', 'Неточно'], correctIndex: 0 },
-      { kind: 'multiple_choice', prompt: 'Pick', options: ['A', 'B', 'C'], correctIndex: 2 },
+      { kind: 'true_false', prompt: 'Is it?', options: ['Точно', 'Неточно'], correctIndex: 0, layer: 1 },
+      { kind: 'multiple_choice', prompt: 'Pick', options: ['A', 'B', 'C'], correctIndex: 2, layer: 1 },
     ]);
   });
 
@@ -243,6 +243,57 @@ describe('TranslationPanelComponent', () => {
       expect(fixture.componentInstance.conflict()).toBeFalse();
       expect(button('Reload latest version')).toBeUndefined();
       expect(button('Acknowledge findings')).toBeDefined();
+    });
+  });
+
+  describe('age layers (ADR-0011)', () => {
+    const qi = (layer?: number) => ({ kind: 'true_false', prompt: 'Q', options: ['T', 'F'], correctIndex: 0, ...(layer === undefined ? {} : { layer }) }) as never;
+
+    it('labels the three layers and shows a character counter for each', () => {
+      setup(t({ level5To7: 'abc', level8To10: '', level11To12: 'hello' }));
+      const text = el.textContent!;
+      expect(text).toContain('Layer 1, ages 5-7: the simple story');
+      expect(text).toContain('Layer 2, ages 8-10: adds to layer 1, do not repeat it');
+      expect(text).toContain('Layer 3, ages 11-12: adds to layers 1 and 2');
+      expect(text).toContain('3 / 2000');
+      expect(text).toContain('0 / 2000');
+      expect(text).toContain('5 / 2000');
+    });
+
+    it('round-trips the quiz layer, defaults new items to 1 and treats a missing layer as 1', () => {
+      setup(t({ quiz: [qi(3), qi()] }));
+      const c = fixture.componentInstance;
+      expect(c.quiz.at(0).controls.layer.value).toBe(3);
+      expect(c.quiz.at(1).controls.layer.value).toBe(1);
+      c.addQuiz();
+      expect(c.quiz.at(2).controls.layer.value).toBe(1);
+      fixture.detectChanges();
+      const selects = el.querySelectorAll<HTMLSelectElement>('select[aria-label^="Layer of quiz item"]');
+      expect(selects.length).toBe(3);
+      selects[2].value = selects[2].options[1].value;
+      selects[2].dispatchEvent(new Event('change'));
+      expect(c.quiz.at(2).controls.layer.value).toBe(2);
+      c.quiz.at(2).controls.prompt.setValue('New');
+      c.save();
+      expect(http.expectOne(url).request.body.quiz.map((q: { layer: number }) => q.layer)).toEqual([3, 1, 2]);
+    });
+
+    it('previews exactly what each band sees', () => {
+      setup(t({ shortAnswer: 'Short', level5To7: 'L1', level8To10: 'L2', level11To12: 'L3', quiz: [qi(1), qi(2), qi(3)] }));
+      const preview = () => el.querySelector('[data-testid=preview]')!.textContent!;
+      const pick = (label: string) => { button(label)!.click(); fixture.detectChanges(); };
+      expect(preview()).toContain('Short');
+      expect(preview()).toContain('The simple story');
+      expect(preview()).not.toContain('A bit deeper');
+      expect(preview()).toContain('1 quiz item ');
+      pick('Ages 8-10');
+      expect(preview()).toContain('A bit deeper');
+      expect(preview()).not.toContain('The big picture');
+      expect(preview()).toContain('2 quiz items');
+      pick('Ages 11-12');
+      expect(preview()).toContain('The big picture');
+      expect(preview()).toContain('L3');
+      expect(preview()).toContain('3 quiz items');
     });
   });
 });
