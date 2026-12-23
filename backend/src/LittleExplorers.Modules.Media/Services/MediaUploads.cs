@@ -32,7 +32,7 @@ public sealed class MediaUploads(MediaDb db, IMediaStorage storage, IOptions<Med
         };
         foreach (var (field, value) in new[] { ("author", meta.Author), ("licence", meta.Licence), ("territory", meta.Territory), ("agreementRef", meta.AgreementRef) })
             if (value is { Length: > MaxText }) return (null, Invalid(field, $"At most {MaxText} characters."));
-        if (MediaSourceTypes.NeedsRights(meta.SourceType))
+        if (MediaSourceTypes.NeedsRights(meta.SourceType!))
         {
             if (meta.Author is null) return (null, Invalid("author", "Author is required for commissioned or licensed images."));
             if (meta.Licence is null) return (null, Invalid("licence", "Licence is required for commissioned or licensed images."));
