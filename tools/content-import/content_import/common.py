@@ -60,7 +60,7 @@ def make_record(source_id, manifest, seq, question, category, original_id, conte
         "correctIndex": correct_index,
         "supportingPassage": passage,
         "category": category,
-        "ageRange": None,
+        "ageBand": None,
         "source": {
             "dataset": source_id, "originalId": str(original_id), "url": m.get("url"),
             "licence": m["licence"], "licenceUrl": m.get("licenceUrl"),

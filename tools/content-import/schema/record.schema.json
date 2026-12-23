@@ -13,7 +13,7 @@
     "correctIndex": {"type": ["integer", "null"], "minimum": 0},
     "supportingPassage": {"type": ["string", "null"]},
     "category": {"type": "string"},
-    "ageRange": {"type": "null"},
+    "ageBand": {"enum": [null, "5-7", "8-10", "11-12"]},
     "source": {
       "type": "object",
       "required": ["dataset", "originalId", "licence", "pack"],

@@ -8,7 +8,7 @@ import sys
 
 from . import converters as C
 from .common import load_manifest, read_text, write_json
-from .quality import dedupe, screen, validate_record
+from .quality import SAFETY_CATEGORIES, dedupe, release_gates, safety_exclude, screen, validate_record
 
 
 def cmd_list(a):
@@ -49,6 +49,7 @@ def cmd_run(a):
     ok_in = [r for r in recs if r["source"]["pack"] != "quarantine"]
     # open pack first so a cleared record is never dropped in favour of a share-alike one
     ok_in.sort(key=lambda r: r["source"]["pack"] != "open")
+    ok_in, unsafe = safety_exclude(ok_in)
     kept, rejected = dedupe(ok_in)
     final, invalid = [], []
     for r in kept:
@@ -65,11 +66,14 @@ def cmd_run(a):
                    [{"dataset": d, "name": m["sources"][d]["name"], "licence": m["sources"][d]["licence"],
                      "licenceUrl": m["sources"][d].get("licenceUrl"), "url": m["sources"][d].get("url"),
                      "attribution": m["sources"][d].get("attribution")} for d in ds])
+    for pack in set(k[0] for k in groups):
+        write_json(os.path.join(out, pack, "release-gates.json"), release_gates([r for (pk, _, _), rs in groups.items() if pk == pack for r in rs]))
+    write_json(os.path.join(out, "rejected", "unsafe.json"), unsafe)
     write_json(os.path.join(out, "rejected", "duplicates.json"), rejected)
     write_json(os.path.join(out, "rejected", "invalid.json"), invalid)
     write_json(os.path.join(out, "quarantine", "hold-sources.json"), quarantine)
-    print("input %d | output %d | duplicates %d | invalid %d | quarantined %d" %
-          (len(recs), len(final), len(rejected), len(invalid), len(quarantine)))
+    print("input %d | output %d | duplicates %d | invalid %d | unsafe %d | quarantined %d" %
+          (len(recs), len(final), len(rejected), len(invalid), len(unsafe), len(quarantine)))
     for (pack, lang, ct), rs in sorted(groups.items()):
         print("  %-10s %s %-16s %d (flagged %d)" % (pack, lang, ct, len(rs), sum(1 for r in rs if any(f.startswith("sensitive") for f in r["flags"]))))
     return 0
@@ -77,7 +81,7 @@ def cmd_run(a):
 
 def cmd_validate(a):
     m = load_manifest()
-    bad, seen = 0, {}
+    bad, seen, seen_recs = 0, {}, []
     for p in sorted(glob.glob(os.path.join(a.out, "*", "questions-*.json"))):
         pack = os.path.basename(os.path.dirname(p))
         if pack in ("rejected", "quarantine"):
@@ -92,6 +96,7 @@ def cmd_validate(a):
             bad += 1
             print(p, "top level must be a list")
             continue
+        seen_recs.append(data)
         mt = re.match(r"questions-(en|mk)-(explanatory|multiple_choice|boolean)\.json$", os.path.basename(p))
         for r in data:
             rid = r.get("id") if isinstance(r, dict) else None
@@ -105,6 +110,11 @@ def cmd_validate(a):
             if e:
                 bad += 1
                 print(p, rid, e)
+    cats = set(r.get("category") for rs in seen_recs for r in rs if isinstance(r, dict))
+    have = [c for c in SAFETY_CATEGORIES if c in cats]
+    if have and len(have) != len(SAFETY_CATEGORIES):
+        bad += 1
+        print("agriculture and survival must launch together; only found:", ", ".join(have))
     print("validation:", "FAILED %d" % bad if bad else "ok")
     return 1 if bad else 0
 

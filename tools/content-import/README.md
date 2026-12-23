@@ -17,6 +17,7 @@ Run tests: `python -m unittest discover -s tests` (from this folder).
 - Languages and content types are separate files (`explanatory`, `multiple_choice`, `boolean`).
 - Licence status comes from `licences/manifest.json`: `cleared` -> output; `sharealike` -> separate pack; `hold` -> quarantine only; `excluded` -> refused.
 - Screening marks records with `flags` (sensitive keywords) for human review; it never deletes or edits text.
-- Oak National Academy converter is **not written yet**: its file format has not been seen. Add it when a sample is attached.
+- Oak National Academy is **undecided** (PR 95 D5): no Oak source or converter. Do not add one until Viktor decides.
+- Founder decisions of 2026-12-23 (PR 95): every record has `ageBand` (null on import: `5-7`, `8-10`, `11-12`; a human assigns one band per record). Macedonian is yes/no only. Share-alike stays in its own pack. Agriculture and survival categories launch together: risky items (fire, knives, wild food, untreated water, medicine) are moved to `output/rejected/unsafe.json`, never rewritten, and `validate` fails if only one of the two categories is present. Each pack gets `release-gates.json` listing open sign-offs (human review of every record, age bands, lawyer for share-alike, named safety reviewer, native Macedonian review). No source here feeds those categories yet; the screen applies once one does.
 - `run` does not clear `--out`: delete old output first, or `validate` will also check stale files.
 - Near-duplicate detection is skipped for questions under 5 words (exact matches still removed); open-pack records are deduped first so they win over share-alike ones.

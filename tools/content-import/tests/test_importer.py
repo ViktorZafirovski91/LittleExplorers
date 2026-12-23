@@ -122,6 +122,39 @@ class Tests(unittest.TestCase):
                 self.assertFalse([n for n in dir(C) if sid.replace("-", "_") in n.lower()])
                 self.assertNotIn("pack", s)
 
+    def test_age_band_and_macedonian_rules(self):
+        r = make_record("boolq-mk", M, 1, "дали небото е сино", "general", 0, answer=True, passage="Небото.")
+        self.assertIsNone(r["ageBand"])
+        self.assertEqual(validate_record(r, M), [])
+        r["ageBand"] = "8-10"
+        self.assertEqual(validate_record(r, M), [])
+        self.assertIn("ageBand missing", validate_record(dict(r, ageBand=None), M, require_band=True))
+        r2 = make_record("boolq-mk", M, 2, "Што е сонце?", "general", 0, content_type="explanatory", answer="ѕвезда")
+        self.assertIn("Macedonian content is yes/no only for now (PR 95 D3)", validate_record(r2, M))
+
+    def test_safety_exclusion_gates_and_oak_absent(self):
+        from content_import.quality import release_gates, safety_exclude
+        a = make_record("jigyasa-simple", M, 1, "How do you light a campfire?", "survival", 1, answer="Use fire.")
+        b = make_record("jigyasa-simple", M, 2, "Why do plants need sun?", "agriculture", 2, answer="Light.")
+        c = make_record("jigyasa-simple", M, 3, "How to light a fire?", "science", 3, answer="Match.")
+        keep, out = safety_exclude([a, b, c])
+        self.assertEqual([x["id"] for x in keep], [b["id"], c["id"]])
+        self.assertEqual(out[0]["record"]["id"], a["id"])
+        self.assertEqual(a["question"], "How do you light a campfire?")
+        names = [g["gate"] for g in release_gates([b, make_record("opentriviaqa", M, 4, "q?", "animals", 4, answer="x", options=["x", "y"], correct_index=0)])]
+        self.assertIn("named_safety_reviewer_signoff", names)
+        self.assertIn("lawyer_review_share_alike", names)
+        self.assertFalse([k for k in M["sources"] if "oak" in k])
+
+    def test_validate_requires_agriculture_and_survival_together(self):
+        with tempfile.TemporaryDirectory() as d:
+            r = make_record("jigyasa-simple", M, 1, "Why do plants need sun?", "agriculture", 1, answer="Light.")
+            w(os.path.join(d, "open", "questions-en-explanatory.json"), json.dumps([r]))
+            self.assertEqual(main(["validate", "--out", d]), 1)
+            r2 = make_record("jigyasa-simple", M, 2, "Why is soil rich?", "survival", 2, answer="Humus.")
+            w(os.path.join(d, "open", "questions-en-explanatory.json"), json.dumps([r, r2]))
+            self.assertEqual(main(["validate", "--out", d]), 0)
+
     def test_schema_is_valid_json(self):
         p = os.path.join(os.path.dirname(__file__), "..", "schema", "record.schema.json")
         with open(p, encoding="utf-8") as f:
@@ -150,8 +183,8 @@ class Tests(unittest.TestCase):
             del r[k]
             self.assertTrue(validate_record(r, M), k)
         r = self._good()
-        r["ageRange"] = "5-7"
-        self.assertIn("ageRange must be null on import", validate_record(r, M))
+        r["ageBand"] = "4-6"
+        self.assertIn("ageBand must be null or one of 5-7, 8-10, 11-12", validate_record(r, M))
         r = make_record("opentriviaqa", M, 1, "Q one two three?", "animals", "c:1", options=[["x"], "y"], correct_index=0)
         self.assertIn("options must be a list of strings", validate_record(r, M))  # no crash on unhashable
         r = self._good()

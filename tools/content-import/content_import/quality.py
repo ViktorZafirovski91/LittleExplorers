@@ -75,12 +75,48 @@ def screen(records):
     return records
 
 
+AGE_BANDS = (None, "5-7", "8-10", "11-12")
+# PR 95 D7: agriculture and survival launch together; risky items are excluded, never rewritten.
+SAFETY_CATEGORIES = ("agriculture", "survival")
+RISKY = ["fire", "campfire", "knife", "knives", "blade", "axe", "mushroom", "mushrooms", "berries", "berry", "forage",
+         "foraging", "edible", "poisonous", "untreated", "drink", "medicine", "medical", "cure", "treat", "wound",
+         "antidote", "pesticide", "herbicide", "poison"]
+
+
+def safety_exclude(records):
+    """Split off risky records in safety categories (not rewritten). Others pass through."""
+    keep, out = [], []
+    for r in records:
+        if r.get("category") in SAFETY_CATEGORIES:
+            text = norm(" ".join(filter(None, [r["question"], str(r.get("answer") or ""), " ".join(r.get("options") or []),
+                                               r.get("supportingPassage") or ""])))
+            hits = sorted(set(k for k in RISKY if k in set(text.split())) | set(k for k in ("wild food", "untreated water", "unsafe water") if k in text))
+            if hits:
+                out.append({"record": r, "reason": "risky topic (PR 95 D7): " + ", ".join(hits)})
+                continue
+        keep.append(r)
+    return keep, out
+
+
+def release_gates(records):
+    """Open sign-offs that must close before a pack ships (PR 95 D1, D4, D7). Status is recorded by humans."""
+    gates = [{"gate": "human_review_every_record", "status": "open", "why": "PR 95 D1: AI-written and machine-translated sources need review"},
+             {"gate": "age_band_assigned_per_record", "status": "open", "why": "PR 95 D2: one band per record"}]
+    if any(r["source"]["pack"] == "sharealike" for r in records):
+        gates.append({"gate": "lawyer_review_share_alike", "status": "open", "why": "PR 95 D4: lawyer not yet named"})
+    if any(r["category"] in SAFETY_CATEGORIES for r in records):
+        gates.append({"gate": "named_safety_reviewer_signoff", "status": "open", "why": "PR 95 D7: reviewer not yet named"})
+    if any(r["language"] == "mk" for r in records):
+        gates.append({"gate": "native_macedonian_review", "status": "open", "why": "machine-translated yes/no pack"})
+    return gates
+
+
 C1 = re.compile("[\u0080-\u009f]")
 PACK_FOR_STATUS = {"cleared": "open", "sharealike": "sharealike", "hold": "quarantine"}
 ID_RE = re.compile(r"^(EN|MK)-[A-Z]{2,4}-[0-9]{6}$")
 
 
-def validate_record(r, manifest, expected_pack=None):
+def validate_record(r, manifest, expected_pack=None, require_band=False):
     """Checks the rules in schema/record.schema.json plus licence gating against the manifest."""
     errs = []
     if not isinstance(r, dict):
@@ -97,8 +133,10 @@ def validate_record(r, manifest, expected_pack=None):
         errs.append("flags must be a list of strings")
     if r.get("verified") is not False:
         errs.append("verified must be false on import")
-    if r.get("ageRange") is not None:
-        errs.append("ageRange must be null on import")
+    if r.get("ageBand") not in AGE_BANDS:
+        errs.append("ageBand must be null or one of 5-7, 8-10, 11-12")
+    if require_band and r.get("ageBand") is None:
+        errs.append("ageBand missing")
     if r.get("language") not in ("en", "mk"):
         errs.append("bad language")
     if r.get("contentType") not in ("explanatory", "multiple_choice", "boolean"):
@@ -134,6 +172,8 @@ def validate_record(r, manifest, expected_pack=None):
             errs.append("boolean answer missing")
         if not (r.get("supportingPassage") or "").strip():
             errs.append("missing supporting passage")
+    if r.get("language") == "mk" and ct != "boolean":
+        errs.append("Macedonian content is yes/no only for now (PR 95 D3)")
     if r.get("language") == "mk" and q and not re.search("[\u0400-\u04FF]", q):
         errs.append("Macedonian record has no Cyrillic question")
     src = r.get("source") if isinstance(r.get("source"), dict) else {}
