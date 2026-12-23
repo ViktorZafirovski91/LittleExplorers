@@ -24,9 +24,17 @@ void main() {
       return tester.getSize(find.byKey(const Key('t0'))).width;
     }
 
-    expect(await tileWidth(400), lessThan(200));
-    expect(await tileWidth(700), lessThan(240));
-    expect(await tileWidth(1000), lessThan(250));
+    expect(await tileWidth(400), closeTo((400 - 12) / 2, 0.1));
+    expect(await tileWidth(700), closeTo((700 - 24) / 3, 0.1));
+    expect(await tileWidth(1000), closeTo((1000 - 36) / 4, 0.1));
+  });
+
+  testWidgets('TileGrid uses one column at 200 percent text on a phone', (tester) async {
+    await tester.pumpWidget(MaterialApp(
+      builder: (c, child) => MediaQuery(data: MediaQuery.of(c).copyWith(textScaler: const TextScaler.linear(2)), child: child!),
+      home: Center(child: SizedBox(width: 400, child: TileGrid(children: const [Text('a', key: Key('t0')), Text('b')]))),
+    ));
+    expect(tester.getSize(find.byKey(const Key('t0'))).width, 400);
   });
 
   testWidgets('StarRow draws one icon per question and fills the earned ones', (tester) async {

@@ -34,7 +34,8 @@ class AccentTile extends StatelessWidget {
   }
 }
 
-/// Lays children out in equal-width columns (2 on phones, 3 from 600 px, 4 from 900 px), no fixed pixel widths.
+/// Lays children out in equal-width columns (2 on phones, 3 from 600 px, 4 from 900 px, 1 when text is scaled to 150 percent
+/// or more on a phone, so long names are not squeezed), no fixed pixel widths.
 class TileGrid extends StatelessWidget {
   const TileGrid({super.key, required this.children});
   final List<Widget> children;
@@ -42,7 +43,8 @@ class TileGrid extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return LayoutBuilder(builder: (context, c) {
-      final columns = c.maxWidth >= 900 ? 4 : (c.maxWidth >= 600 ? 3 : 2);
+      final bigText = MediaQuery.textScalerOf(context).scale(10) >= 15;
+      final columns = c.maxWidth >= 900 ? 4 : (c.maxWidth >= 600 ? 3 : (bigText ? 1 : 2));
       final width = (c.maxWidth - Tokens.space3 * (columns - 1)) / columns;
       return Wrap(
         spacing: Tokens.space3,

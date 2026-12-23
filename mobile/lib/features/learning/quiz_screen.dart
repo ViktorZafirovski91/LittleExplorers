@@ -117,6 +117,7 @@ class _QuizScreenState extends State<QuizScreen> {
           alignment: AlignmentDirectional.centerStart,
           minimumSize: const Size.fromHeight(Tokens.tapKidLarge),
           padding: const EdgeInsets.symmetric(horizontal: Tokens.space4, vertical: Tokens.space3),
+          disabledForegroundColor: Tokens.ink, // answered items are disabled but must stay readable
           backgroundColor: highlighted ? (isCorrect ? Tokens.leaf.withValues(alpha: 0.12) : Tokens.creamDeep) : Colors.white,
           side: BorderSide(width: highlighted ? 4 : 2, color: highlighted && isCorrect ? Tokens.leaf : scheme.primary),
         ),
