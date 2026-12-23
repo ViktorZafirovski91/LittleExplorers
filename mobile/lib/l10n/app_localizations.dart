@@ -611,12 +611,6 @@ abstract class AppLocalizations {
   /// **'Try again'**
   String get tryAgain;
 
-  /// No description provided for @levelAges.
-  ///
-  /// In en, this message translates to:
-  /// **'Ages {band}'**
-  String levelAges(String band);
-
   /// No description provided for @languageSwitchLabel.
   ///
   /// In en, this message translates to:
@@ -641,11 +635,47 @@ abstract class AppLocalizations {
   /// **'Both'**
   String get bothLanguages;
 
-  /// No description provided for @levelPickerLabel.
+  /// No description provided for @layerSimple.
   ///
   /// In en, this message translates to:
-  /// **'Explanation level'**
-  String get levelPickerLabel;
+  /// **'The simple story'**
+  String get layerSimple;
+
+  /// No description provided for @layerDeeper.
+  ///
+  /// In en, this message translates to:
+  /// **'A bit deeper'**
+  String get layerDeeper;
+
+  /// No description provided for @layerBig.
+  ///
+  /// In en, this message translates to:
+  /// **'The big picture'**
+  String get layerBig;
+
+  /// No description provided for @foldLayer.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide'**
+  String get foldLayer;
+
+  /// No description provided for @unfoldLayer.
+  ///
+  /// In en, this message translates to:
+  /// **'Show'**
+  String get unfoldLayer;
+
+  /// No description provided for @wantMore.
+  ///
+  /// In en, this message translates to:
+  /// **'Want to know even more?'**
+  String get wantMore;
+
+  /// No description provided for @layerSemantics.
+  ///
+  /// In en, this message translates to:
+  /// **'Layer {n} of {total}: {label}'**
+  String layerSemantics(int n, int total, String label);
 
   /// No description provided for @learningGoal.
   ///

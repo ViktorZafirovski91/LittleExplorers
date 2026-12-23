@@ -52,29 +52,44 @@ void main() {
   });
 
   group('question screen', () {
-    testWidgets('switching language keeps the same question and level', (tester) async {
+    testWidgets('switching language keeps the same question and revealed layers', (tester) async {
       await open(tester, buildLibrary(), both);
       expect(find.text('Title $both MK'), findsWidgets);
-      await tester.tap(find.text('Ages 8-10'));
+      await tester.tap(find.byKey(const Key('want-more')));
       await tester.pumpAndSettle();
       await tester.tap(find.descendant(of: find.byKey(const Key('language-switch')), matching: find.text('English')));
       await tester.pumpAndSettle();
       expect(find.text('Title $both EN'), findsWidgets);
       expect(find.text('Title $both MK'), findsNothing);
-      expect(find.text('Mid $both EN'), findsOneWidget); // level carried over
+      expect(find.text('Mid $both EN'), findsOneWidget); // revealed layer carried over
       expect(find.byKey(const Key('fallback-label')), findsOneWidget); // English is not the learning language
       expect(find.byKey(const Key('favorite-toggle')), findsOneWidget); // same screen, same question
     });
 
-    testWidgets('Both shows the two versions with the same level, one level picker', (tester) async {
+    testWidgets('Both shows a layer stack per language; reveal and fold act on both at once', (tester) async {
+      tester.view.physicalSize = const Size(900, 4000);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
       await open(tester, buildLibrary(), both);
       await tester.tap(find.descendant(of: find.byKey(const Key('language-switch')), matching: find.text('Both')));
       await tester.pumpAndSettle();
       expect(find.byKey(const Key('bilingual-mk')), findsOneWidget);
       expect(find.byKey(const Key('bilingual-en')), findsOneWidget);
-      expect(find.byKey(const Key('level-picker')), findsOneWidget);
+      expect(find.byKey(const Key('level-picker')), findsNothing);
+      expect(find.byKey(const Key('want-more')), findsOneWidget);
       expect(find.text('Kid $both MK'), findsOneWidget);
       expect(find.text('Kid $both EN'), findsOneWidget);
+      expect(find.text('Mid $both MK'), findsNothing);
+
+      await tester.tap(find.byKey(const Key('want-more')));
+      await tester.pumpAndSettle();
+      expect(find.text('Mid $both MK'), findsOneWidget);
+      expect(find.text('Mid $both EN'), findsOneWidget);
+
+      await tester.tap(find.descendant(of: find.byKey(const Key('bilingual-mk')), matching: find.byKey(const Key('layer-fold-1'))));
+      await tester.pumpAndSettle();
+      expect(find.text('Kid $both MK'), findsNothing);
+      expect(find.text('Kid $both EN'), findsNothing);
     });
 
     testWidgets('parent setting off: no Both option, single-language switch still works (F03-R4/R5)', (tester) async {

@@ -134,6 +134,9 @@ public static class TranslationChecker
             var (s, t) = (source.Quiz[i], target.Quiz[i]);
             var sOptions = s.Options ?? [];
             var tOptions = t.Options ?? [];
+            if (s.Layer != t.Layer) // advisory (ADR-0011): the layer is a teaching choice, not a translation error
+                findings.Add(new Finding(FindingKinds.Structure, "quiz_layer", Severities.Warning, $"quiz[{i}]",
+                    "The quiz item is shown at a different layer.", $"Layer {s.Layer}", $"Layer {t.Layer}"));
             if (s.Kind != t.Kind)
                 Add("quiz_kind", $"quiz[{i}]", "The quiz item type differs.", s.Kind, t.Kind);
             if (sOptions.Length != tOptions.Length)

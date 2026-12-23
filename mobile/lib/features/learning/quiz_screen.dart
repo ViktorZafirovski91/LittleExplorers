@@ -8,8 +8,11 @@ import 'models.dart';
 /// Quiz for one question (F04-R5). Multiple choice and true/false, one item at a time, instant feedback, and no pass or fail:
 /// the end shows "x of y" and the child may retake as often as they like. Feedback is computed here from the release.
 class QuizScreen extends StatefulWidget {
-  const QuizScreen({super.key, required this.item, required this.activity});
+  const QuizScreen({super.key, required this.item, required this.activity, required this.layerCount});
   final LibraryQuestion item;
+
+  /// Layers the profile's band shows (ADR-0011): only items up to this layer are asked and counted.
+  final int layerCount;
   final ActivityController activity;
 
   @override
@@ -17,7 +20,7 @@ class QuizScreen extends StatefulWidget {
 }
 
 class _QuizScreenState extends State<QuizScreen> {
-  late final List<QuizItem> _items = widget.item.question.quiz;
+  late final List<QuizItem> _items = [for (final i in widget.item.question.quiz) if (i.layer <= widget.layerCount) i];
   int _index = 0;
   int _correct = 0;
   int? _chosen; // option picked for the current item; locks the item and shows feedback
