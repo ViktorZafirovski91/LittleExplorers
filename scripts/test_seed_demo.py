@@ -309,10 +309,6 @@ class IdempotentFlow(unittest.TestCase):
             self.assertNotIn(secret, text)
 
 
-if __name__ == "__main__":
-    unittest.main()
-
-
 class NoEnvProxy(unittest.TestCase):
     def test_env_proxy_is_ignored(self):
         import os, urllib.request
@@ -323,3 +319,7 @@ class NoEnvProxy(unittest.TestCase):
             self.assertTrue(all(not h.proxies for h in handlers))
         finally:
             del os.environ["http_proxy"]
+
+
+if __name__ == "__main__":
+    unittest.main()
