@@ -20,6 +20,8 @@ public sealed class Category
     public Guid Id { get; set; }
     public string Slug { get; set; } = string.Empty;
     public int SortOrder { get; set; }
+    /// <summary>Cover image (ADR-0012): an id in the Media module, no foreign key across modules.</summary>
+    public Guid? CoverMediaId { get; set; }
 }
 
 /// <summary>Category names are managed by Reviewers/Admins and stored as approved (ADR-0004 note).</summary>
@@ -28,6 +30,8 @@ public sealed class CategoryTranslation
     public Guid CategoryId { get; set; }
     public string Locale { get; set; } = string.Empty;
     public string Name { get; set; } = string.Empty;
+    /// <summary>Alt text of the category cover in this language (ADR-0012). Stored approved, like the name.</summary>
+    public string? ImageAlt { get; set; }
 }
 
 /// <summary>Language-neutral part of a question (F02-R1/R2).</summary>
@@ -39,6 +43,8 @@ public sealed class Question
     public string AgeBands { get; set; } = string.Empty;  // comma separated, e.g. "5-7,8-10"
     public bool IsFree { get; set; }
     public bool Archived { get; set; }
+    /// <summary>Hero image (ADR-0012): an id in the Media module, no foreign key across modules. Optional.</summary>
+    public Guid? HeroMediaId { get; set; }
     public Guid CreatedBy { get; set; }
     public DateTimeOffset CreatedAt { get; set; }
 }
@@ -55,6 +61,9 @@ public sealed class QuestionTranslation
     public string Level11To12 { get; set; } = string.Empty;
     public string LearningObjective { get; set; } = string.Empty;
     public string QuizJson { get; set; } = "[]";
+    /// <summary>Alt text of the question's hero image in this language; reviewed like the rest of the text (ADR-0012).</summary>
+    public string? ImageAlt { get; set; }
+    public string? ImageCaption { get; set; }
     public string Method { get; set; } = TranslationMethods.Original;
     public string? Engine { get; set; }
     public TranslationStatus Status { get; set; }

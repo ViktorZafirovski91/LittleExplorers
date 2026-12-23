@@ -11,6 +11,20 @@ public sealed class ContentOptions
 {
     public string SourceLanguage { get; set; } = "mk";
     public string[] Languages { get; set; } = ["mk", "en"];
+    public ImageOptions Images { get; set; } = new();
+}
+
+/// <summary>Publish switches for question images (ADR-0012). Section <c>Content:Images</c>.</summary>
+public sealed class ImageOptions
+{
+    /// <summary>
+    /// Placeholder (and AI-assisted) art is never real content. False (default) blocks a release that contains such an image; true only in
+    /// development and tests. Production must leave it false.
+    /// </summary>
+    public bool AllowPlaceholders { get; set; }
+
+    /// <summary>Founder-controlled switch: when true, every question and category in a release needs an image. Default off.</summary>
+    public bool RequireImage { get; set; }
 }
 
 public sealed record Actor(Guid Id, string Name, bool CanReview);
@@ -20,7 +34,7 @@ public sealed record QuizItem(string Kind, string Prompt, string[] Options, int 
 
 public sealed record TranslationInput(
     string Title, string ShortAnswer, string Level5To7, string Level8To10, string Level11To12,
-    string LearningObjective, string Method, string? Engine, QuizItem[]? Quiz);
+    string LearningObjective, string Method, string? Engine, QuizItem[]? Quiz, string? ImageAlt = null, string? ImageCaption = null);
 
 /// <summary><see cref="ChecksUnacknowledged"/> is a conflict (HTTP 409, code <c>checks_unacknowledged</c>): the check findings need an acknowledgement first (ADR-0006).</summary>
 public enum Failure { None, NotFound, Invalid, Forbidden, Conflict, ChecksUnacknowledged }
@@ -68,6 +82,8 @@ public sealed class TranslationWorkflow(ContentDb db, IStaffDirectory staff, Tra
         if (locale == o.SourceLanguage && i.Method != TranslationMethods.Original) return "The source language text must have method 'original'.";
         if (locale != o.SourceLanguage && i.Method == TranslationMethods.Original) return "A translated text cannot have method 'original'.";
         if ((i.Engine?.Length ?? 0) > 64) return "Engine label is too long.";
+        if ((i.ImageAlt?.Length ?? 0) > 200) return "Image alt text is too long (max 200 characters).";
+        if ((i.ImageCaption?.Length ?? 0) > 300) return "Image caption is too long (max 300 characters).";
         foreach (var q in i.Quiz ?? [])
         {
             if (q is null) return "Quiz items must not be null.";
@@ -85,7 +101,7 @@ public sealed class TranslationWorkflow(ContentDb db, IStaffDirectory staff, Tra
     private static string Snapshot(QuestionTranslation t) => JsonSerializer.Serialize(new
     {
         t.Locale, t.Title, t.ShortAnswer, t.Level5To7, t.Level8To10, t.Level11To12, t.LearningObjective,
-        t.Method, t.Engine, Quiz = JsonSerializer.Deserialize<JsonElement>(t.QuizJson),
+        t.Method, t.Engine, Quiz = JsonSerializer.Deserialize<JsonElement>(t.QuizJson), t.ImageAlt, t.ImageCaption,
     }, Json);
 
     private void Record(QuestionTranslation t, string action, Actor actor) => db.TranslationRevisions.Add(new TranslationRevision
@@ -201,6 +217,9 @@ public sealed class TranslationWorkflow(ContentDb db, IStaffDirectory staff, Tra
         t.LearningObjective = (input.LearningObjective ?? string.Empty).Trim();
         t.QuizJson = JsonSerializer.Serialize(input.Quiz ?? [], Json);
         t.Method = input.Method;
+        // Alt text and caption go through the same review as the text. Omitted (null) keeps what is stored; empty clears it.
+        if (input.ImageAlt is not null) t.ImageAlt = string.IsNullOrWhiteSpace(input.ImageAlt) ? null : input.ImageAlt.Trim();
+        if (input.ImageCaption is not null) t.ImageCaption = string.IsNullOrWhiteSpace(input.ImageCaption) ? null : input.ImageCaption.Trim();
         if (locale != options.Value.SourceLanguage)
             t.SourceRevisionSeen = await db.QuestionTranslations.AsNoTracking()
                 .Where(x => x.QuestionId == questionId && x.Locale == options.Value.SourceLanguage).Select(x => (int?)x.Revision).FirstOrDefaultAsync(ct);
