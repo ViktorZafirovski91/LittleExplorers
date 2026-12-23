@@ -140,6 +140,8 @@ class Tests(unittest.TestCase):
         keep, out = safety_exclude([a, b, c])
         self.assertEqual([x["id"] for x in keep], [b["id"], c["id"]])
         self.assertEqual(out[0]["record"]["id"], a["id"])
+        d = make_record("jigyasa-simple", M, 5, "Do campfires and knives hurt? Are poisons treated?", "survival", 5, answer="x")
+        self.assertEqual(len(safety_exclude([d])[1]), 1)
         self.assertEqual(a["question"], "How do you light a campfire?")
         names = [g["gate"] for g in release_gates([b, make_record("opentriviaqa", M, 4, "q?", "animals", 4, answer="x", options=["x", "y"], correct_index=0)])]
         self.assertIn("named_safety_reviewer_signoff", names)
@@ -154,6 +156,19 @@ class Tests(unittest.TestCase):
             r2 = make_record("jigyasa-simple", M, 2, "Why is soil rich?", "survival", 2, answer="Humus.")
             w(os.path.join(d, "open", "questions-en-explanatory.json"), json.dumps([r, r2]))
             self.assertEqual(main(["validate", "--out", d]), 0)
+            w(os.path.join(d, "sharealike", "questions-en-explanatory.json"), json.dumps([dict(r2, source=dict(r2["source"], pack="sharealike"))]))
+            self.assertEqual(main(["validate", "--out", d]), 1)
+
+    def test_run_writes_unsafe_and_gates(self):
+        with tempfile.TemporaryDirectory() as d:
+            raw, out = os.path.join(d, "raw"), os.path.join(d, "out")
+            w(os.path.join(raw, "jigyasa_simple.jsonl"), JS)
+            w(os.path.join(raw, "opentriviaqa", "categories", "animals"), TRIVIA)
+            self.assertEqual(main(["run", "--raw", raw, "--out", out]), 0)
+            self.assertTrue(os.path.exists(os.path.join(out, "rejected", "unsafe.json")))
+            names = lambda p: [g["gate"] for g in jload(os.path.join(out, p, "release-gates.json"))]
+            self.assertIn("lawyer_review_share_alike", names("sharealike"))
+            self.assertNotIn("lawyer_review_share_alike", names("open"))
 
     def test_schema_is_valid_json(self):
         p = os.path.join(os.path.dirname(__file__), "..", "schema", "record.schema.json")

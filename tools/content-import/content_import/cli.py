@@ -96,7 +96,7 @@ def cmd_validate(a):
             bad += 1
             print(p, "top level must be a list")
             continue
-        seen_recs.append(data)
+        seen_recs.append((pack, (re.match(r'questions-(en|mk)-', os.path.basename(p)) or [None, '?'])[1], data))
         mt = re.match(r"questions-(en|mk)-(explanatory|multiple_choice|boolean)\.json$", os.path.basename(p))
         for r in data:
             rid = r.get("id") if isinstance(r, dict) else None
@@ -110,11 +110,12 @@ def cmd_validate(a):
             if e:
                 bad += 1
                 print(p, rid, e)
-    cats = set(r.get("category") for rs in seen_recs for r in rs if isinstance(r, dict))
-    have = [c for c in SAFETY_CATEGORIES if c in cats]
-    if have and len(have) != len(SAFETY_CATEGORIES):
-        bad += 1
-        print("agriculture and survival must launch together; only found:", ", ".join(have))
+    for pk, lang in sorted(set((pk, lg) for pk, lg, _ in seen_recs)):
+        cats = set(r.get("category") for pk2, lg2, rs in seen_recs if (pk2, lg2) == (pk, lang) for r in rs if isinstance(r, dict))
+        have = [c for c in SAFETY_CATEGORIES if c in cats]
+        if have and len(have) != len(SAFETY_CATEGORIES):
+            bad += 1
+            print("agriculture and survival must launch together in %s/%s; only found: %s" % (pk, lang, ", ".join(have)))
     print("validation:", "FAILED %d" % bad if bad else "ok")
     return 1 if bad else 0
 

@@ -78,9 +78,11 @@ def screen(records):
 AGE_BANDS = (None, "5-7", "8-10", "11-12")
 # PR 95 D7: agriculture and survival launch together; risky items are excluded, never rewritten.
 SAFETY_CATEGORIES = ("agriculture", "survival")
-RISKY = ["fire", "campfire", "knife", "knives", "blade", "axe", "mushroom", "mushrooms", "berries", "berry", "forage",
-         "foraging", "edible", "poisonous", "untreated", "drink", "medicine", "medical", "cure", "treat", "wound",
-         "antidote", "pesticide", "herbicide", "poison"]
+# word-start stems, so plurals and inflections ("campfires", "knives", "poisons", "treated") are caught too
+RISKY_STEMS = ["fire", "campfire", "burn", "flame", "knif", "knive", "blade", "axe", "sword", "mushroom", "berr", "forag",
+               "edible", "poison", "toxic", "untreated", "unsafe water", "wild food", "drink", "medic", "cure", "treat",
+               "wound", "bleed", "bleach", "antidote", "pesticide", "herbicide", "cut"]
+RISKY_RE = re.compile(r"\b(" + "|".join(re.escape(k) for k in RISKY_STEMS) + r")\w*")
 
 
 def safety_exclude(records):
@@ -90,7 +92,7 @@ def safety_exclude(records):
         if r.get("category") in SAFETY_CATEGORIES:
             text = norm(" ".join(filter(None, [r["question"], str(r.get("answer") or ""), " ".join(r.get("options") or []),
                                                r.get("supportingPassage") or ""])))
-            hits = sorted(set(k for k in RISKY if k in set(text.split())) | set(k for k in ("wild food", "untreated water", "unsafe water") if k in text))
+            hits = sorted(set(m.group(1) for m in RISKY_RE.finditer(text)))
             if hits:
                 out.append({"record": r, "reason": "risky topic (PR 95 D7): " + ", ".join(hits)})
                 continue
