@@ -189,7 +189,7 @@ void main() {
         await tester.tap(find.byKey(const Key('question-q-vip')));
         await tester.pumpAndSettle();
         expect(find.byKey(const Key('locked-prompt')), findsOneWidget);
-        expect(find.byKey(const Key('level-text')), findsNothing);
+        expect(find.byKey(const Key('layer-text-1')), findsNothing);
       },
     );
 

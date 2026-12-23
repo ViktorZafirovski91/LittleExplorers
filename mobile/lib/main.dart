@@ -4,6 +4,7 @@ import 'core/api_client.dart';
 import 'core/bilingual_store.dart';
 import 'core/locale_store.dart';
 import 'core/storage_factory.dart';
+import 'core/theme/app_theme.dart';
 import 'core/token_store.dart';
 import 'features/accounts/accounts_repository.dart';
 import 'features/accounts/auth_screens.dart';
@@ -70,7 +71,7 @@ class WhyApp extends StatelessWidget {
           ...GlobalMaterialLocalizations.delegates,
         ],
         supportedLocales: AppLocalizations.supportedLocales,
-        theme: ThemeData(colorSchemeSeed: Colors.teal, useMaterial3: true),
+        theme: controller.mode == SessionMode.child ? AppTheme.kid() : AppTheme.parent(),
         builder: (context, child) => BilingualScope(enabled: controller.bilingualEnabled, child: child!),
         home: switch (controller.mode) {
           SessionMode.loading => const Scaffold(body: Center(child: CircularProgressIndicator())),

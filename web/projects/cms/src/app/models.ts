@@ -38,6 +38,8 @@ export interface QuizItem {
   prompt: string;
   options: string[];
   correctIndex: number;
+  /** Lowest layer (1..3) a child must see for this item to appear (ADR-0011). */
+  layer: number;
 }
 
 export interface Category {

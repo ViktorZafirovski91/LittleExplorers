@@ -293,11 +293,6 @@ class AppLocalizationsMk extends AppLocalizations {
   String get tryAgain => 'Обиди се повторно';
 
   @override
-  String levelAges(String band) {
-    return 'Возраст $band';
-  }
-
-  @override
   String get languageSwitchLabel => 'Јазик на ова прашање';
 
   @override
@@ -311,7 +306,27 @@ class AppLocalizationsMk extends AppLocalizations {
   String get bothLanguages => 'Двата';
 
   @override
-  String get levelPickerLabel => 'Ниво на објаснување';
+  String get layerSimple => 'Едноставната приказна';
+
+  @override
+  String get layerDeeper => 'Малку подлабоко';
+
+  @override
+  String get layerBig => 'Целата слика';
+
+  @override
+  String get foldLayer => 'Скриј';
+
+  @override
+  String get unfoldLayer => 'Прикажи';
+
+  @override
+  String get wantMore => 'Сакаш да знаеш уште повеќе?';
+
+  @override
+  String layerSemantics(int n, int total, String label) {
+    return 'Слој $n од $total: $label';
+  }
 
   @override
   String get learningGoal => 'Што ќе научиш';

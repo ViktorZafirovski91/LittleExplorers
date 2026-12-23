@@ -16,6 +16,7 @@ Map<String, dynamic> questionJson(
   String? title,
   String suffix = '',
   List<Map<String, dynamic>> quiz = const [],
+  bool legacyLevelsOnly = false,
 }) =>
     {
       'id': id,
@@ -26,6 +27,12 @@ Map<String, dynamic> questionJson(
       'title': title ?? 'Title $id$suffix',
       if (!locked) ...{
         'shortAnswer': 'Short $id$suffix',
+        if (!legacyLevelsOnly)
+          'layers': [
+            {'band': '5-7', 'text': 'Kid $id$suffix'},
+            {'band': '8-10', 'text': 'Mid $id$suffix'},
+            {'band': '11-12', 'text': 'Teen $id$suffix'},
+          ],
         'levels': {'age5to7': 'Kid $id$suffix', 'age8to10': 'Mid $id$suffix', 'age11to12': 'Teen $id$suffix'},
         'learningObjective': 'Goal $id$suffix',
         'revision': 1,
@@ -74,8 +81,8 @@ class FakeContentRepository implements ContentRepository {
 }
 
 /// A quiz item as the release serialises it.
-Map<String, dynamic> quizItemJson(String prompt, List<String> options, int correctIndex, {String kind = 'multiple_choice'}) =>
-    {'kind': kind, 'prompt': prompt, 'options': options, 'correctIndex': correctIndex};
+Map<String, dynamic> quizItemJson(String prompt, List<String> options, int correctIndex, {String kind = 'multiple_choice', int? layer}) =>
+    {'kind': kind, 'prompt': prompt, 'options': options, 'correctIndex': correctIndex, 'layer': ?layer};
 
 /// Three items: two multiple choice (correct = first option) and one true/false (correct = true).
 List<Map<String, dynamic>> threeItemQuiz() => [

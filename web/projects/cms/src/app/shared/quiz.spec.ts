@@ -1,12 +1,12 @@
 import { QuizItem } from '../models';
 import { validateQuiz } from './quiz';
 
-const ok: QuizItem = { kind: 'multiple_choice', prompt: 'Why?', options: ['a', 'b', 'c'], correctIndex: 1 };
+const ok: QuizItem = { kind: 'multiple_choice', prompt: 'Why?', options: ['a', 'b', 'c'], correctIndex: 1, layer: 1 };
 
 describe('validateQuiz', () => {
   it('accepts valid items and an empty quiz', () => {
     expect(validateQuiz([])).toEqual([]);
-    expect(validateQuiz([ok, { kind: 'true_false', prompt: 'x', options: ['T', 'F'], correctIndex: 0 }])).toEqual([]);
+    expect(validateQuiz([ok, { kind: 'true_false', prompt: 'x', options: ['T', 'F'], correctIndex: 0, layer: 1 }])).toEqual([]);
   });
   it('requires a prompt', () => expect(validateQuiz([{ ...ok, prompt: '  ' }]).length).toBe(1));
   it('true_false needs exactly two options', () =>
