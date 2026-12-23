@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/theme/characters.dart';
 import '../../l10n/app_localizations.dart';
 import 'activity_controller.dart';
 import 'learning_screens.dart';
@@ -77,7 +78,7 @@ class _SearchScreenState extends State<SearchScreen> {
       body: !typed
           ? _Message(key: const Key('search-prompt'), text: t.searchPrompt)
           : _results.isEmpty
-          ? _Message(key: const Key('search-empty'), text: t.searchNoResults)
+          ? MascotEmptyState(key: const Key('search-empty'), message: t.searchNoResults)
           : Column(
               children: [
                 Padding(

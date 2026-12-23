@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/theme/characters.dart';
 import '../../l10n/app_localizations.dart';
 import 'activity_controller.dart';
 import 'learning_screens.dart';
@@ -57,12 +58,7 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
           // Ids that are not in the loaded release (e.g. archived questions) are skipped, not deleted.
           final items = [for (final id in activity.favoriteIds) ?widget.library.byId(id)];
           if (items.isEmpty) {
-            return Center(
-              child: Padding(
-                padding: const EdgeInsets.all(24),
-                child: Text(t.noFavorites, textAlign: TextAlign.center, key: const Key('no-favorites')),
-              ),
-            );
+            return MascotEmptyState(message: t.noFavorites, messageKey: const Key('no-favorites'));
           }
           return ListView(children: [
             for (final q in items)

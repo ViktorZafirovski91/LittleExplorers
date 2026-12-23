@@ -4,9 +4,11 @@ import 'design_tokens.dart';
 
 /// The two rooms of the app: [kid] (playful, large) and [parent] (calm, neutral).
 abstract final class AppTheme {
-  /// Font stack placeholder: Nunito is the DP-C2 recommendation but is not bundled yet (open decision),
-  /// so the platform font is used until the font is chosen and added.
-  static const fontFallback = <String>['Nunito', 'Noto Sans'];
+  /// Bundled Nunito (regular and bold, SIL OFL, `assets/fonts/`), chosen by Viktor on 2026-12-23 (DP-C2 option B) after the
+  /// glyph check of the Macedonian letters (`test/core/font_glyphs_test.dart`). Noto Sans is only the fallback for a glyph
+  /// Nunito lacks: it is used when the device has it and is not bundled. Avoid italics in kid text (Macedonian italic forms).
+  static const fontFamily = 'Nunito';
+  static const fontFallback = <String>['Noto Sans'];
 
   static ThemeData kid() => _build(
         scheme: ColorScheme.fromSeed(seedColor: Tokens.sky).copyWith(
@@ -44,7 +46,7 @@ abstract final class AppTheme {
   }) {
     final shape = RoundedRectangleBorder(borderRadius: BorderRadius.circular(radius));
     final minSize = Size(buttonHeight, buttonHeight);
-    final base = ThemeData(useMaterial3: true, colorScheme: scheme, fontFamilyFallback: fontFallback);
+    final base = ThemeData(useMaterial3: true, colorScheme: scheme, fontFamily: fontFamily, fontFamilyFallback: fontFallback);
     return base.copyWith(
       scaffoldBackgroundColor: scheme.surface,
       materialTapTargetSize: MaterialTapTargetSize.padded,
