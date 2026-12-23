@@ -1,13 +1,21 @@
-# ADR-0011: Illustrations for every question (hybrid, staged)
-Status: **Proposed** (not approved; nothing here is implemented) · Date: 2026-12-23 · Deciders: Founder (Viktor)
+# ADR-0012: Illustrations for questions (hybrid, staged)
+Status: **Accepted** for the engineering slices I2-I4 with placeholder art only (Viktor, 2026-12-23, docs PR 95). Real art, licensing, brand, hosting and priority stay open (below). · Date: 2026-12-23 · Deciders: Founder (Viktor)
+
+(Numbered ADR-0012: ADR-0011 is [cumulative age layers](ADR-0011-cumulative-age-layers.md), merged first.)
 
 ## Context
-Viktor wants an illustrative image on every question so the app appeals to children. The options, data model sketch, effort estimates and eight founder questions are in the option paper [DP 05](https://github.com/ViktorZafirovski91/littleexplorers/pull/84) (`docs/01_ARCHITECTURE/DECISION_PAPERS/05_QUESTION_ILLUSTRATIONS.md`, draft PR 84, unmerged; this ADR does not repeat it). Related: F02-R6 (media and rights register), [ADR-0004](ADR-0004-f02-content-model-and-release.md) (signed release), [ADR-0007](ADR-0007-f04-learning-module.md) (premium catalog is title only), F07-R2 (offline).
+Viktor wants an illustrative image on questions so the app appeals to children. The options, data model sketch, effort estimates and eight founder questions are in the option paper [DP 05](https://github.com/ViktorZafirovski91/littleexplorers/pull/84) (`docs/01_ARCHITECTURE/DECISION_PAPERS/05_QUESTION_ILLUSTRATIONS.md`, draft PR 84, unmerged; this ADR does not repeat it). Related: F02-R6 (media and rights register), [ADR-0004](ADR-0004-f02-content-model-and-release.md) (signed release), [ADR-0007](ADR-0007-f04-learning-module.md) (premium catalog is title only), F07-R2 (offline).
 
 Facts from the repo (read, not run): `LittleExplorers.Modules.Media` is an empty stub; no `media_asset` table, upload, image field in the release, or image cache in the mobile app exists; no hosting, object storage or CDN is decided (DP 03).
 
-## Decision (proposed)
-Viktor chose **hybrid, staged** (2026-12-23). Recorded as the proposal below; the open questions at the end are still his.
+## Decision
+Viktor chose **hybrid, staged** (2026-12-23) and answered four of the eight questions (see "Decided" below). The rest are still his.
+
+**Decided (Viktor, 2026-12-23)**
+- **Scope:** images for the **categories plus the 150-200 MVP questions** first; later questions may publish without an image (the image stays optional unless the "image required" switch is on).
+- **Offline:** **online-only** images at first (no bundling or prefetch; I6 is not started). Text never waits for the image.
+- **Premium:** free users see **titles only** for premium questions in the catalog, as today (ADR-0007): **no premium image is shown or served to a user without entitlement.**
+- **Budget:** **get illustrator quotes first**; no budget ceiling yet. No commissioning before Viktor approves a quote.
 
 **Art source**
 1. Build the engineering first with clearly marked **placeholder** art that is never published (no rights issue).
@@ -22,7 +30,8 @@ Viktor chose **hybrid, staged** (2026-12-23). Recorded as the proposal below; th
 - Delivery: master stored, never served; WebP derivatives (480/800/1200 px, 4:3) generated at publish; free images at immutable hash-named public URLs behind a CDN; premium images behind an authenticated or short-lived signed URL; no third-party image hosts, no tracking parameters, no child identifiers in URLs.
 - Mobile: lazy load, disk cache by hash with an LRU cap, flat colour or blurhash placeholder, text never waits for the image. A caching package would be a new dependency and needs its own approval; a small hand-written cache on the existing `http` and `path_provider` is the default.
 - Safety and privacy: EXIF stripped on upload, format whitelist and size limit, staff roles only, per-image child-safety checklist, no real photographs of children, image requests not logged against a profile.
-- Slices (estimates from DP 05, about 3-5 weeks for I2-I5): I2 backend, I3 CMS, I4 mobile, I5 storage/CDN and premium protection, I6 offline prefetch. Each follows the normal developer, qa, reviewer flow.
+- Slices (estimates from DP 05): I2 backend (Media module, `media_asset`, upload with placeholder flag, release `image`), I3 CMS (upload/attach/alt text/rights, category covers), I4 mobile (lazy image widget, cache, placeholder, premium titles only). **Not started:** I5 storage/CDN and premium URL protection (needs hosting, DP 03), I6 offline prefetch (offline is online-only for now). Each follows the normal developer, qa, reviewer flow.
+- **Placeholder rule:** every asset carries `source_type = placeholder`; a release containing a placeholder image is **blocked from publishing to a production channel** (a configuration switch, default blocking). Placeholder art is generated programmatically in the repo (flat colour and a neutral shape), never real art, never third-party images.
 
 ## Consequences
 - + Engineering is not blocked by the art; the brand is set by a small commissioned set; rights stay documented per asset; tampered images are detectable.
@@ -30,14 +39,11 @@ Viktor chose **hybrid, staged** (2026-12-23). Recorded as the proposal below; th
 - Rollback: the image field is optional in the release and the mobile widget falls back to the placeholder, so the feature can be switched off without breaking questions.
 
 ## Open questions for Viktor (not decided here)
-1. **Budget** for illustration (one-off and monthly); are illustrator quotes wanted first?
-2. **Scope:** an image on every question before launch, the 150-200 MVP questions only, or categories first; may a question publish without an image during a transition?
-3. **Offline:** images from the first release (bundle or prefetch) or online-only at first? Drives app size and F07 pack sizing.
-4. **Premium:** may free users see images of premium questions in the catalog, or title only as today?
-5. **Licensing:** required licence terms (perpetual, region, apps, derivative crops) and who the legal reviewer is; confirmation (or not) of AI for published images.
-6. **Brand:** recurring characters yes or no; who approves the style guide and each image.
-7. **Hosting:** object storage and CDN follow DP 03; until then images are served by the API for local testing only. Acceptable?
-8. Priority against other work.
+1. **Budget ceiling** (quotes come first; no spend before he approves one).
+2. **Licensing:** required licence terms (perpetual, region, apps, derivative crops), the legal reviewer, and confirmation (or not) of AI for published images.
+3. **Brand:** recurring characters yes or no; who approves the style guide and each image.
+4. **Hosting:** object storage and CDN follow DP 03; until then images are served by the API for local testing only. Acceptable?
+5. **Priority** against other work (I5 waits for hosting).
 
 ## Related
-DP 05 (PR 84) · ADR-0004 · ADR-0007 · F02 brief R6 · F07 brief R2 · DP 02 (offline) · DP 03 (hosting)
+DP 05 (PR 84) · ADR-0011 (age layers) · ADR-0004 · ADR-0007 · F02 brief R6 · F07 brief R2 · DP 02 (offline) · DP 03 (hosting)
