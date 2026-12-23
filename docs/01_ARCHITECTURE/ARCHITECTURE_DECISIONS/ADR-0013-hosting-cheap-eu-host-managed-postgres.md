@@ -1,4 +1,4 @@
-# ADR-0012: Hosting on a cheap EU host with managed PostgreSQL, API on `api.<domain>` over https
+# ADR-0013: Hosting on a cheap EU host with managed PostgreSQL, API on `api.<domain>` over https
 Status: **Proposed** (direction decided by Viktor on 2026-12-23; provider, region, budget ceiling and domain are **not** chosen, so this ADR is not Accepted) · Date: 2026-12-23 · Deciders: Founder (Viktor)
 
 ## Context

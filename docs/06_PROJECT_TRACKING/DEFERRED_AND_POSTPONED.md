@@ -1,12 +1,12 @@
 # Deferred and postponed items
-Updated: 2026-12-23 · Source: tracker artifact, ADR-0001..0009, feature briefs, `CURRENT_STATUS.md`, merged PRs up to #74.
+Updated: 2026-12-23 · Source: tracker artifact, ADR-0001..0009, feature briefs, `CURRENT_STATUS.md`, merged PRs up to #97.
 Link, don't copy: details live in the linked ADR or brief. Decider is **Viktor** unless stated. Agents do not chase these decisions (see project memory); work on unblocked backlog tasks instead. Option papers (options, cost, recommendation, what each unblocks; none settles anything): translation engines [C1](../01_ARCHITECTURE/DECISION_PAPERS/DP-C1-translation-engines.md), font [C2](../01_ARCHITECTURE/DECISION_PAPERS/DP-C2-font.md), signature verification [C3](../01_ARCHITECTURE/DECISION_PAPERS/DP-C3-signature-verification.md), the nine F04 questions [C4](../01_ARCHITECTURE/DECISION_PAPERS/DP-C4-f04-design-questions.md).
 
 ## 1. Deferred by Viktor
 | Item | Why deferred | Blocks | Decider |
 |---|---|---|---|
 | **Payments** (provider, web vs in-app purchase, MKD vs EUR, VAT, trial) | Viktor, 2026-12-15: go without payments for now. [ADR-0008](../01_ARCHITECTURE/ARCHITECTURE_DECISIONS/ADR-0008-f06-payment-provider.md) stays Proposed; 7 questions open | F06 R3-R7, R10, R11 (provider webhooks, receipts, lifecycle); F05-R4 plan/billing; real premium purchase (only Admin grants unlock premium) | Viktor |
-| **Hosting and API address** (provider, region, domain, budget, https) | Viktor, 2026-12-23: for now the app runs locally. Direction (cheap EU host plus managed PostgreSQL) is recorded in [ADR-0012](../01_ARCHITECTURE/ARCHITECTURE_DECISIONS/ADR-0012-hosting-cheap-eu-host-managed-postgres.md), which stays Proposed | Any deployment or beta, CD workflow, release-build https, real `ForwardedHeaders` values, email sender domain. Local development and testing are not blocked (https tunnel doc) | Viktor |
+| **Hosting and API address** (provider, region, domain, budget, https) | Viktor, 2026-12-23: for now the app runs locally. Direction (cheap EU host plus managed PostgreSQL) is recorded in [ADR-0013](../01_ARCHITECTURE/ARCHITECTURE_DECISIONS/ADR-0013-hosting-cheap-eu-host-managed-postgres.md), which stays Proposed | Any deployment or beta, CD workflow, release-build https, real `ForwardedHeaders` values, email sender domain. Local development and testing are not blocked (https tunnel doc) | Viktor |
 
 ## 2. Open founder decisions (not yet made)
 Option papers with recommendations for portal stack, offline, hosting/API address and email: [DECISION_PAPERS](../01_ARCHITECTURE/DECISION_PAPERS/README.md) (2026-12-15). They settle nothing.
