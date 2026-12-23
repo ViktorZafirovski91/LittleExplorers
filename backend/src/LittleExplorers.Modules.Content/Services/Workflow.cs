@@ -16,7 +16,7 @@ public sealed class ContentOptions
 public sealed record Actor(Guid Id, string Name, bool CanReview);
 
 [System.Text.Json.Serialization.JsonUnmappedMemberHandling(System.Text.Json.Serialization.JsonUnmappedMemberHandling.Disallow)]
-public sealed record QuizItem(string Kind, string Prompt, string[] Options, int CorrectIndex);
+public sealed record QuizItem(string Kind, string Prompt, string[] Options, int CorrectIndex, int Layer = 1);
 
 public sealed record TranslationInput(
     string Title, string ShortAnswer, string Level5To7, string Level8To10, string Level11To12,
@@ -77,6 +77,7 @@ public sealed class TranslationWorkflow(ContentDb db, IStaffDirectory staff, Tra
             if (q.Kind == "true_false" ? optionCount != 2 : optionCount is < 2 or > 4) return "Quiz options: true_false needs 2, multiple_choice 2-4.";
             if (q.Options!.Any(string.IsNullOrWhiteSpace)) return "Quiz options must not be empty.";
             if (q.CorrectIndex < 0 || q.CorrectIndex >= optionCount) return "Quiz correct answer is out of range.";
+            if (q.Layer is < 1 or > 3) return "Quiz layer must be 1, 2 or 3.";
         }
         return null;
     }

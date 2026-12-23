@@ -52,10 +52,16 @@ public sealed class ReleasePublisher(ContentDb db, TimeProvider clock, ReleaseSi
                     isFree = q.IsFree,
                     title = t.Title, shortAnswer = t.ShortAnswer,
                     levels = new { age5to7 = t.Level5To7, age8to10 = t.Level8To10, age11to12 = t.Level11To12 },
+                    layers = new[]
+                    {
+                        new { band = "5-7", text = t.Level5To7 },
+                        new { band = "8-10", text = t.Level8To10 },
+                        new { band = "11-12", text = t.Level11To12 },
+                    },
                     learningObjective = t.LearningObjective,
                     revision = t.Revision,
                     sources = sources.GetValueOrDefault(q.Id)?.Select(s => new { citation = s.Citation, url = s.Url, dateChecked = s.DateChecked }),
-                    quiz = JsonSerializer.Deserialize<JsonElement>(t.QuizJson),
+                    quiz = (JsonSerializer.Deserialize<QuizItem[]>(t.QuizJson, TranslationWorkflow.Json) ?? []).Select(x => x with { Layer = x.Layer is < 1 or > 3 ? 1 : x.Layer }),
                 };
             }),
         };

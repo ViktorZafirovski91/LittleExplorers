@@ -588,6 +588,52 @@ public sealed class F02Tests
         Assert.DoesNotContain("Нацрт", body, StringComparison.Ordinal);
     }
 
+    [Fact] // ADR-0011: cumulative layers in the release
+    public async Task The_release_carries_ordered_layers_next_to_levels_and_a_layer_on_every_quiz_item()
+    {
+        using var f = new ContentApiFactory();
+        var admin = await f.AdminAsync();
+        var reviewer = await f.StaffAsync("reviewer", "Reviewer");
+        var cat = await NewCategoryAsync(admin);
+        var q = await NewQuestionAsync(admin, cat);
+        await ApproveFullyAsync(admin, reviewer, q, "mk", Translation(quiz: [
+            new { kind = "true_false", prompt = "Без слој?", options = new[] { "Точно", "Неточно" }, correctIndex = 0 }, // old shape: no layer
+            new { kind = "true_false", prompt = "Слој 3?", options = new[] { "Точно", "Неточно" }, correctIndex = 1, layer = 3 }]));
+        Assert.Equal(HttpStatusCode.OK, (await Publish(admin, "mk")).StatusCode);
+        var body = await f.CreateClient().GetFromJsonAsync<JsonElement>($"{Base}/content/releases/mk/latest");
+        var question = body.GetProperty("questions").EnumerateArray().Single(x => x.GetProperty("id").GetGuid() == q);
+
+        var layers = question.GetProperty("layers").EnumerateArray().ToArray();
+        Assert.Equal(new[] { "5-7", "8-10", "11-12" }, layers.Select(l => l.GetProperty("band").GetString()).ToArray());
+        var levels = question.GetProperty("levels");
+        Assert.Equal(levels.GetProperty("age5to7").GetString(), layers[0].GetProperty("text").GetString());
+        Assert.Equal(levels.GetProperty("age8to10").GetString(), layers[1].GetProperty("text").GetString());
+        Assert.Equal(levels.GetProperty("age11to12").GetString(), layers[2].GetProperty("text").GetString());
+        Assert.Equal(new[] { 1, 3 }, question.GetProperty("quiz").EnumerateArray().Select(x => x.GetProperty("layer").GetInt32()).ToArray());
+    }
+
+    [Fact]
+    public void A_stored_quiz_item_without_a_layer_reads_as_layer_1()
+    {
+        var item = JsonSerializer.Deserialize<LittleExplorers.Modules.Content.Services.QuizItem>(
+            """{"kind":"true_false","prompt":"x","options":["a","b"],"correctIndex":0}""", new JsonSerializerOptions(JsonSerializerDefaults.Web))!;
+        Assert.Equal(1, item.Layer);
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(4)]
+    public async Task A_quiz_layer_outside_1_to_3_is_rejected(int layer)
+    {
+        using var f = new ContentApiFactory();
+        var admin = await f.AdminAsync();
+        var cat = await NewCategoryAsync(admin);
+        var q = await NewQuestionAsync(admin, cat);
+        var r = await Save(admin, q, "mk", Translation(quiz: [new { kind = "true_false", prompt = "?", options = new[] { "a", "b" }, correctIndex = 0, layer }]));
+        Assert.Equal(HttpStatusCode.BadRequest, r.StatusCode);
+        Assert.Contains("Quiz layer must be 1, 2 or 3.", await r.Content.ReadAsStringAsync(), StringComparison.Ordinal);
+    }
+
     [Fact] // approve and edit racing: the stale writer loses
     public async Task A_stale_write_to_a_translation_is_rejected_instead_of_silently_overwriting()
     {

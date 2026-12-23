@@ -37,6 +37,20 @@ class Levels {
       };
 }
 
+/// One cumulative layer (ADR-0011): text written in the vocabulary of [band] that adds to the layers below it.
+class Layer {
+  const Layer({required this.band, required this.text});
+  final String band;
+  final String text;
+}
+
+/// How many layers a child of [band] sees (ADR-0011): 5-7 one, 8-10 two, 11-12 three; an unknown band counts as 8-10.
+int layerCountForBand(String band) => switch (band) {
+      '5-7' => 1,
+      '11-12' => 3,
+      _ => 2,
+    };
+
 class Source {
   const Source({required this.citation, this.url});
   final String citation;
@@ -45,11 +59,14 @@ class Source {
 
 /// One quiz item (F02-R9): multiple choice (2-4 options) or true/false (2 options). Feedback is computed on the device.
 class QuizItem {
-  const QuizItem({required this.kind, required this.prompt, required this.options, required this.correctIndex});
+  const QuizItem({required this.kind, required this.prompt, required this.options, required this.correctIndex, this.layer = 1});
   final String kind;
   final String prompt;
   final List<String> options;
   final int correctIndex;
+
+  /// Lowest layer (1..3) a child must have reached for this item to be shown (ADR-0011); missing or invalid means 1.
+  final int layer;
 
   /// Null when the item is malformed (so one bad item never breaks the whole release).
   static QuizItem? tryParse(Object? json) {
@@ -59,7 +76,14 @@ class QuizItem {
     final prompt = json['prompt'];
     if (options is! List || options.length < 2 || options.any((o) => o is! String) || index is! int || prompt is! String) return null;
     if (index < 0 || index >= options.length) return null;
-    return QuizItem(kind: json['kind'] as String? ?? 'multiple_choice', prompt: prompt, options: options.cast<String>(), correctIndex: index);
+    final layer = json['layer'];
+    return QuizItem(
+      kind: json['kind'] as String? ?? 'multiple_choice',
+      prompt: prompt,
+      options: options.cast<String>(),
+      correctIndex: index,
+      layer: layer is int && layer >= 1 && layer <= 3 ? layer : 1,
+    );
   }
 }
 
@@ -76,6 +100,7 @@ class Question {
     required this.title,
     this.shortAnswer,
     this.levels,
+    this.layers = const [],
     this.learningObjective,
     this.sources = const [],
     this.quiz = const [],
@@ -83,6 +108,19 @@ class Question {
 
   factory Question.fromJson(Map<String, dynamic> json) {
     final levels = json['levels'] as Map<String, dynamic>?;
+    final parsedLevels = levels == null
+        ? null
+        : Levels(
+            age5to7: levels['age5to7'] as String? ?? '',
+            age8to10: levels['age8to10'] as String? ?? '',
+            age11to12: levels['age11to12'] as String? ?? '',
+          );
+    final rawLayers = json['layers'];
+    final layers = <Layer>[
+      if (rawLayers is List)
+        for (final l in rawLayers)
+          if (l is Map<String, dynamic> && l['text'] is String) Layer(band: l['band'] as String? ?? '', text: l['text'] as String),
+    ];
     return Question(
       id: json['id'] as String,
       categoryId: json['categoryId'] as String,
@@ -92,13 +130,15 @@ class Question {
       isFree: json['isFree'] == true,
       title: json['title'] as String,
       shortAnswer: json['shortAnswer'] as String?,
-      levels: levels == null
-          ? null
-          : Levels(
-              age5to7: levels['age5to7'] as String? ?? '',
-              age8to10: levels['age8to10'] as String? ?? '',
-              age11to12: levels['age11to12'] as String? ?? '',
-            ),
+      levels: parsedLevels,
+      // Older releases carry only `levels`: the same three strings are layers 1..3.
+      layers: layers.isNotEmpty || parsedLevels == null
+          ? layers
+          : [
+              Layer(band: '5-7', text: parsedLevels.age5to7),
+              Layer(band: '8-10', text: parsedLevels.age8to10),
+              Layer(band: '11-12', text: parsedLevels.age11to12),
+            ],
       learningObjective: json['learningObjective'] as String?,
       sources: [
         for (final s in (json['sources'] as List? ?? const []))
@@ -119,6 +159,9 @@ class Question {
   final String title;
   final String? shortAnswer;
   final Levels? levels;
+
+  /// Cumulative layers, simplest first (ADR-0011). Empty when the text is locked.
+  final List<Layer> layers;
   final String? learningObjective;
   final List<Source> sources;
 
@@ -126,5 +169,5 @@ class Question {
   final List<QuizItem> quiz;
 
   /// True when this device holds the text. A premium question in the public catalog has a title only (F04-R9).
-  bool get hasText => levels != null;
+  bool get hasText => levels != null || layers.isNotEmpty;
 }
