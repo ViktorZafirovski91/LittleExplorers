@@ -61,6 +61,7 @@ Hand-maintained index of reusable code. **Check it before creating anything new;
 | `WhyApp` | `main.dart` | App root with MK/EN localisation |
 | `ApiClient` | `core/api_client.dart` | JSON client: bearer token, one refresh retry on 401 |
 | `Tokens`, `contrastRatio`, `AppTheme.kid()/parent()` | `core/theme/design_tokens.dart`, `core/theme/app_theme.dart` | Explorer-world design tokens and the two themes (kids' room, grown-ups' room); min tap targets; chosen in `main.dart` by session mode (DP 06 stage 1) |
+| `AccentTile`, `TileGrid`, `StarRow`, `onAccent` | `core/theme/kid_widgets.dart` | Kids' room building blocks: colour tile, responsive 2/3/4-column grid, result stars, AA text colour on an accent |
 | `TokenStore` (`SecureTokenStore`, `MemoryTokenStore`) | `core/token_store.dart` | Session token storage (platform keystore in production) |
 | `AccountsRepository` / `ApiAccountsRepository` | `features/accounts/accounts_repository.dart` | F01 backend calls behind an interface (faked in tests) |
 | `SessionController` | `features/accounts/session_controller.dart` | Sign-in state, profiles, parent/child mode |
