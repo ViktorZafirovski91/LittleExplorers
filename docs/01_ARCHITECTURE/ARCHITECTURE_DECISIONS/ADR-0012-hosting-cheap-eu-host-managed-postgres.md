@@ -23,6 +23,9 @@ Status: **Proposed** (direction decided by Viktor on 2026-12-23; provider, regio
 ## Consequences
 + https unblocks release-build device testing (TC-00), beta, CD and the email domain. + Managed backups protect family accounts. - Recurring cost and a new processor to list in the privacy policy. - Always-on app instance is slightly dearer than scale-to-zero. - Single instance is a single point of failure for the app tier (acceptable pre-launch; revisit with load or paid users).
 
+## Deferral (Viktor, 2026-12-23)
+Viktor: "for now it will be run locally". Hosting is **deferred**: no domain, provider, region or budget ceiling is needed now, and nothing is deployed. Development and device testing continue locally (https tunnel per the release-testing doc). This ADR stays **Proposed** and is picked up when a first deployment or beta is planned.
+
 ## Not decided here: what Viktor must still supply
 1. **Domain name** (shared with the email sender domain, paper 04, and signed links).
 2. **Provider and region** (an EU region; same provider for app and database preferred). Shortlisting and quote checks can start once the budget and domain are known; no provider is recommended here without current prices.
