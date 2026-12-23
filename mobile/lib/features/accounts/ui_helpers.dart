@@ -15,9 +15,18 @@ String errorText(AppLocalizations t, Object error) {
   return t.genericError;
 }
 
-const avatarEmoji = {
-  'fox': '🦊', 'owl': '🦉', 'bear': '🐻', 'cat': '🐱', 'dog': '🐶', 'panda': '🐼', 'lion': '🦁', 'frog': '🐸',
-};
+/// Spoken and written name of a drawn avatar (screen readers read it on the picker tiles); unknown keys get the generic word.
+String avatarName(AppLocalizations t, String key) => switch (key) {
+      'fox' => t.avatarFox,
+      'owl' => t.avatarOwl,
+      'bear' => t.avatarBear,
+      'cat' => t.avatarCat,
+      'dog' => t.avatarDog,
+      'panda' => t.avatarPanda,
+      'lion' => t.avatarLion,
+      'frog' => t.avatarFrog,
+      _ => t.avatar,
+    };
 
 String languageName(AppLocalizations t, String code) => code == 'mk' ? t.languageMk : t.languageEn;
 

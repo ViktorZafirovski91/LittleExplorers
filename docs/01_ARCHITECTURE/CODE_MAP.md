@@ -62,6 +62,8 @@ Hand-maintained index of reusable code. **Check it before creating anything new;
 | `ApiClient` | `core/api_client.dart` | JSON client: bearer token, one refresh retry on 401 |
 | `Tokens`, `contrastRatio`, `AppTheme.kid()/parent()` | `core/theme/design_tokens.dart`, `core/theme/app_theme.dart` | Explorer-world design tokens and the two themes (kids' room, grown-ups' room); min tap targets; chosen in `main.dart` by session mode (DP 06 stage 1) |
 | `AccentTile`, `TileGrid`, `StarRow`, `onAccent` | `core/theme/kid_widgets.dart` | Kids' room building blocks: colour tile, responsive 2/3/4-column grid, result stars, AA text colour on an accent |
+| `AvatarView`, `AvatarChoice`, `MascotPair`, `MascotEmptyState`, `drawableAvatar`, `drawnAvatars` | `core/theme/characters.dart` | Placeholder character art drawn in code (8 avatars, fallback explorer for unknown keys, fox-and-owl mascot, kids' empty state); the commissioned cast (DP 05) replaces only this file |
+| `registerFontLicences` | `core/theme/font_licence.dart` | Shows the bundled Nunito OFL text on Flutter's licences page; font files in `mobile/assets/fonts/` |
 | `TokenStore` (`SecureTokenStore`, `MemoryTokenStore`) | `core/token_store.dart` | Session token storage (platform keystore in production) |
 | `AccountsRepository` / `ApiAccountsRepository` | `features/accounts/accounts_repository.dart` | F01 backend calls behind an interface (faked in tests) |
 | `SessionController` | `features/accounts/session_controller.dart` | Sign-in state, profiles, parent/child mode |

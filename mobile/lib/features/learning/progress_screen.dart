@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/theme/characters.dart';
 import '../../l10n/app_localizations.dart';
 import 'activity_controller.dart';
 import 'activity_models.dart';
@@ -68,12 +69,7 @@ class _ProgressScreenState extends State<ProgressScreen> {
         if (q.quiz != null && library.byId(q.questionId) != null) (library.byId(q.questionId)!, q.quiz!),
     ];
     if (progress.totals.questionsOpened == 0 && quizzes.isEmpty) {
-      return Center(
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Text(t.progressEmpty, textAlign: TextAlign.center, key: const Key('progress-empty')),
-        ),
-      );
+      return MascotEmptyState(message: t.progressEmpty, messageKey: const Key('progress-empty'));
     }
     return RefreshIndicator(
       onRefresh: widget.activity.loadProgress,

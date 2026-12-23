@@ -5,6 +5,7 @@ import 'core/bilingual_store.dart';
 import 'core/locale_store.dart';
 import 'core/storage_factory.dart';
 import 'core/theme/app_theme.dart';
+import 'core/theme/font_licence.dart';
 import 'core/token_store.dart';
 import 'features/accounts/accounts_repository.dart';
 import 'features/accounts/auth_screens.dart';
@@ -26,6 +27,7 @@ const apiBaseUrl = String.fromEnvironment('API_BASE_URL', defaultValue: 'http://
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  registerFontLicences();
   final tokens = SecureTokenStore();
   final api = ApiClient(baseUrl: apiBaseUrl, tokens: tokens);
   final controller = SessionController(ApiAccountsRepository(api, tokens), modeStore: SecureModeStore(), localeStore: SecureLocaleStore(), bilingualStore: SecureBilingualStore());

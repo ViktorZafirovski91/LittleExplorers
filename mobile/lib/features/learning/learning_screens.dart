@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/theme/characters.dart';
 import '../../l10n/app_localizations.dart';
 import '../../core/theme/design_tokens.dart';
 import '../../core/theme/kid_widgets.dart';
@@ -202,7 +203,7 @@ class QuestionListScreen extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(title: Text(category.name)),
       body: questions.isEmpty
-          ? Center(child: Text(t.noQuestionsInCategory))
+          ? MascotEmptyState(message: t.noQuestionsInCategory)
           : ListView.builder(
               itemCount: questions.length,
               itemBuilder: (context, i) => QuestionTile(
