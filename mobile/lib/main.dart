@@ -1,9 +1,9 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:path_provider/path_provider.dart';
 
 import 'core/api_client.dart';
 import 'core/bilingual_store.dart';
 import 'core/locale_store.dart';
+import 'core/storage_factory.dart';
 import 'core/theme/app_theme.dart';
 import 'core/token_store.dart';
 import 'features/accounts/accounts_repository.dart';
@@ -18,7 +18,6 @@ import 'features/learning/activity_controller.dart';
 import 'features/learning/activity_repository.dart';
 import 'features/learning/content_repository.dart';
 import 'features/learning/learning_controller.dart';
-import 'features/learning/release_cache.dart';
 import 'features/learning/report_repository.dart';
 import 'l10n/app_localizations.dart';
 
@@ -31,13 +30,13 @@ Future<void> main() async {
   final api = ApiClient(baseUrl: apiBaseUrl, tokens: tokens);
   final controller = SessionController(ApiAccountsRepository(api, tokens), modeStore: SecureModeStore(), localeStore: SecureLocaleStore(), bilingualStore: SecureBilingualStore());
   api.onUnauthorized = controller.handleUnauthorized;
-  final supportDir = await getApplicationSupportDirectory();
-  final content = ApiContentRepository(api, FileReleaseCache(supportDir));
+  final storage = await openStorage();
+  final content = ApiContentRepository(api, storage.releaseCache);
   // Premium text is only cached while someone is signed in.
   final learning = LearningController(content);
   final learningApi = ApiLearningRepository(api);
   final dashboard = DashboardController(learningApi);
-  final activity = ActivityController(learningApi, reports: ApiReportRepository(api), store: FilePendingEventStore(supportDir));
+  final activity = ActivityController(learningApi, reports: ApiReportRepository(api), store: storage.pendingEvents);
   controller.onDataErased = (ids) => activity.discardPending(profileIds: ids).catchError((Object _) {});
   controller.addListener(() {
     if (controller.mode != SessionMode.signedOut) return;

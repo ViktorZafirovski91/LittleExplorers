@@ -70,6 +70,7 @@ Hand-maintained index of reusable code. **Check it before creating anything new;
 | Account screens | `features/accounts/*_screen(s).dart` | Login, register+confirm, profiles, profile form, settings, child home |
 | `LocaleStore` (`SecureLocaleStore`, `MemoryLocaleStore`) | `core/locale_store.dart` | Remembers the first-launch language (F03-R1) |
 | `BilingualStore` (`SecureBilingualStore`, `MemoryBilingualStore`) | `core/bilingual_store.dart` | Device-only parent on/off for the bilingual view (F03-R4) |
+| `AppStorage`, `openStorage()` | `core/storage_factory.dart` (+ `_io`, `_web`) | Platform storage chosen by conditional import: Android/iOS file stores (path_provider), web memory stores (local test target only) |
 | `BilingualScope` | `features/learning/bilingual_scope.dart` | Carries the setting to the question screen (default on without a scope) |
 | `resolveLanguage`, `chooseContentLanguage`, `matchSupportedLanguage` | `features/language/locale_resolution.dart` | F03-R3 resolution order; F03-R6 fallback choice (use these, never re-implement) |
 | `LanguagePickerScreen`, `showLanguageDialog`, `NotInYourLanguageLabel` | `features/language/language_ui.dart` | First-launch picker, later language change, fallback label |
