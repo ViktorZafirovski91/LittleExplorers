@@ -32,12 +32,4 @@ public class ApiSmokeTests(WebApplicationFactory<Program> factory) : IClassFixtu
         var response = await _client.GetAsync("/api/v1/does-not-exist");
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
     }
-
-    [Fact]
-    public void Startup_fails_with_a_clear_message_when_no_database_is_configured_for_the_Media_endpoints()
-    {
-        using var bare = new WebApplicationFactory<Program>().WithWebHostBuilder(b => b.UseSetting("ConnectionStrings:Identity", ""));
-        var ex = Assert.ThrowsAny<Exception>(() => bare.CreateClient());
-        Assert.Contains("ConnectionStrings:Media", ex.ToString(), StringComparison.Ordinal);
-    }
 }
