@@ -169,6 +169,10 @@ class Tests(unittest.TestCase):
             names = lambda p: [g["gate"] for g in jload(os.path.join(out, p, "release-gates.json"))]
             self.assertIn("lawyer_review_share_alike", names("sharealike"))
             self.assertNotIn("lawyer_review_share_alike", names("open"))
+            lic = open(os.path.join(out, "sharealike", "LICENCE.txt"), encoding="utf-8").read()
+            self.assertIn("CC BY-SA", lic)
+            self.assertIn("OpenTriviaQA", lic)
+            self.assertNotIn("OpenTriviaQA", open(os.path.join(out, "open", "LICENCE.txt"), encoding="utf-8").read())
 
     def test_schema_is_valid_json(self):
         p = os.path.join(os.path.dirname(__file__), "..", "schema", "record.schema.json")

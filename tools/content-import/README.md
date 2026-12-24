@@ -8,7 +8,7 @@ Plan and licence audit: `docs/02_FUNCTIONALITY/F02_CONTENT_LIBRARY_CMS/CONTENT_A
 2. `python -m content_import.cli list` shows sources, licence status and expected file names.
 3. `python -m content_import.cli run --raw datasets/raw --out output` converts, screens, dedupes, validates and writes:
    - `output/<pack>/questions-<lang>-<type>.json` (pack = `open` or `sharealike`)
-   - `output/<pack>/attribution.json`, `output/rejected/*.json` (duplicates, invalid), `output/quarantine/*.json` (hold sources)
+   - `output/<pack>/attribution.json`, `output/<pack>/LICENCE.txt` (per-pack licence notice and credits, PR 95 D4), `output/rejected/*.json` (duplicates, invalid), `output/quarantine/*.json` (hold sources)
 4. `python -m content_import.cli validate --out output` re-checks any output (exit code 1 on errors).
 Run tests: `python -m unittest discover -s tests` (from this folder).
 

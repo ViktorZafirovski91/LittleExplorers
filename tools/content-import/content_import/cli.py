@@ -25,6 +25,20 @@ def find(raw, sid, name):
     return None
 
 
+def write_licence_file(path, pack, sources):
+    """PR 95 D4: each pack ships its own licence file with per-pack credits (technical notice, not legal advice)."""
+    lines = ["Little Explorers content pack: %s" % pack, ""]
+    if pack == "sharealike":
+        lines += ["This pack is licensed under share-alike terms (CC BY-SA). Keep it separate from the open pack.",
+                  "Adaptations of these records must be shared under the same licence. Lawyer review is required before first release.", ""]
+    lines.append("Credits:")
+    for s in sources:
+        lines.append("- %s | %s | %s | %s" % (s["name"], s["licence"], s.get("licenceUrl") or "-", s.get("attribution") or "-"))
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, "w", encoding="utf-8") as f:
+        f.write("\n".join(lines) + "\n")
+
+
 def cmd_run(a):
     m = load_manifest()
     raw, out = a.raw, a.out
@@ -66,6 +80,9 @@ def cmd_run(a):
                    [{"dataset": d, "name": m["sources"][d]["name"], "licence": m["sources"][d]["licence"],
                      "licenceUrl": m["sources"][d].get("licenceUrl"), "url": m["sources"][d].get("url"),
                      "attribution": m["sources"][d].get("attribution")} for d in ds])
+    for pack in set(k[0] for k in groups):
+        ds = sorted(set(r["source"]["dataset"] for (pk, _, _), rs in groups.items() if pk == pack for r in rs))
+        write_licence_file(os.path.join(out, pack, "LICENCE.txt"), pack, [m["sources"][d] for d in ds])
     for pack in set(k[0] for k in groups):
         write_json(os.path.join(out, pack, "release-gates.json"), release_gates([r for (pk, _, _), rs in groups.items() if pk == pack for r in rs]))
     write_json(os.path.join(out, "rejected", "unsafe.json"), unsafe)
