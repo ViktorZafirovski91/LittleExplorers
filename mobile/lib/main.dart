@@ -41,14 +41,15 @@ Future<void> main() async {
   final dashboard = DashboardController(learningApi);
   final activity = ActivityController(learningApi, reports: ApiReportRepository(api), store: storage.pendingEvents);
   controller.onDataErased = (ids) => activity.discardPending(profileIds: ids).catchError((Object _) {});
+  final images = ImageService(api: api, store: storage.imageStore);
   controller.addListener(() {
     if (controller.mode != SessionMode.signedOut) return;
     learning.reset();
     activity.reset();
     dashboard.reset();
+    images.clearCache().catchError((Object _) {}); // premium images must not stay on the device after sign-out
     content.clearEntitled().catchError((Object _) {}); // best effort; the full copy is also ignored while signed out
   });
-  final images = ImageService(api: api, store: storage.imageStore);
   runApp(ImageServiceScope(
     service: images,
     child: WhyApp(controller: controller..start(), learning: learning, activity: activity, dashboard: dashboard),

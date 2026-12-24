@@ -5,6 +5,9 @@ import 'dart:typed_data';
 abstract class ImageStore {
   Future<Uint8List?> read(String hash);
   Future<void> write(String hash, Uint8List bytes);
+
+  /// Removes every stored image (sign-out, account deletion): premium art must not outlive the entitlement.
+  Future<void> clear();
 }
 
 /// Web and tests: a small in-memory LRU. Lost on reload.
@@ -19,6 +22,12 @@ class MemoryImageStore implements ImageStore {
     final bytes = _entries.remove(hash);
     if (bytes != null) _entries[hash] = bytes;
     return bytes;
+  }
+
+  @override
+  Future<void> clear() async {
+    _entries.clear();
+    _total = 0;
   }
 
   @override
@@ -68,6 +77,23 @@ class FileImageStore implements ImageStore {
       await _evict();
     } on FileSystemException {
       // The cache is best effort.
+    }
+  }
+
+  @override
+  Future<void> clear() async {
+    try {
+      if (!await dir.exists()) return;
+      await for (final e in dir.list()) {
+        if (e is! File || !(e.path.endsWith('.img') || e.path.endsWith('.img.tmp'))) continue;
+        try {
+          await e.delete();
+        } on FileSystemException {
+          // One locked file must not keep the others on the device.
+        }
+      }
+    } on FileSystemException {
+      // Best effort, like the rest of the cache.
     }
   }
 
