@@ -45,6 +45,11 @@ public static class MediaModule
     public static IEndpointRouteBuilder MapMediaEndpoints(this IEndpointRouteBuilder routes)
     {
         ArgumentNullException.ThrowIfNull(routes);
+        // The services exist only with a Media/Identity connection string; without it the endpoints would fail on every request.
+        var registered = routes.ServiceProvider.GetService<IServiceProviderIsService>();
+        if (registered is not null && !registered.IsService(typeof(MediaUploads)))
+            throw new InvalidOperationException(
+                "The Media endpoints need a database: set ConnectionStrings:Media (or ConnectionStrings:Identity) before starting the API.");
         MediaEndpoints.Map(routes);
         return routes;
     }

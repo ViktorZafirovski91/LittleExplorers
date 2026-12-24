@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:crypto/crypto.dart';
@@ -82,5 +83,27 @@ void main() {
     await tester.pump();
     expect(find.byType(Image), findsOneWidget);
   });
-}
 
+  test('clearCache empties the memory store so premium images do not outlive sign-out', () async {
+    final h = _hash(_png);
+    final store = MemoryImageStore();
+    await store.write(h, _png);
+    expect(await store.read(h), isNotNull);
+    await _service(MockClient((r) async => http.Response('', 500)), store).clearCache();
+    expect(await store.read(h), isNull);
+  });
+
+  test('FileImageStore.clear deletes every cached file and tolerates a missing folder', () async {
+    final dir = await Directory.systemTemp.createTemp('image_store_test');
+    addTearDown(() => dir.delete(recursive: true));
+    final store = FileImageStore(Directory('${dir.path}/cache'));
+    await store.clear(); // folder does not exist yet
+    final h = _hash(_png);
+    await store.write(h, _png);
+    await store.write('other', Uint8List.fromList([1, 2, 3]));
+    expect(await store.read(h), isNotNull);
+    await store.clear();
+    expect(await store.read(h), isNull);
+    expect(await store.read('other'), isNull);
+  });
+}

@@ -31,6 +31,10 @@ public static class ImageSanitizer
         return (null, "Only PNG, WebP and JPEG images are accepted.");
     }
 
+    // Declared lengths (including the 2 length bytes) of the only JFIF and Adobe segments that are kept; any other length is dropped.
+    private const int JfifSegmentLength = 16;
+    private const int AdobeSegmentLength = 14;
+
     private static readonly byte[] PngSignature = [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A];
     private static readonly string[] PngKept = ["IHDR", "PLTE", "tRNS", "IDAT", "IEND", "gAMA", "sRGB", "cHRM"];
 
@@ -117,10 +121,11 @@ public static class ImageSanitizer
             }
             // Application segments (EXIF, XMP, ICC, thumbnails...) and comments are dropped; JFIF and Adobe only describe the layout.
             var metadata = marker is (>= 0xE0 and <= 0xEF) or 0xFE;
-            var keep = !metadata
-                || (marker == 0xE0 && segmentLength >= 7 && Ascii(d, pos + 4, 5) == "JFIF\0")
-                || (marker == 0xEE && segmentLength >= 7 && Ascii(d, pos + 4, 5) == "Adobe");
-            if (keep) output.Write(d, pos, total);
+            if (!metadata) output.Write(d, pos, total);
+            else if (marker == 0xE0 && segmentLength == JfifSegmentLength && Ascii(d, pos + 4, 5) == "JFIF\0")
+                output.Write(d.AsSpan(pos, 2 + JfifSegmentLength)); // fixed-length copy: a bad declared length never widens what is kept
+            else if (marker == 0xEE && segmentLength == AdobeSegmentLength && Ascii(d, pos + 4, 5) == "Adobe")
+                output.Write(d.AsSpan(pos, 2 + AdobeSegmentLength));
             pos += total;
 
             if (marker == 0xDA)

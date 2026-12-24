@@ -192,6 +192,32 @@ public sealed class ImageTests
         Assert.Equal(0xD9, image.Bytes[^1]);
     }
 
+    [Fact]
+    public void Jpeg_jfif_segment_with_an_unexpected_length_is_dropped_and_a_truncated_one_is_rejected()
+    {
+        static byte[] Segment(byte marker, byte[] body)
+        {
+            var s = new byte[4 + body.Length];
+            s[0] = 0xFF; s[1] = marker;
+            BinaryPrimitives.WriteUInt16BigEndian(s.AsSpan(2, 2), (ushort)(body.Length + 2));
+            body.CopyTo(s, 4);
+            return s;
+        }
+        var oversizedJfif = Encoding.ASCII.GetBytes("JFIF\0").Concat(Encoding.ASCII.GetBytes("TRAILING-SECRET-PAYLOAD")).ToArray();
+        var tail = Segment(0xC0, [8, 0, 20, 0, 30, 1, 1, 0x11, 0]).Concat(Segment(0xDA, [1, 1, 0, 0, 63, 0]))
+            .Concat(new byte[] { 0x12, 0xFF, 0xD9 }).ToArray();
+
+        var odd = new byte[] { 0xFF, 0xD8 }.Concat(Segment(0xE0, oversizedJfif)).Concat(tail).ToArray();
+        var (image, error) = ImageSanitizer.Clean(odd);
+        Assert.Null(error);
+        Assert.DoesNotContain("SECRET", Encoding.Latin1.GetString(image!.Bytes), StringComparison.Ordinal);
+
+        var truncated = new byte[] { 0xFF, 0xD8, 0xFF, 0xE0, 0x00, 0x40 }.Concat(Encoding.ASCII.GetBytes("JFIF\0\x01")).ToArray();
+        var (none, truncatedError) = ImageSanitizer.Clean(truncated);
+        Assert.Null(none);
+        Assert.NotNull(truncatedError);
+    }
+
     private static byte[] WebpChunk(string type, byte[] payload)
     {
         var chunk = new byte[8 + payload.Length + (payload.Length & 1)];

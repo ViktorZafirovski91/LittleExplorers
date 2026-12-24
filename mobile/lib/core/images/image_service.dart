@@ -21,6 +21,9 @@ class ImageService {
         _inFlight.remove(hash); // block body: returning the removed future would make it wait on itself
       }));
 
+  /// Drops every cached image (called on sign-out). In-flight loads may still write one file afterwards; it is hash-verified.
+  Future<void> clearCache() => store.clear();
+
   Future<Uint8List?> _load(String hash, bool signedIn) async {
     try {
       final cached = await store.read(hash);
