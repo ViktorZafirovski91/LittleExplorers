@@ -35,8 +35,8 @@ class AvatarView extends StatelessWidget {
   }
 }
 
-/// The mascot pair (DP 06 question 4, decided 2026-12-23: one animal plus a friend): a fox with an owl friend. Names and
-/// personality are still open, so neither is shown or spoken. Decorative.
+/// The mascot pair (DP 06 question 4, decided 2026-12-23: one animal plus a friend): a fox (Riki) with an owl friend (Mudri), named by Viktor 2026-12-24. The
+/// names are not shown or spoken yet (Cyrillic spelling and personality are open). Decorative.
 class MascotPair extends StatelessWidget {
   const MascotPair({super.key, this.height = 120});
   final double height;
