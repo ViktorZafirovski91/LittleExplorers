@@ -512,17 +512,88 @@ public sealed class ImageTests
     }
 
     [Fact]
-    public async Task Making_a_free_question_premium_takes_its_image_off_the_public_url()
+    public async Task An_attached_image_is_not_served_until_a_release_publishes_it()
+    {
+        using var f = new ContentApiFactory(Allow());
+        var admin = await f.AdminAsync();
+        var art = await PlaceholderAsync(admin, "draft");
+        var cover = await PlaceholderAsync(admin, "draft-cover");
+        var category = await CategoryAsync(admin);
+        (await admin.PutAsJsonAsync($"{Base}/cms/categories/{category}/translations/mk", new { name = "Вселена", imageAlt = "Корица" })).EnsureSuccessStatusCode();
+        (await admin.PutAsJsonAsync($"{Base}/cms/categories/{category}/cover-media", new { mediaId = cover.Id })).EnsureSuccessStatusCode();
+        await QuestionAsync(admin, category, true, "Нацрт", hero: art.Id);
+        var anon = f.CreateClient();
+
+        // attached in the CMS but not released: neither the hero image nor the cover is public
+        Assert.Equal(HttpStatusCode.NotFound, (await anon.GetAsync($"{Base}/media/images/{art.Hash}")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await anon.GetAsync($"{Base}/media/images/{cover.Hash}")).StatusCode);
+
+        (await admin.PostAsync($"{Base}/cms/releases/mk", null)).EnsureSuccessStatusCode();
+        Assert.Equal(HttpStatusCode.OK, (await anon.GetAsync($"{Base}/media/images/{art.Hash}")).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await anon.GetAsync($"{Base}/media/images/{cover.Hash}")).StatusCode);
+    }
+
+    [Fact]
+    public async Task Visibility_follows_the_latest_release_when_a_free_question_becomes_premium()
     {
         using var f = new ContentApiFactory(Allow());
         var admin = await f.AdminAsync();
         var art = await PlaceholderAsync(admin, "flip");
         var category = await CategoryAsync(admin);
         var question = await QuestionAsync(admin, category, true, "Преклопување", hero: art.Id);
+        (await admin.PostAsync($"{Base}/cms/releases/mk", null)).EnsureSuccessStatusCode();
         var anon = f.CreateClient();
         Assert.Equal(HttpStatusCode.OK, (await anon.GetAsync($"{Base}/media/images/{art.Hash}")).StatusCode);
 
+        // the draft changes, the published release does not: the catalog still names the image, so it stays fetchable
         (await admin.PutAsJsonAsync($"{Base}/cms/questions/{question}", new { categoryId = category, tags = new[] { "sky" }, ageBands = new[] { "5-7" }, isFree = false })).EnsureSuccessStatusCode();
+        Assert.Equal(HttpStatusCode.OK, (await anon.GetAsync($"{Base}/media/images/{art.Hash}")).StatusCode);
+
+        // the new release makes it premium-only
+        await SaveApprovedAsync(admin, question, "Преклопување", "Слика");
+        (await admin.PostAsync($"{Base}/cms/releases/mk", null)).EnsureSuccessStatusCode();
         Assert.Equal(HttpStatusCode.Unauthorized, (await anon.GetAsync($"{Base}/media/images/{art.Hash}")).StatusCode);
+    }
+
+    [Fact]
+    public async Task An_image_dropped_from_the_latest_release_stops_being_served()
+    {
+        using var f = new ContentApiFactory(Allow());
+        var admin = await f.AdminAsync();
+        var art = await PlaceholderAsync(admin, "dropped");
+        var category = await CategoryAsync(admin);
+        var question = await QuestionAsync(admin, category, true, "Слика се губи", hero: art.Id);
+        (await admin.PostAsync($"{Base}/cms/releases/mk", null)).EnsureSuccessStatusCode();
+        var anon = f.CreateClient();
+        Assert.Equal(HttpStatusCode.OK, (await anon.GetAsync($"{Base}/media/images/{art.Hash}")).StatusCode);
+
+        (await admin.PutAsJsonAsync($"{Base}/cms/questions/{question}/hero-media", new { mediaId = (Guid?)null })).EnsureSuccessStatusCode();
+        await SaveApprovedAsync(admin, question, "Слика се губи", null);
+        (await admin.PostAsync($"{Base}/cms/releases/mk", null)).EnsureSuccessStatusCode();
+        Assert.Equal(HttpStatusCode.NotFound, (await anon.GetAsync($"{Base}/media/images/{art.Hash}")).StatusCode);
+    }
+
+    [Fact]
+    public async Task An_image_that_is_both_a_cover_and_premium_art_is_public_only_through_the_published_cover()
+    {
+        using var f = new ContentApiFactory(Allow());
+        var admin = await f.AdminAsync();
+        var art = await PlaceholderAsync(admin, "both");
+        var category = await CategoryAsync(admin);
+        (await admin.PutAsJsonAsync($"{Base}/cms/categories/{category}/translations/mk", new { name = "Вселена", imageAlt = "Корица" })).EnsureSuccessStatusCode();
+        await QuestionAsync(admin, category, false, "Премиум со иста слика", hero: art.Id);
+        var anon = f.CreateClient();
+
+        // premium art attached, cover not yet set: premium-only once released
+        (await admin.PostAsync($"{Base}/cms/releases/mk", null)).EnsureSuccessStatusCode();
+        Assert.Equal(HttpStatusCode.Unauthorized, (await anon.GetAsync($"{Base}/media/images/{art.Hash}")).StatusCode);
+
+        // the cover is set in the draft only: still premium-only until it is released
+        (await admin.PutAsJsonAsync($"{Base}/cms/categories/{category}/cover-media", new { mediaId = art.Id })).EnsureSuccessStatusCode();
+        Assert.Equal(HttpStatusCode.Unauthorized, (await anon.GetAsync($"{Base}/media/images/{art.Hash}")).StatusCode);
+
+        // released as a cover, the anonymous catalog names it, so it is public (the public use wins)
+        (await admin.PostAsync($"{Base}/cms/releases/mk", null)).EnsureSuccessStatusCode();
+        Assert.Equal(HttpStatusCode.OK, (await anon.GetAsync($"{Base}/media/images/{art.Hash}")).StatusCode);
     }
 }

@@ -20,11 +20,11 @@ Earlier the same day Viktor decided D1: existing AI-written or machine-translate
 - Still open: licensing terms and legal reviewer, AI for published images, brand/approvals, priority.
 
 ## UI (PR 85) and font
-- **Mascot:** one animal plus a friend, as proposed in the PR 85 paper (fox and owl avatars exist in the app per that paper); names and personality open.
+- **Mascot:** one animal plus a friend, as proposed in the PR 85 paper (fox and owl avatars exist in the app per that paper); personality open. **Names (Viktor, 2026-12-24): the fox is Riki and the owl is Mudri.** Not shown in app text yet (no mascot speech); how the names are written in Macedonian Cyrillic is not decided.
 - **Font:** **Nunito with Noto Sans fallback** (DP-C2), subject to the glyph check of ѓ ќ ѕ џ љ њ on the real files in regular and bold; if it fails, Noto Sans.
 
 ## Hosting (paper 03)
 - **App on a cheap EU host with a managed PostgreSQL database** (option C, about EUR 25-50 a month, estimate), API on `api.<domain>` over https only. Provider, region, budget ceiling and domain name are not chosen yet. An architect writes the ADR.
 
 ## Still open
-Parent portal stack (paper 01), Oak (D5), the guide names, email provider, offline (paper 02), payments (deferred), reviewer names (safety, lawyer, native Macedonian).
+Parent portal stack (paper 01), Oak (D5), the guide names (the existing "1000 Why" guides or datasets the content plan in PR 87 may draw on; not the mascot names), email provider, offline (paper 02), payments (deferred), reviewer names (safety, lawyer, native Macedonian).

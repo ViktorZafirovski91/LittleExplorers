@@ -25,7 +25,7 @@ export function toBase64(file: Blob): Promise<string> {
 
 /**
  * Media library (ADR-0012 slice I3, placeholder art only). Metadata only, no image preview: GET /media/images/{hash} is
- * unauthenticated, answers 404 for an image that nothing uses yet and needs a family entitlement for premium-only images, so it
+ * unauthenticated, answers 404 for an image that the latest published release does not use and needs a family entitlement for premium-only images, so it
  * cannot show every library image to a signed-in staff member.
  */
 @Component({

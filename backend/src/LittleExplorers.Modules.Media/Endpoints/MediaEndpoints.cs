@@ -80,9 +80,10 @@ internal static class MediaEndpoints
     private static Guid ActorId(ClaimsPrincipal user) => Guid.Parse(user.FindFirstValue(ClaimTypes.NameIdentifier)!);
 
     /// <summary>
-    /// Image bytes by content hash. Nothing is logged against a profile and no cookie or tracking parameter is involved. An image
-    /// used by a category or a free question is public and immutable; one used only by premium questions needs a signed-in family
-    /// with an entitlement (401 anonymous, 403 otherwise); one used by nothing is not served.
+    /// Image bytes by content hash. Nothing is logged against a profile and no cookie or tracking parameter is involved. Visibility follows
+    /// the latest published release (not the CMS draft): an image the release uses as a category cover or on a free question is public
+    /// and immutable; one used only by premium questions needs a signed-in family with an entitlement (401 anonymous, 403 otherwise);
+    /// one the latest release does not use (unpublished, or dropped) is not served.
     /// </summary>
     private static async Task<IResult> Fetch(
         string hash, ClaimsPrincipal user, MediaDb db, IMediaStorage storage, IMediaUsageReader usage, IEntitlementReader entitlements, HttpContext http)
