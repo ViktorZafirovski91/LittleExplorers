@@ -172,7 +172,9 @@ class Tests(unittest.TestCase):
             lic = open(os.path.join(out, "sharealike", "LICENCE.txt"), encoding="utf-8").read()
             self.assertIn("CC BY-SA", lic)
             self.assertIn("OpenTriviaQA", lic)
-            self.assertNotIn("OpenTriviaQA", open(os.path.join(out, "open", "LICENCE.txt"), encoding="utf-8").read())
+            open_lic = open(os.path.join(out, "open", "LICENCE.txt"), encoding="utf-8").read()
+            for bad in ("OpenTriviaQA", "BoolQ-MK", "CC BY-SA", "share-alike"):
+                self.assertNotIn(bad, open_lic)
 
     def test_schema_is_valid_json(self):
         p = os.path.join(os.path.dirname(__file__), "..", "schema", "record.schema.json")

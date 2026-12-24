@@ -29,7 +29,7 @@ def write_licence_file(path, pack, sources):
     """PR 95 D4: each pack ships its own licence file with per-pack credits (technical notice, not legal advice)."""
     lines = ["Little Explorers content pack: %s" % pack, ""]
     if pack == "sharealike":
-        lines += ["This pack is licensed under share-alike terms (CC BY-SA). Keep it separate from the open pack.",
+        lines += ["This pack is licensed under share-alike terms (CC BY-SA 3.0 / 4.0, see credits). Keep it separate from the open pack.",
                   "Adaptations of these records must be shared under the same licence. Lawyer review is required before first release.", ""]
     lines.append("Credits:")
     for s in sources:
