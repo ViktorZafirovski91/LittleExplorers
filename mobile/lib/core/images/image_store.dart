@@ -85,7 +85,12 @@ class FileImageStore implements ImageStore {
     try {
       if (!await dir.exists()) return;
       await for (final e in dir.list()) {
-        if (e is File && (e.path.endsWith('.img') || e.path.endsWith('.img.tmp'))) await e.delete();
+        if (e is! File || !(e.path.endsWith('.img') || e.path.endsWith('.img.tmp'))) continue;
+        try {
+          await e.delete();
+        } on FileSystemException {
+          // One locked file must not keep the others on the device.
+        }
       }
     } on FileSystemException {
       // Best effort, like the rest of the cache.
