@@ -596,4 +596,68 @@ public sealed class ImageTests
         (await admin.PostAsync($"{Base}/cms/releases/mk", null)).EnsureSuccessStatusCode();
         Assert.Equal(HttpStatusCode.OK, (await anon.GetAsync($"{Base}/media/images/{art.Hash}")).StatusCode);
     }
+
+    // ---- slice I5: withdraw, cache lifetime, fetch rate limit
+
+    [Fact]
+    public async Task Withdrawing_an_asset_needs_staff_stops_serving_it_and_blocks_new_use()
+    {
+        using var f = new ContentApiFactory(Allow());
+        var admin = await f.AdminAsync();
+        var art = await PlaceholderAsync(admin, "withdraw");
+        var other = await PlaceholderAsync(admin, "withdraw-other");
+        var category = await CategoryAsync(admin);
+        var question = await QuestionAsync(admin, category, true, "Повлечено", hero: art.Id);
+        (await admin.PostAsync($"{Base}/cms/releases/mk", null)).EnsureSuccessStatusCode();
+        var anon = f.CreateClient();
+        Assert.Equal(HttpStatusCode.OK, (await anon.GetAsync($"{Base}/media/images/{art.Hash}")).StatusCode);
+
+        Assert.Equal(HttpStatusCode.Unauthorized, (await anon.PostAsync($"{Base}/cms/media/{art.Id}/withdraw", null)).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await (await f.ParentAsync()).PostAsync($"{Base}/cms/media/{art.Id}/withdraw", null)).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await admin.PostAsync($"{Base}/cms/media/{Guid.NewGuid()}/withdraw", null)).StatusCode);
+
+        var withdrawn = await admin.PostAsync($"{Base}/cms/media/{art.Id}/withdraw", null);
+        Assert.Equal(HttpStatusCode.OK, withdrawn.StatusCode);
+        Assert.Contains("withdrawn", await withdrawn.Content.ReadAsStringAsync(), StringComparison.Ordinal);
+        Assert.Equal(HttpStatusCode.OK, (await admin.PostAsync($"{Base}/cms/media/{art.Id}/withdraw", null)).StatusCode); // idempotent
+
+        // no longer served, even though the last release used it
+        Assert.Equal(HttpStatusCode.NotFound, (await anon.GetAsync($"{Base}/media/images/{art.Hash}")).StatusCode);
+        // cannot be attached again, and a new release that still carries it is refused
+        var attach = await admin.PutAsJsonAsync($"{Base}/cms/questions/{question}/hero-media", new { mediaId = art.Id });
+        Assert.Equal(HttpStatusCode.BadRequest, attach.StatusCode);
+        Assert.Equal(HttpStatusCode.Conflict, (await admin.PostAsync($"{Base}/cms/releases/mk", null)).StatusCode);
+        // other assets are unaffected
+        Assert.Equal(HttpStatusCode.OK, (await admin.GetAsync($"{Base}/cms/media/{other.Id}")).StatusCode);
+    }
+
+    [Fact]
+    public async Task The_cache_lifetime_of_a_public_image_is_configurable()
+    {
+        using var f = new ContentApiFactory(new() { ["Content:Images:AllowPlaceholders"] = "true", ["Media:PublicMaxAgeSeconds"] = "86400" });
+        var admin = await f.AdminAsync();
+        var art = await PlaceholderAsync(admin, "ttl");
+        await QuestionAsync(admin, await CategoryAsync(admin), true, "Кеш", hero: art.Id);
+        (await admin.PostAsync($"{Base}/cms/releases/mk", null)).EnsureSuccessStatusCode();
+
+        var response = await f.CreateClient().GetAsync($"{Base}/media/images/{art.Hash}");
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal("public, max-age=86400, immutable", response.Headers.CacheControl?.ToString());
+    }
+
+    [Fact]
+    public async Task Image_fetches_are_rate_limited_per_client_and_staff_calls_are_not()
+    {
+        using var f = new ContentApiFactory(new() { ["Content:Images:AllowPlaceholders"] = "true", ["Media:FetchRequestsPerMinute"] = "3" });
+        var admin = await f.AdminAsync();
+        var art = await PlaceholderAsync(admin, "limit");
+        await QuestionAsync(admin, await CategoryAsync(admin), true, "Лимит", hero: art.Id);
+        (await admin.PostAsync($"{Base}/cms/releases/mk", null)).EnsureSuccessStatusCode();
+        var anon = f.CreateClient();
+
+        for (var i = 0; i < 3; i++) Assert.Equal(HttpStatusCode.OK, (await anon.GetAsync($"{Base}/media/images/{art.Hash}")).StatusCode);
+        Assert.Equal(HttpStatusCode.TooManyRequests, (await anon.GetAsync($"{Base}/media/images/{art.Hash}")).StatusCode);
+
+        for (var i = 0; i < 5; i++) Assert.Equal(HttpStatusCode.OK, (await admin.GetAsync($"{Base}/cms/media/{art.Id}")).StatusCode);
+    }
 }

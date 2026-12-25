@@ -22,9 +22,10 @@ internal static class MediaEndpoints
         read.MapGet("/{id:guid}", Get);
         write.MapPost("", Upload);
         write.MapPost("/placeholder", CreatePlaceholder);
+        write.MapPost("/{id:guid}/withdraw", Withdraw);
 
         // Local testing only (ADR-0012 open question 4): the API serves bytes until storage and a CDN exist (slice I5).
-        routes.MapGet("/media/images/{hash}", Fetch);
+        routes.MapGet("/media/images/{hash}", Fetch).RequireRateLimiting(MediaModule.FetchRateLimitPolicy);
     }
 
     private static object View(MediaAsset a) => new
@@ -43,6 +44,24 @@ internal static class MediaEndpoints
     {
         var a = await db.MediaAssets.AsNoTracking().FirstOrDefaultAsync(x => x.Id == id);
         return a is null ? Results.NotFound() : Results.Ok(View(a));
+    }
+
+    /// <summary>
+    /// Takes an asset out of use (rights expired, licence dispute, safety issue). It stops being served at once, cannot be attached or
+    /// published again, and a release that still carries it is refused. Idempotent. Copies already cached by a CDN or a device need a
+    /// purge or expire on their own (hosting-dependent, ADR-0012 I5).
+    /// </summary>
+    private static async Task<IResult> Withdraw(Guid id, MediaDb db, TimeProvider clock)
+    {
+        var a = await db.MediaAssets.FirstOrDefaultAsync(x => x.Id == id);
+        if (a is null) return Results.NotFound();
+        if (a.Status != MediaStatuses.Withdrawn)
+        {
+            a.Status = MediaStatuses.Withdrawn;
+            a.UpdatedAt = clock.GetUtcNow();
+            await db.SaveChangesAsync();
+        }
+        return Results.Ok(View(a));
     }
 
     private static IResult Respond(UploadOutcome o) => o.Status switch
@@ -86,7 +105,7 @@ internal static class MediaEndpoints
     /// one the latest release does not use (unpublished, or dropped) is not served.
     /// </summary>
     private static async Task<IResult> Fetch(
-        string hash, ClaimsPrincipal user, MediaDb db, IMediaStorage storage, IMediaUsageReader usage, IEntitlementReader entitlements, HttpContext http)
+        string hash, ClaimsPrincipal user, MediaDb db, IMediaStorage storage, IMediaUsageReader usage, IEntitlementReader entitlements, IOptions<MediaOptions> options, HttpContext http)
     {
         if (hash.Length != 64 || !hash.All(c => char.IsAsciiDigit(c) || c is >= 'a' and <= 'f')) return Results.NotFound();
         var asset = await db.MediaAssets.AsNoTracking().FirstOrDefaultAsync(a => a.ContentSha256 == hash && a.Status == MediaStatuses.Active);
@@ -104,7 +123,9 @@ internal static class MediaEndpoints
 
         var bytes = await storage.ReadAsync(asset.StorageKey, http.RequestAborted);
         if (bytes is null) return Results.NotFound();
-        http.Response.Headers.CacheControl = visibility == MediaVisibility.Public ? "public, max-age=31536000, immutable" : "private, max-age=300";
+        http.Response.Headers.CacheControl = visibility == MediaVisibility.Public
+            ? $"public, max-age={Math.Max(0, options.Value.PublicMaxAgeSeconds)}, immutable"
+            : $"private, max-age={Math.Max(0, options.Value.PremiumMaxAgeSeconds)}";
         var contentType = asset.Format switch { ImageSanitizer.Png => "image/png", ImageSanitizer.Webp => "image/webp", _ => "image/jpeg" };
         return Results.File(bytes, contentType, entityTag: new EntityTagHeaderValue($"\"{hash}\""));
     }
