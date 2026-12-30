@@ -23,10 +23,10 @@ Child (active profile, read/answer/favourite) · Parent (sees results in F05). A
 
 ## Functional requirements (all Approved)
 - **F04-R1** Home shows the 8 categories, a daily question and the child's favourites.
-- **F04-R2** Question view shows title, short answer, and one explanation level; the default level follows the profile's age band (5–7, 8–10, 11–12) and the child can switch to another level.
+- **F04-R2** Question view shows title, short answer and the explanation **layers** up to the profile's age band, simplest first (5–7: layer 1; 8–10: layers 1+2; 11–12: layers 1–3); each layer adds to the ones below. Higher layers are revealed one at a time on request ("Want to know even more?"); layers can be folded. Labelled by step name, not age. See [ADR-0011](../../01_ARCHITECTURE/ARCHITECTURE_DECISIONS/ADR-0011-cumulative-age-layers.md).
 - **F04-R3** Content shown is the profile's learning language, with fallback per F03-R6; only approved translations appear (F02-R3).
 - **F04-R4** Each question links to related questions (same category/tags); related list is capped and never empty if related content exists.
-- **F04-R5** Quiz after a question: items from F02-R9; immediate feedback with a short explanation; result recorded.
+- **F04-R5** Quiz after a question: items from F02-R9, filtered to items whose `layer` is at most the profile band's layer (ADR-0011); immediate feedback with a short explanation; result recorded.
 - **F04-R6** Favourites: add/remove per profile; list view.
 - **F04-R7** Progress per profile: questions opened (meaningfully viewed), quizzes completed, categories explored. "Meaningfully viewed" threshold is defined in the open questions.
 - **F04-R8** Typed search over titles/short answers in the learning language (Cyrillic/Latin handling per F03-R8).
@@ -43,7 +43,7 @@ Consumes F02 (content, quizzes), F03 (locale), F01 (profile), F06 (access). Owns
 Server enforces entitlement on content delivery (not only in the UI). Analytics aggregated and pseudonymous (KPI spec §8). Question screen interactive < 2 s on a mid-range Android (target); list screens paginate.
 
 ## Acceptance criteria
-1. A 6-year-old profile sees the 5–7 explanation by default; switching to another level works and is remembered per question view.
+1. A 6-year-old profile sees the short answer and layer 1 only; "Want to know even more?" reveals layer 2, then 3. An 8–10 profile sees layers 1+2 and can reveal 3; an 11–12 profile sees all three. A 5–7 profile's quiz has no item above layer 1 (ADR-0011).
 2. Opening a question in a language without an approved translation shows the fallback with the label (F03), never raw machine text.
 3. Completing a quiz records a result visible in the child's progress and, later, in F05.
 4. A favourite survives app restart and language change.

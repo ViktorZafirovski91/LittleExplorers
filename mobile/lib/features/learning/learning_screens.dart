@@ -1,6 +1,10 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/theme/characters.dart';
 import '../../l10n/app_localizations.dart';
+import '../../core/images/remote_image.dart';
+import '../../core/theme/design_tokens.dart';
+import '../../core/theme/kid_widgets.dart';
 import '../accounts/ui_helpers.dart';
 import 'activity_controller.dart';
 import 'favorites_screen.dart';
@@ -72,7 +76,7 @@ class _CategoriesViewState extends State<CategoriesView> {
             padding: const EdgeInsets.all(16),
             children: [
               if (daily != null) _DailyCard(item: daily, onTap: () => openQuestion(context, library, daily, widget.ageBand, widget.activity)),
-              OutlinedButton.icon(
+              FilledButton.tonalIcon(
                 key: const Key('open-search'),
                 icon: const Icon(Icons.search),
                 label: Align(alignment: AlignmentDirectional.centerStart, child: Text(t.searchHint)),
@@ -83,7 +87,7 @@ class _CategoriesViewState extends State<CategoriesView> {
               const SizedBox(height: 12),
               Row(children: [
                 Expanded(
-                  child: OutlinedButton.icon(
+                  child: FilledButton.tonalIcon(
                     key: const Key('open-favorites'),
                     icon: const Icon(Icons.favorite_border),
                     label: Text(t.favoritesTitle),
@@ -94,7 +98,7 @@ class _CategoriesViewState extends State<CategoriesView> {
                 ),
                 const SizedBox(width: 12),
                 Expanded(
-                  child: OutlinedButton.icon(
+                  child: FilledButton.tonalIcon(
                     key: const Key('open-progress'),
                     icon: const Icon(Icons.emoji_nature_outlined),
                     label: Text(t.progressTitle),
@@ -107,15 +111,18 @@ class _CategoriesViewState extends State<CategoriesView> {
               const SizedBox(height: 16),
               Text(t.exploreTitle, style: Theme.of(context).textTheme.titleLarge),
               const SizedBox(height: 12),
-              for (final category in library.categories)
-                _CategoryCard(
-                  category: category,
-                  count: library.inCategory(category.id).length,
-                  onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
-                    builder: (_) => QuestionListScreen(
-                        learning: learning, activity: widget.activity, category: category, ageBand: widget.ageBand),
-                  )),
-                ),
+              TileGrid(children: [
+                for (final (i, category) in library.categories.indexed)
+                  _CategoryCard(
+                    category: category,
+                    color: Tokens.categoryAccent(i),
+                    count: library.inCategory(category.id).length,
+                    onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
+                      builder: (_) => QuestionListScreen(
+                          learning: learning, activity: widget.activity, category: category, ageBand: widget.ageBand),
+                    )),
+                  ),
+              ]),
             ],
           ),
         );
@@ -134,37 +141,53 @@ class _DailyCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = AppLocalizations.of(context)!;
     final theme = Theme.of(context);
-    return Card(
-      color: theme.colorScheme.secondaryContainer,
-      child: ListTile(
+    return Padding(
+      padding: const EdgeInsets.only(bottom: Tokens.space3),
+      child: AccentTile(
         key: const Key('daily-question'),
-        leading: const Icon(Icons.wb_sunny_outlined),
-        title: Text(t.dailyTitle, style: theme.textTheme.labelLarge),
-        subtitle: Text(item.question.title, style: theme.textTheme.titleMedium),
-        trailing: const Icon(Icons.chevron_right),
+        color: Tokens.sun,
+        minHeight: Tokens.tapKidLarge,
         onTap: onTap,
+        child: Row(children: [
+          const Icon(Icons.wb_sunny_rounded, size: 40),
+          const SizedBox(width: Tokens.space3),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(t.dailyTitle, style: theme.textTheme.labelLarge?.copyWith(color: Tokens.ink)),
+              Text(item.question.title, style: theme.textTheme.titleMedium?.copyWith(color: Tokens.ink, fontWeight: FontWeight.w700)),
+            ]),
+          ),
+          const Icon(Icons.chevron_right),
+        ]),
       ),
     );
   }
 }
 
 class _CategoryCard extends StatelessWidget {
-  const _CategoryCard({required this.category, required this.count, required this.onTap});
+  const _CategoryCard({required this.category, required this.color, required this.count, required this.onTap});
   final Category category;
+  final Color color;
   final int count;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
     final t = AppLocalizations.of(context)!;
-    return Card(
-      child: ListTile(
-        key: Key('category-${category.id}'),
-        title: Text(category.name, style: Theme.of(context).textTheme.titleMedium),
-        subtitle: Text(t.questionCount(count)),
-        trailing: const Icon(Icons.chevron_right),
-        onTap: onTap,
-      ),
+    final theme = Theme.of(context);
+    return AccentTile(
+      key: Key('category-${category.id}'),
+      color: color,
+      onTap: onTap,
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.end, children: [
+        if (category.image != null) ...[
+          RemoteImage(key: Key('category-image-${category.id}'), image: category.image!, color: Colors.white24, borderRadius: Tokens.radiusKid / 2),
+          const SizedBox(height: Tokens.space2),
+        ],
+        Text(category.name, style: theme.textTheme.titleLarge?.copyWith(color: onAccent(color))),
+        const SizedBox(height: Tokens.space1),
+        Text(t.questionCount(count)),
+      ]),
     );
   }
 }
@@ -185,7 +208,7 @@ class QuestionListScreen extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(title: Text(category.name)),
       body: questions.isEmpty
-          ? Center(child: Text(t.noQuestionsInCategory))
+          ? MascotEmptyState(message: t.noQuestionsInCategory)
           : ListView.builder(
               itemCount: questions.length,
               itemBuilder: (context, i) => QuestionTile(

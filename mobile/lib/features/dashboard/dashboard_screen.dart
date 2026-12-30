@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/theme/characters.dart';
 import '../../l10n/app_localizations.dart';
 import '../accounts/export_screen.dart';
 import '../accounts/models.dart';
@@ -148,7 +149,7 @@ class _ChildCard extends StatelessWidget {
         padding: const EdgeInsets.all(16),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Row(children: [
-            Text(avatarEmoji[profile.avatar] ?? '🙂', style: const TextStyle(fontSize: 32)),
+            AvatarView(avatar: profile.avatar, size: 44),
             const SizedBox(width: 12),
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [

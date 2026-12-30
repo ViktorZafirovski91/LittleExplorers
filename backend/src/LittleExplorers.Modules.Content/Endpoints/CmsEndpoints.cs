@@ -26,11 +26,13 @@ internal static class CmsEndpoints
         read.MapGet("/categories", ListCategories);
         review.MapPost("/categories", CreateCategory);
         review.MapPut("/categories/{id:guid}/translations/{locale}", SetCategoryName);
+        review.MapPut("/categories/{id:guid}/cover-media", SetCoverMedia);
 
         read.MapGet("/questions", ListQuestions);
         read.MapGet("/questions/{id:guid}", GetQuestion);
         write.MapPost("/questions", CreateQuestion);
         write.MapPut("/questions/{id:guid}", UpdateQuestion);
+        write.MapPut("/questions/{id:guid}/hero-media", SetHeroMedia);
         review.MapPost("/questions/{id:guid}/archive", Archive);
         review.MapPost("/questions/{id:guid}/restore", Restore);
 
@@ -73,6 +75,7 @@ internal static class CmsEndpoints
     {
         t.Locale, t.Title, t.ShortAnswer, t.Level5To7, t.Level8To10, t.Level11To12, t.LearningObjective,
         Quiz = JsonSerializer.Deserialize<JsonElement>(t.QuizJson),
+        t.ImageAlt, t.ImageCaption,
         t.Method, t.Engine, Status = ToWire(t.Status), t.Revision, t.AuthorId, t.AuthorName,
         t.CheckedById, t.CheckedAt, t.ApprovedById, t.ApprovedAt, t.UpdatedAt,
     };
@@ -91,7 +94,8 @@ internal static class CmsEndpoints
         var names = await db.CategoryTranslations.AsNoTracking().ToListAsync();
         return Results.Ok(cats.OrderBy(c => c.SortOrder).ThenBy(c => c.Slug).Select(c => new
         {
-            c.Id, c.Slug, c.SortOrder, Names = names.Where(n => n.CategoryId == c.Id).ToDictionary(n => n.Locale, n => n.Name),
+            c.Id, c.Slug, c.SortOrder, c.CoverMediaId, Names = names.Where(n => n.CategoryId == c.Id).ToDictionary(n => n.Locale, n => n.Name),
+            ImageAlts = names.Where(n => n.CategoryId == c.Id && n.ImageAlt != null).ToDictionary(n => n.Locale, n => n.ImageAlt),
         }));
     }
 
@@ -115,10 +119,17 @@ internal static class CmsEndpoints
     {
         if (!options.Value.Languages.Contains(locale)) return Problems.Validation("locale", "Unsupported language.");
         if (string.IsNullOrWhiteSpace(req.Name) || req.Name.Length > 100) return Problems.Validation("name", "Name is required (max 100 characters).");
+        if ((req.ImageAlt?.Length ?? 0) > 200) return Problems.Validation("imageAlt", "Image alt text is too long (max 200 characters).");
         if (!await db.Categories.AnyAsync(c => c.Id == id)) return Results.NotFound();
         var t = await db.CategoryTranslations.FirstOrDefaultAsync(x => x.CategoryId == id && x.Locale == locale);
-        if (t is null) db.CategoryTranslations.Add(new CategoryTranslation { CategoryId = id, Locale = locale, Name = req.Name.Trim() });
-        else t.Name = req.Name.Trim();
+        // Alt text of the cover (ADR-0012): omitted keeps what is stored, empty clears it.
+        var alt = req.ImageAlt is null ? null : string.IsNullOrWhiteSpace(req.ImageAlt) ? null : req.ImageAlt.Trim();
+        if (t is null) db.CategoryTranslations.Add(new CategoryTranslation { CategoryId = id, Locale = locale, Name = req.Name.Trim(), ImageAlt = alt });
+        else
+        {
+            t.Name = req.Name.Trim();
+            if (req.ImageAlt is not null) t.ImageAlt = alt;
+        }
         try { await db.SaveChangesAsync(); }
         catch (DbUpdateException ex) when (DbErrors.IsUniqueViolation(ex))
         {
@@ -173,6 +184,43 @@ internal static class CmsEndpoints
         return Results.NoContent();
     }
 
+    /// <summary>
+    /// Attaches or removes the hero image. The image is part of what a reviewer approved (child-safety check, ADR-0012), so a real change
+    /// puts the translations back into review, like any other metadata change.
+    /// </summary>
+    private static async Task<IResult> SetHeroMedia(Guid id, MediaRefRequest req, ClaimsPrincipal user, ContentDb db, IMediaAssetCatalog media, TranslationWorkflow wf)
+    {
+        var q = await db.Questions.FirstOrDefaultAsync(x => x.Id == id);
+        if (q is null) return Results.NotFound();
+        if (q.Archived) return Results.Problem("Archived questions cannot be edited.", statusCode: StatusCodes.Status409Conflict);
+        if (await CheckMediaAsync(req.MediaId, media) is { } bad) return bad;
+        if (q.HeroMediaId != req.MediaId)
+        {
+            q.HeroMediaId = req.MediaId;
+            await wf.ResetForChangeAsync(id, "metadata_changed", ActorOf(user));
+        }
+        try { await db.SaveChangesAsync(); }
+        catch (DbUpdateConcurrencyException) { return Results.Problem("The question was changed by someone else. Reload and try again.", statusCode: StatusCodes.Status409Conflict); }
+        return Results.NoContent();
+    }
+
+    private static async Task<IResult> SetCoverMedia(Guid id, MediaRefRequest req, ContentDb db, IMediaAssetCatalog media)
+    {
+        var c = await db.Categories.FirstOrDefaultAsync(x => x.Id == id);
+        if (c is null) return Results.NotFound();
+        if (await CheckMediaAsync(req.MediaId, media) is { } bad) return bad;
+        c.CoverMediaId = req.MediaId;
+        await db.SaveChangesAsync();
+        return Results.NoContent();
+    }
+
+    private static async Task<IResult?> CheckMediaAsync(Guid? mediaId, IMediaAssetCatalog media)
+    {
+        if (mediaId is not { } id) return null;
+        var found = await media.GetAsync([id]);
+        return found.TryGetValue(id, out var info) && info.IsActive ? null : Problems.Validation("mediaId", "Unknown or withdrawn image.");
+    }
+
     private static async Task<IResult> Archive(Guid id, ClaimsPrincipal user, TranslationWorkflow wf)
     {
         var o = await wf.ArchiveAsync(id, ActorOf(user));
@@ -203,7 +251,7 @@ internal static class CmsEndpoints
         if (locale is not null || wanted is not null)
             query = query.Where(q => db.QuestionTranslations.Any(t => t.QuestionId == q.Id
                 && (locale == null || t.Locale == locale) && (wanted == null || t.Status == wanted)));
-        var qs = await query.Select(q => new { q.Id, q.CategoryId, q.Tags, q.AgeBands, q.IsFree, q.Archived, q.CreatedAt }).ToListAsync();
+        var qs = await query.Select(q => new { q.Id, q.CategoryId, q.Tags, q.AgeBands, q.IsFree, q.Archived, q.HeroMediaId, q.CreatedAt }).ToListAsync();
         var ids = qs.Select(q => q.Id).ToList();
         var ts = await db.QuestionTranslations.AsNoTracking().Where(t => ids.Contains(t.QuestionId))
             .ToListAsync();
@@ -211,7 +259,7 @@ internal static class CmsEndpoints
         return Results.Ok(qs.OrderBy(q => q.CreatedAt).Select(q => new
         {
             q.Id, q.CategoryId, Tags = q.Tags.Split(',', StringSplitOptions.RemoveEmptyEntries),
-            AgeBands = q.AgeBands.Split(',', StringSplitOptions.RemoveEmptyEntries), q.IsFree, q.Archived,
+            AgeBands = q.AgeBands.Split(',', StringSplitOptions.RemoveEmptyEntries), q.IsFree, q.Archived, q.HeroMediaId,
             Translations = ts.Where(t => t.QuestionId == q.Id)
                 .Select(t => new { t.Locale, Status = ToWire(t.Status), t.Title, t.Revision, Checks = summaries[t.Id] }).ToList(),
         }).ToList());
@@ -226,7 +274,7 @@ internal static class CmsEndpoints
         return Results.Ok(new
         {
             q.Id, q.CategoryId, Tags = q.Tags.Split(',', StringSplitOptions.RemoveEmptyEntries),
-            AgeBands = q.AgeBands.Split(',', StringSplitOptions.RemoveEmptyEntries), q.IsFree, q.Archived, q.CreatedAt,
+            AgeBands = q.AgeBands.Split(',', StringSplitOptions.RemoveEmptyEntries), q.IsFree, q.Archived, q.HeroMediaId, q.CreatedAt,
             Translations = ts.Select(TranslationView),
             Sources = ss.OrderBy(s => s.DateChecked).Select(s => new { s.Id, s.Citation, s.Url, s.DateChecked }),
         });
@@ -236,7 +284,7 @@ internal static class CmsEndpoints
     private static async Task<IResult> SaveTranslation(
         Guid id, string locale, TranslationRequest req, ClaimsPrincipal user, TranslationWorkflow wf) =>
         Map(await wf.SaveAsync(id, locale, new TranslationInput(req.Title, req.ShortAnswer, req.Level5To7, req.Level8To10,
-            req.Level11To12, req.LearningObjective, req.Method, req.Engine, req.Quiz), ActorOf(user)), TranslationView);
+            req.Level11To12, req.LearningObjective, req.Method, req.Engine, req.Quiz, req.ImageAlt, req.ImageCaption), ActorOf(user)), TranslationView);
 
     private static async Task<IResult> Check(Guid id, string locale, ClaimsPrincipal user, TranslationWorkflow wf) =>
         Map(await wf.CheckAsync(id, locale, ActorOf(user)), TranslationView);

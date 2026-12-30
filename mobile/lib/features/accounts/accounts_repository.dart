@@ -1,6 +1,8 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:http/http.dart' as http;
+
 import '../../core/api_client.dart';
 import '../../core/token_store.dart';
 import 'models.dart';
@@ -38,6 +40,8 @@ class ApiAccountsRepository implements AccountsRepository {
     try {
       return await request();
     } on SocketException {
+      throw const ApiException(ApiFailure.network);
+    } on http.ClientException {
       throw const ApiException(ApiFailure.network);
     }
   }

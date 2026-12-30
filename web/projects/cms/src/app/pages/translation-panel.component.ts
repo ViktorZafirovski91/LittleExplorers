@@ -13,7 +13,11 @@ type QuizGroup = FormGroup<{
   prompt: FormControl<string>;
   options: FormArray<FormControl<string>>;
   correctIndex: FormControl<number>;
+  layer: FormControl<number>;
 }>;
+
+export const LAYER_STEPS = ['The simple story', 'A bit deeper', 'The big picture'] as const;
+export const PREVIEW_BANDS = [{ layers: 1, label: 'Ages 5-7' }, { layers: 2, label: 'Ages 8-10' }, { layers: 3, label: 'Ages 11-12' }] as const;
 
 const SEVERITY_VIEW: Record<FindingSeverity, { icon: string; heading: string; label: string }> = {
   error: { icon: '✖', heading: 'Errors', label: 'Error' },
@@ -38,10 +42,15 @@ const TRUE_FALSE_DEFAULTS: Record<Locale, [string, string]> = { mk: ['Точно
     <form [formGroup]="form" (ngSubmit)="save()" class="stack">
       <label>Title <input formControlName="title" maxlength="200" required></label>
       <label>Short answer <textarea formControlName="shortAnswer" rows="2" maxlength="500" required></textarea></label>
-      <label>Explanation for ages 5-7 <textarea formControlName="level5To7" rows="4" maxlength="2000" required></textarea></label>
-      <label>Explanation for ages 8-10 <textarea formControlName="level8To10" rows="4" maxlength="2000" required></textarea></label>
-      <label>Explanation for ages 11-12 <textarea formControlName="level11To12" rows="4" maxlength="2000" required></textarea></label>
+      <label>Layer 1, ages 5-7: the simple story <textarea formControlName="level5To7" rows="4" maxlength="2000" required></textarea></label>
+      <small class="muted" aria-live="polite">{{ form.controls.level5To7.value.length }} / 2000</small>
+      <label>Layer 2, ages 8-10: adds to layer 1, do not repeat it <textarea formControlName="level8To10" rows="4" maxlength="2000" required></textarea></label>
+      <small class="muted" aria-live="polite">{{ form.controls.level8To10.value.length }} / 2000</small>
+      <label>Layer 3, ages 11-12: adds to layers 1 and 2 <textarea formControlName="level11To12" rows="4" maxlength="2000" required></textarea></label>
+      <small class="muted" aria-live="polite">{{ form.controls.level11To12.value.length }} / 2000</small>
       <label>Learning objective <input formControlName="learningObjective" maxlength="500"></label>
+      <label>Image alt text (describes the hero image; needed to publish a question with an image) <input formControlName="imageAlt" maxlength="200"></label>
+      <label>Image caption (optional) <input formControlName="imageCaption" maxlength="300"></label>
       <div class="row filters">
         <label>Method
           <select formControlName="method">
@@ -58,6 +67,10 @@ const TRUE_FALSE_DEFAULTS: Record<Locale, [string, string]> = { mk: ['Точно
                 <select formControlName="kind" (change)="kindChanged(q)">
                   <option value="true_false">True / false</option>
                   <option value="multiple_choice">Multiple choice</option>
+                </select></label>
+              <label>Layer
+                <select formControlName="layer" [attr.aria-label]="'Layer of quiz item ' + (qi + 1)">
+                  <option [ngValue]="1">1</option><option [ngValue]="2">2</option><option [ngValue]="3">3</option>
                 </select></label>
               <button type="button" class="link" (click)="removeQuiz(qi)">Remove item {{ qi + 1 }}</button>
             </div>
@@ -81,6 +94,23 @@ const TRUE_FALSE_DEFAULTS: Record<Locale, [string, string]> = { mk: ['Точно
         }
         <button type="button" (click)="addQuiz()">Add quiz item</button>
       </fieldset>
+
+      <section class="card" aria-labelledby="preview-h">
+        <h4 id="preview-h">Preview as</h4>
+        <div class="row" role="group" aria-label="Preview as">
+          @for (b of bands; track b.layers) {
+            <button type="button" [attr.aria-pressed]="previewLayers() === b.layers" (click)="previewLayers.set(b.layers)">{{ b.label }}</button>
+          }
+        </div>
+        <div class="preview" data-testid="preview">
+          <p class="preview-short">{{ form.controls.shortAnswer.value }}</p>
+          @for (l of previewTexts(); track $index) {
+            <h5>{{ steps[$index] }}</h5>
+            <p class="preview-layer">{{ l }}</p>
+          }
+          <p class="muted preview-quiz">{{ previewQuizCount() }} quiz {{ previewQuizCount() === 1 ? 'item' : 'items' }} for this age group</p>
+        </div>
+      </section>
 
       @for (e of problems(); track e) { <p class="error" role="alert">{{ e }}</p> }
       @if (notice()) { <p class="ok" role="status">{{ notice() }}</p> }
@@ -166,10 +196,15 @@ export class TranslationPanelComponent {
     level8To10: ['', [Validators.required, Validators.maxLength(2000)]],
     level11To12: ['', [Validators.required, Validators.maxLength(2000)]],
     learningObjective: ['', Validators.maxLength(500)],
+    imageAlt: ['', Validators.maxLength(200)],
+    imageCaption: ['', Validators.maxLength(300)],
     method: ['original' as TranslationMethod],
     engine: [''],
     quiz: this.fb.array<QuizGroup>([]),
   });
+  readonly steps = LAYER_STEPS;
+  readonly bands = PREVIEW_BANDS;
+  readonly previewLayers = signal(1);
   readonly busy = signal(false);
   readonly problems = signal<string[]>([]);
   readonly notice = signal('');
@@ -187,6 +222,13 @@ export class TranslationPanelComponent {
     return FINDING_SEVERITIES.map((severity) => ({ severity, view: SEVERITY_VIEW[severity], items: items.filter((f: Finding) => f.severity === severity) }))
       .filter((g) => g.items.length > 0);
   });
+
+  /** Layer texts (simplest first) a child of the previewed band sees. */
+  previewTexts(): string[] {
+    const v = this.form.getRawValue();
+    return [v.level5To7, v.level8To10, v.level11To12].slice(0, this.previewLayers());
+  }
+  previewQuizCount(): number { return this.quiz.controls.filter((q) => q.controls.layer.value <= this.previewLayers()).length; }
 
   constructor() {
     effect(() => {
@@ -225,7 +267,7 @@ export class TranslationPanelComponent {
     (t?.quiz ?? []).forEach((q) => this.quiz.push(this.quizGroup(q)));
     this.form.reset({
       title: t?.title ?? '', shortAnswer: t?.shortAnswer ?? '', level5To7: t?.level5To7 ?? '', level8To10: t?.level8To10 ?? '',
-      level11To12: t?.level11To12 ?? '', learningObjective: t?.learningObjective ?? '',
+      level11To12: t?.level11To12 ?? '', learningObjective: t?.learningObjective ?? '', imageAlt: t?.imageAlt ?? '', imageCaption: t?.imageCaption ?? '',
       method: t?.method ?? (locale === SOURCE_LOCALE ? 'original' : 'machine'), engine: t?.engine ?? '',
     });
     this.history.set(null);
@@ -236,11 +278,12 @@ export class TranslationPanelComponent {
       kind: [q.kind], prompt: [q.prompt],
       options: this.fb.array(q.options.map((o) => this.fb.control(o))),
       correctIndex: [q.correctIndex],
+      layer: [q.layer ?? 1],
     });
   }
 
   addQuiz(): void {
-    this.quiz.push(this.quizGroup({ kind: 'true_false', prompt: '', options: [...TRUE_FALSE_DEFAULTS[this.locale()]], correctIndex: 0 }));
+    this.quiz.push(this.quizGroup({ kind: 'true_false', prompt: '', options: [...TRUE_FALSE_DEFAULTS[this.locale()]], correctIndex: 0, layer: 1 }));
     this.quiz.markAsDirty();
   }
   removeQuiz(i: number): void { this.quiz.removeAt(i); this.quiz.markAsDirty(); }
@@ -267,8 +310,8 @@ export class TranslationPanelComponent {
     const v = this.form.getRawValue();
     return {
       title: v.title, shortAnswer: v.shortAnswer, level5To7: v.level5To7, level8To10: v.level8To10, level11To12: v.level11To12,
-      learningObjective: v.learningObjective, method: v.method, engine: v.engine.trim() || null,
-      quiz: v.quiz.map((q) => ({ kind: q.kind, prompt: q.prompt, options: q.options, correctIndex: q.correctIndex })),
+      learningObjective: v.learningObjective, imageAlt: v.imageAlt.trim(), imageCaption: v.imageCaption.trim(), method: v.method, engine: v.engine.trim() || null,
+      quiz: v.quiz.map((q) => ({ kind: q.kind, prompt: q.prompt, options: q.options, correctIndex: q.correctIndex, layer: q.layer })),
     };
   }
 
