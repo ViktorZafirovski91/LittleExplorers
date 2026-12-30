@@ -13,6 +13,7 @@ Hand-maintained index of reusable code. **Check it before creating anything new;
 | `ReportNotePurger` / `ReportNotePurgeService` | `LittleExplorers.Modules.Content/Services/ReportNotePurger.cs` | Hourly: clears reader notes of resolved/rejected reports 12 months after closing (`Content:Reports:NoteRetentionMonths`) |
 | `AccountPurger` | `LittleExplorers.Modules.Identity/Services/AccountPurger.cs` | Hard-deletes accounts after the 30-day grace |
 | `RefreshTokenService`, `RefreshToken`, `RefreshTokenOptions` | `LittleExplorers.Modules.Identity/Services/RefreshTokens.cs`, `Domain/Entities.cs` | Stored opaque refresh tokens (SHA-256 only): single-use rotation, 20 s grace sibling, family revocation on reuse, legacy-ticket exchange (`Identity:LegacyRefreshTickets`), hourly purge (ADR-0010 S1) |
+| `FamilyEndpoints.Status`, `AccountStatusResponse` | `LittleExplorers.Modules.Identity/Endpoints/FamilyEndpoints.cs`, `Contracts.cs` | `GET /api/v1/account/status` (bearer, auth rate-limit policy, 401 otherwise): `{emailConfirmed, deletionPending, deletionScheduledFor (UTC or null), pinSet}`; own family from the token only, no email or ids; scheduled = request + `Family:DeletionGraceDays` |
 | `StaffRoles`, `IStaffDirectory` | `LittleExplorers.SharedKernel/Staff.cs` | Role names shared by Identity (issues) and Content (authorises); reviewer lookup port |
 | `StaffBootstrapper`, `AdminEndpoints` | `LittleExplorers.Modules.Identity/Services/Staff.cs`, `Endpoints/AdminEndpoints.cs` | First Admin from config; Admin creates staff accounts |
 | `ContentDb` | `LittleExplorers.Modules.Content/Data/ContentDb.cs` | Content tables + migrations (`Data/Migrations`) |
@@ -70,6 +71,7 @@ Hand-maintained index of reusable code. **Check it before creating anything new;
 | `AvatarView`, `AvatarChoice`, `MascotPair`, `MascotEmptyState`, `drawableAvatar`, `drawnAvatars` | `core/theme/characters.dart` | Placeholder character art drawn in code (8 avatars, fallback explorer for unknown keys, fox-and-owl mascot, kids' empty state); the commissioned cast (DP 05) replaces only this file |
 | `registerFontLicences` | `core/theme/font_licence.dart` | Shows the bundled Nunito OFL text on Flutter's licences page; font files in `mobile/assets/fonts/` |
 | `TokenStore` (`SecureTokenStore`, `MemoryTokenStore`) | `core/token_store.dart` | Session token storage (platform keystore in production) |
+| `AccountStatus`, `AccountsRepository.accountStatus()`, `showNote` | `features/accounts/models.dart`, `accounts_repository.dart`, `ui_helpers.dart` | `GET /account/status` client; Settings shows Cancel deletion only when pending (hidden on failure). `showNote` replaces the visible snackbar before showing the next (snackbars otherwise queue) |
 | `AccountsRepository` / `ApiAccountsRepository` | `features/accounts/accounts_repository.dart` | F01 backend calls behind an interface (faked in tests) |
 | `SessionController` | `features/accounts/session_controller.dart` | Sign-in state, profiles, parent/child mode |
 | `showParentGate` | `features/accounts/parent_gate.dart` | PIN gate dialog (F01-R5); use it before any settings/purchase screen |

@@ -27,7 +27,6 @@ Option papers with recommendations for portal stack, offline, hosting/API addres
 | Illustration approach, media storage and CDN, licensing | F02-R6 media and rights register, F04 illustrations | F02 brief |
 | Store accounts, CI/CD deployment (hosting itself is deferred, see section 1) | Any deployment or launch (nothing deploys automatically) | CURRENT_STATUS |
 | First subject reviewers and Macedonian language reviewers | B5 content authoring (150-200 questions) | ADR-0002, CURRENT_STATUS |
-| Account-status endpoint (so "Cancel deletion" only shows when pending) | F01-R6 mobile polish | PR #32 |
 | Export file save/share (package choice; today copy as text) | F01-R6 mobile | PR #32 |
 | Staff note retention policy (reader notes purge at 12 months) | F02-R8 policy wording | ADR-0005 |
 | Legal: consent method per market, privacy policy with retention periods, trademark "WHY?", legal entity, third language | Public launch, expansion | Master Brief |

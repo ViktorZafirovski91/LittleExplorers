@@ -11,6 +11,7 @@ import 'package:little_explorers/core/token_store.dart';
 import 'package:little_explorers/features/accounts/accounts_repository.dart';
 import 'package:little_explorers/features/accounts/models.dart';
 import 'package:little_explorers/features/accounts/session_controller.dart';
+import 'package:little_explorers/features/accounts/ui_helpers.dart';
 import 'package:little_explorers/features/learning/learning_controller.dart';
 import 'package:little_explorers/main.dart';
 import 'package:material_ui/material_ui.dart';
@@ -90,11 +91,55 @@ void main() {
     });
 
     testWidgets('cancel deletion failure shows the error', (tester) async {
-      final repo = FakeAccountsRepository(pin: '4821')..cancelError = const ApiException(ApiFailure.network);
+      final repo = FakeAccountsRepository(pin: '4821')
+        ..deleted = true
+        ..cancelError = const ApiException(ApiFailure.network);
       await openSettings(tester, repo);
       await tester.tap(find.byKey(const Key('cancel-deletion')));
       await tester.pumpAndSettle();
       expect(find.textContaining("Can't reach the server"), findsOneWidget);
+    });
+
+    testWidgets('cancel is offered only while a deletion is pending, with the scheduled date', (tester) async {
+      final none = FakeAccountsRepository(pin: '4821');
+      await openSettings(tester, none);
+      expect(none.statusCount, 1);
+      expect(find.byKey(const Key('cancel-deletion')), findsNothing);
+      expect(find.byKey(const Key('delete-account')), findsOneWidget);
+    });
+
+    testWidgets('a pending deletion shows cancel with the date, and it disappears once cancelled', (tester) async {
+      final repo = FakeAccountsRepository(pin: '4821')
+        ..deleted = true
+        ..deletionScheduledFor = DateTime(2027, 2, 14, 12);
+      await openSettings(tester, repo);
+      expect(find.byKey(const Key('cancel-deletion')), findsOneWidget);
+      expect(find.textContaining('Feb 14, 2027'), findsOneWidget);
+      await tester.tap(find.byKey(const Key('cancel-deletion')));
+      await tester.pumpAndSettle();
+      expect(repo.cancelCount, 1);
+      expect(find.byKey(const Key('cancel-deletion')), findsNothing);
+    });
+
+    testWidgets('if the status call fails nothing destructive or confusing is shown', (tester) async {
+      final repo = FakeAccountsRepository(pin: '4821')
+        ..deleted = true
+        ..statusError = const ApiException(ApiFailure.network);
+      await openSettings(tester, repo);
+      expect(find.byKey(const Key('cancel-deletion')), findsNothing);
+      expect(find.byKey(const Key('change-pin')), findsOneWidget, reason: 'the rest of Settings still works');
+    });
+
+    testWidgets('a new note replaces the one still showing instead of queueing behind it', (tester) async {
+      final repo = FakeAccountsRepository(pin: '4821')..deleted = true;
+      await openSettings(tester, repo);
+      showNote(ScaffoldMessenger.of(tester.element(find.byKey(const Key('change-pin')))), 'first note', duration: const Duration(seconds: 10));
+      await tester.pump();
+      await tester.tap(find.byKey(const Key('cancel-deletion')));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 600));
+      expect(find.textContaining('it is cancelled'), findsOneWidget);
+      expect(find.text('first note'), findsNothing);
     });
 
     testWidgets('after requesting deletion the sign-in screen explains how to cancel', (tester) async {
@@ -110,7 +155,8 @@ void main() {
     });
 
     testWidgets('the new screens are localised in Macedonian', (tester) async {
-      await openSettings(tester, FakeAccountsRepository(pin: '4821'), locale: const Locale('mk'));
+      await openSettings(tester, FakeAccountsRepository(pin: '4821')..deleted = true, locale: const Locale('mk'));
+      expect(find.textContaining('закажан за бришење'), findsOneWidget);
       expect(find.text('Извези ги податоците на семејството'), findsOneWidget);
       expect(find.text('Откажи го бришењето на профилот'), findsOneWidget);
       await tester.tap(find.byKey(const Key('export-data')));
@@ -142,6 +188,26 @@ void main() {
       await expectLater(repo.exportFamilyData(), throwsA(isA<ApiException>().having((e) => e.failure, 'failure', ApiFailure.rateLimited)));
       final empty = repoFor(MockClient((r) async => http.Response('', 200)));
       await expectLater(empty.exportFamilyData(), throwsA(isA<ApiException>().having((e) => e.failure, 'failure', ApiFailure.unknown)));
+    });
+
+    test('accountStatus reads /account/status and parses the schedule', () async {
+      final seen = <String>[];
+      final repo = repoFor(MockClient((r) async {
+        seen.add('${r.method} ${r.url.path}');
+        return http.Response(jsonEncode({'emailConfirmed': true, 'deletionPending': true, 'deletionScheduledFor': '2027-02-14T10:00:00Z', 'pinSet': true}), 200);
+      }));
+      final s = await repo.accountStatus();
+      expect(seen, ['GET /api/v1/account/status']);
+      expect(s.deletionPending, isTrue);
+      expect(s.deletionScheduledFor!.toUtc(), DateTime.utc(2027, 2, 14, 10));
+      final idle = await repoFor(MockClient((r) async => http.Response(jsonEncode({'deletionPending': false, 'deletionScheduledFor': null}), 200))).accountStatus();
+      expect(idle.deletionPending, isFalse);
+      expect(idle.deletionScheduledFor, isNull);
+    });
+
+    test('accountStatus failures throw ApiException', () async {
+      await expectLater(repoFor(MockClient((r) async => http.Response('', 500))).accountStatus(), throwsA(isA<ApiException>()));
+      await expectLater(repoFor(MockClient((r) async => http.Response('', 200))).accountStatus(), throwsA(isA<ApiException>()));
     });
 
     test('cancelAccountDeletion posts to /family/delete/cancel', () async {

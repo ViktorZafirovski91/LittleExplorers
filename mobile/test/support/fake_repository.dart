@@ -94,6 +94,17 @@ class FakeAccountsRepository implements AccountsRepository {
     deleted = false;
   }
 
+  ApiException? statusError;
+  int statusCount = 0;
+  DateTime? deletionScheduledFor;
+
+  @override
+  Future<AccountStatus> accountStatus() async {
+    statusCount++;
+    if (statusError != null) throw statusError!;
+    return AccountStatus(deletionPending: deleted, deletionScheduledFor: deleted ? (deletionScheduledFor ?? DateTime.utc(2027, 2, 14)) : null);
+  }
+
   @override
   Future<String> exportFamilyData() async {
     if (exportError != null) throw exportError!;

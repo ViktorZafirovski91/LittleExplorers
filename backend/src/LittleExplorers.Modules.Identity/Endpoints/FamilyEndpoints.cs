@@ -22,6 +22,19 @@ internal static class FamilyEndpoints
         g.MapGet("/export", Export);
         g.MapPost("/delete", RequestDeletion);
         g.MapPost("/delete/cancel", CancelDeletion);
+        // Non-sensitive state clients need to decide what to offer (e.g. "Cancel deletion" only when pending).
+        routes.MapGet("/account/status", Status).RequireAuthorization().RequireRateLimiting(IdentityModule.AuthRateLimitPolicy);
+    }
+
+    private static async Task<IResult> Status(ClaimsPrincipal principal, IdentityDb db, IOptions<FamilyOptions> options)
+    {
+        var id = FamilyId(principal);
+        var user = await db.Users.AsNoTracking().Where(u => u.Id == id)
+            .Select(u => new { u.EmailConfirmed, u.DeletionRequestedAt, PinSet = u.PinHash != null })
+            .FirstOrDefaultAsync();
+        if (user is null) return Results.Unauthorized();
+        var scheduled = user.DeletionRequestedAt?.AddDays(options.Value.DeletionGraceDays).UtcDateTime;
+        return Results.Ok(new AccountStatusResponse(user.EmailConfirmed, user.DeletionRequestedAt is not null, scheduled, user.PinSet));
     }
 
     // The family is always the authenticated user; no id is accepted from the client.

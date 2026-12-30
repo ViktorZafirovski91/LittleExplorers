@@ -157,7 +157,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
     try {
       await widget.controller.repository.confirmEmail(userId: _userId.text.trim(), code: _code.text.trim());
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(t.confirmedMessage)));
+      showNote(ScaffoldMessenger.of(context), t.confirmedMessage);
       Navigator.of(context).pop();
     } on ApiException {
       if (mounted) setState(() => _error = t.confirmFailed);
@@ -269,7 +269,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
             onPressed: _busy ? null : () => _run(() async {
                   await repo.resetPassword(email: _email.text.trim(), code: _code.text.trim(), newPassword: _password.text);
                   if (!context.mounted) return;
-                  ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(t.passwordResetDone)));
+                  showNote(ScaffoldMessenger.of(context), t.passwordResetDone);
                   Navigator.of(context).pop();
                 }, t, failText: t.resetFailed),
             child: Text(t.resetPassword),

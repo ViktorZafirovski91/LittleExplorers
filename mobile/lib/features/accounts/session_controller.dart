@@ -182,5 +182,7 @@ class SessionController extends ChangeNotifier {
   /// Undo a pending deletion request (the server keeps the account for the 30-day grace period).
   Future<void> cancelAccountDeletion() => repository.cancelAccountDeletion();
 
+  Future<AccountStatus> accountStatus() => repository.accountStatus();
+
   Future<String> exportFamilyData() => repository.exportFamilyData();
 }

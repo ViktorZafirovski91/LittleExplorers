@@ -289,6 +289,14 @@ class AppLocalizationsEn extends AppLocalizations {
       'Done. If a deletion was pending, it is cancelled and your account stays.';
 
   @override
+  String cancelDeletionScheduled(DateTime date) {
+    final intl.DateFormat dateDateFormat = intl.DateFormat.yMMMd(localeName);
+    final String dateString = dateDateFormat.format(date);
+
+    return 'Your account is scheduled to be deleted on $dateString. Tap to keep it.';
+  }
+
+  @override
   String get exploreTitle => 'What do you want to explore?';
 
   @override
