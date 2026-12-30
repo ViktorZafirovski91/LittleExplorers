@@ -25,7 +25,7 @@ Any field not listed for a type is rejected. Response `200`: `{ "accepted": n, "
 
 ## Favourites
 - `PUT /favorites/{questionId}` → `204` (idempotent). `409` when the profile has 500 favourites (`Learning:MaxFavoritesPerProfile`). `403` for a premium-only question when the family has no entitlement.
-- `POST /events` may answer `409` (`Retry-After: 1`) if parallel writers of one profile exhausted the server's retries; nothing was stored, resend the same batch. All learning endpoints answer `429` past `Learning:RequestsPerMinute` (default 120) per client address.
+- `POST /events` may answer `409` (`Retry-After: 1`) if parallel writers of one profile exhausted the server's retries; nothing was stored, resend the same batch. All learning endpoints answer `429` past `Learning:RequestsPerMinute` (default 300; a school or carrier can put many families behind one address) per client address.
 - `DELETE /favorites/{questionId}` → `204` (idempotent).
 - `GET /favorites` → `200 { "items": [ { "questionId": GUID, "addedAt": ts } ] }`, newest first.
 Favourites are keyed by question id, so they survive restarts, reinstalls and language changes.

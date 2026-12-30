@@ -1,6 +1,8 @@
 using LittleExplorers.Modules.Learning.Data;
 using LittleExplorers.Modules.Learning.Domain;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
+using Npgsql;
 
 namespace LittleExplorers.Modules.Learning.Services;
 
@@ -14,7 +16,7 @@ internal sealed class IngestionConflictException : Exception;
 /// <c>meaningfullyViewed=true</c> when the child stayed 15 s on the screen or scrolled to the end of the shown level;
 /// the server additionally treats a started quiz as meaningful. The threshold itself lives in the client.
 /// </summary>
-internal sealed class ProgressRecorder(LearningDb db)
+internal sealed partial class ProgressRecorder(LearningDb db, ILogger<ProgressRecorder> log)
 {
     private const int Attempts = 12;
 
@@ -29,18 +31,36 @@ internal sealed class ProgressRecorder(LearningDb db)
             }
             // Two requests touched the same aggregate row at once (or inserted the same new row): start over. The events
             // that already committed are then found as duplicates, so the retry is safe.
-            catch (DbUpdateException) when (attempt < Attempts)
+            catch (DbUpdateException ex) when (IsConflict(ex) && attempt < Attempts)
             {
                 db.ChangeTracker.Clear();
                 // Jittered back-off so parallel writers of one profile stop colliding in lockstep.
                 await Task.Delay(Random.Shared.Next(2, 10 + (attempt * 8)), ct);
             }
-            catch (DbUpdateException)
+            catch (DbUpdateException ex) when (IsConflict(ex))
             {
                 throw new IngestionConflictException();
             }
+            catch (DbUpdateException ex)
+            {
+                // Not a write race (e.g. a constraint or connection problem): never retried, never hidden as a 409.
+                // Only the exception type is logged, never event data.
+                LogUnexpected(log, (ex.InnerException ?? ex).GetType().Name);
+                throw;
+            }
         }
     }
+
+    /// <summary>A concurrency conflict or a unique-key violation: the only failures that mean "another writer got there first".</summary>
+    internal static bool IsConflict(DbUpdateException ex) =>
+        ex is DbUpdateConcurrencyException
+        || ex.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation }
+        // SQLite (used by the in-memory test host) has no SqlState; its message names the violated constraint.
+        || (ex.InnerException is { } inner && inner.GetType().Name == "SqliteException"
+            && inner.Message.Contains("UNIQUE constraint failed", StringComparison.Ordinal));
+
+    [LoggerMessage(Level = LogLevel.Error, Message = "Progress write failed with a non-conflict database error ({ExceptionType})")]
+    private static partial void LogUnexpected(ILogger log, string exceptionType);
 
     private async Task<(int Accepted, int Duplicates)> TryRecordAsync(
         Guid profileId, List<ValidEvent> events, DateTime receivedAtUtc, CancellationToken ct)

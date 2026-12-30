@@ -47,7 +47,7 @@ public static class ContentModule
 
         services.Configure<ReportOptions>(config.GetSection("Content:Reports"));
         var reports = config.GetSection("Content:Reports").Get<ReportOptions>() ?? new ReportOptions();
-        var partitionKeys = new ReportPartitionKeys();
+        var partitionKeys = new RateLimitPartitionKeys();
         services.AddRateLimiter(o =>
         {
             o.RejectionStatusCode = StatusCodes.Status429TooManyRequests;

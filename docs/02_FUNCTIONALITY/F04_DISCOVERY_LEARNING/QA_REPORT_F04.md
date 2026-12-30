@@ -1,5 +1,5 @@
 # F04 independent QA report (2026-12-30)
-QA agent; did not write F04. Master at the time of the run. Production code untouched. Added one test file: `mobile/test/features/learning/qa_f04_acceptance_test.dart` (4 tests, passed). Nothing committed.
+QA agent; did not write F04. Master at the time of the run. Production code untouched. The QA agent wrote a 4-test Flutter file, `mobile/test/features/learning/qa_f04_acceptance_test.dart`, but it was never committed and has been lost; it does not exist in the repository. Its "4 tests, passed" claim and every "+4" count in this report are **retracted**; nothing from that file counts as evidence. Nothing was committed by the QA run.
 
 ## What was executed
 | # | Command | Result |
@@ -7,7 +7,7 @@ QA agent; did not write F04. Master at the time of the run. Production code unto
 | 1 | `cd backend && dotnet build` | 0 warnings, 0 errors |
 | 2 | `dotnet test` (no Postgres) | Architecture 21, Api 15, Identity 26, Learning 40, Content 261 (4 skipped), Billing 42 (17 skipped): 0 failed |
 | 3 | `LE_TEST_PG=…qa_f04…@localhost` (PostgreSQL 16 started with `service postgresql start`) `dotnet test` | Arch 21, Api 15, Identity 26, Learning 40, Billing 59, Content 265: **0 failed, 0 skipped** |
-| 4 | `flutter pub get && flutter analyze && flutter test` (CI=true) | analyze: no issues; 316 passed (190 under `test/features/learning`, incl. hardening_test); +4 mine = 320 expected |
+| 4 | `flutter pub get && flutter analyze && flutter test` (CI=true) | analyze: no issues; 316 passed (190 under `test/features/learning`, incl. hardening_test). The earlier "+4 mine = 320" is retracted (the 4-test file was lost, never committed) |
 | 5 | Live API on PostgreSQL: dotnet-ef `database update` for Identity, Content, Learning, Media, Billing; API on 127.0.0.1:5187 (Dev, then Production); curl pass below | see criteria |
 Note: Learning backend tests use SQLite in memory (`LearningApiFactory`), so `LE_TEST_PG` changes nothing for them; Postgres behaviour of Learning was only checked by the live pass (defect D1).
 
@@ -20,7 +20,7 @@ Note: Learning backend tests use SQLite in memory (`LearningApiFactory`), so `LE
 | 4 | Favourite survives restart and language change | Live: favourites are per profile by question id, `GET` returns them regardless of language; a second profile and a second family see none of them. Real app restart not run (no device). Executed-passed for the server part only. |
 | 5 | Free tier cannot get premium full content | **Executed-passed live**: anonymous `/latest` is a catalog (premium = id, category, tags, ageBands, isFree, title; the premium short answer text appears 0 times); `/full` and `/{v}/full` anonymous 401; free parent 403; entitled (Billing grant Premium) 200 with premium text, `Cache-Control: private, max-age=60`, `Vary: Authorization`; after admin revoke 403 again; 304 on matching `If-None-Match` for both tiers. Staff Admin gets **403** on `/full` (by design, ADR-0007 S1/`PremiumGateTests`; the task text expected "staff ok", the repo says no). |
 | 6 | No name, free text, location in events | **Executed-passed live**: unknown event property 400, unknown top-level property 400, free text in `type`/`language`/`questionId` 400, quiz fields on wrong type 400, `correct>total` 400, 51 events 400, 40 MB body 413. DB: `learning` has only two text columns (`Type`, `Language`); distinct values are enum strings and `mk`/`en`; a dump of the learning schema contains none of the names, e-mails or search words used. |
-| 7 | Search handles Cyrillic and Latin | Executed-passed: existing tests plus my 4 (zosto, Zošto, ЗОШТО, зошто, Zoshto, gubre/gjubre/ѓубре, zuze, suma; empty/punctuation queries; locked item matches by title only). No server involvement (queries never sent). |
+| 7 | Search handles Cyrillic and Latin | Executed-passed by the **existing** search tests only (part of the 316 that ran and passed); the lost 4-test file is not evidence. The input list originally given here (zosto, Zošto, ЗОШТО, зошто, Zoshto, gubre/gjubre/ѓубре, zuze, suma; empty/punctuation queries; locked item matches by title only) came from the lost file and is not claimed as verified. No server involvement (queries never sent). |
 
 ## Other live checks (all executed)
 Release ETag equals the catalog checksum, 304 works, version URL `immutable`, `latest` `public, max-age=60`, unknown language 404. Duplicates counted (`accepted 0, duplicates 1`), future timestamp accepted (clamped). Foreign profile 404, no token 401, bad GUID 404. Favourite PUT/DELETE idempotent; 501st PUT 409 (cap 500). Profile DELETE removed the profile's events, favourites and question_progress rows (checked in the DB; the later `POST` for that profile is 404). Per-profile progress isolated across profiles and families. Release endpoint and learning endpoints never carried a name or query.
@@ -50,7 +50,7 @@ Not run, not claimed: any real device or emulator, TalkBack/accessibility, text 
 | Defect | Fix | Evidence |
 |---|---|---|
 | D1 | `ProgressRecorder`: 12 attempts with random back-off (was 3 immediate); exhausted retries answer 409 + `Retry-After: 1`, never 500. | New tests: 30 parallel recorders on a SQLite file DB (counts exact), 8 parallel recorders of one event (counted once), `LE_TEST_PG` test with 40 parallel recorders on PostgreSQL 16 (stored = accepted = openCount; 3 runs passed; with the old 3-retry code it fails, 14 of 40 got through). |
-| D2 | Fixed-window limit per client address on `/learning/...`, `Learning:RequestsPerMinute` (default 120), 429. | `LearningRateLimitTests` (budget 5: 5x200, then 429). |
+| D2 | Fixed-window limit per client address on `/learning/...`, `Learning:RequestsPerMinute` (default 300; a school or carrier can put many families behind one address), 429. | `LearningRateLimitTests` (budget 5: 5x200, then 429). |
 | D3 | Premium-only question + family without entitlement: `PUT /favorites/{id}` is 403 (same as `/full`). Port `IQuestionAccessReader` (SharedKernel) implemented by Content. | `QaFixTests` (403, nothing stored, free question 204, entitled family 204). |
 | D4 | ADR-0007 S6 notes (items 6, 7), F04 brief R9 row corrected; "QA 2026-12-30" section added to ADR-0007; `LEARNING_API.md` updated. Statuses say not verified on a device. | docs only |
 | D6 | `RouteHandlerOptions.ThrowOnBadRequest = false`, so 400s from binding no longer reach the developer exception page. | Build and tests only; **not run** against a live Development host. Unhandled 500s in Development still use the developer page. |

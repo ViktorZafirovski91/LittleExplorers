@@ -29,12 +29,13 @@ public static class LearningModule
         services.TryAddSingleton(TimeProvider.System);
 
         // Per client address, in memory only. Authentication runs after the limiter, so the key is the address, not the family.
+        var partitionKeys = new RateLimitPartitionKeys();
         var limit = Math.Max(1, config.GetValue<int?>("Learning:RequestsPerMinute") ?? new LearningOptions().RequestsPerMinute);
         services.AddRateLimiter(o =>
         {
             o.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
             o.AddPolicy(RateLimitPolicy, ctx => RateLimitPartition.GetFixedWindowLimiter(
-                ctx.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+                partitionKeys.Resolve(ctx.Connection.RemoteIpAddress?.ToString() ?? "unknown"),
                 _ => new FixedWindowRateLimiterOptions { PermitLimit = limit, Window = TimeSpan.FromMinutes(1), QueueLimit = 0 }));
         });
 

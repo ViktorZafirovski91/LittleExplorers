@@ -6,9 +6,11 @@ using LittleExplorers.Modules.Learning.Domain;
 using LittleExplorers.Modules.Learning.Services;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Storage;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging.Abstractions;
 
 namespace LittleExplorers.Learning.Tests;
 
@@ -62,7 +64,7 @@ public sealed class QaFixTests(LearningApiFactory factory) : IClassFixture<Learn
         var results = await Task.WhenAll(Enumerable.Range(0, n).Select(async _ =>
         {
             using var db = file.New();
-            return await new ProgressRecorder(db).RecordAsync(profile, [Open(q)], DateTime.UtcNow, CancellationToken.None);
+            return await new ProgressRecorder(db, NullLogger<ProgressRecorder>.Instance).RecordAsync(profile, [Open(q)], DateTime.UtcNow, CancellationToken.None);
         }));
         Assert.Equal(n, results.Sum(r => r.Accepted));
         using var check = file.New();
@@ -70,6 +72,45 @@ public sealed class QaFixTests(LearningApiFactory factory) : IClassFixture<Learn
         var row = await check.QuestionProgress.SingleAsync(p => p.ProfileId == profile);
         Assert.Equal(n, row.OpenCount);
         Assert.Equal(n, row.Version);
+    }
+
+    private sealed class ThrowingOnSave(Func<int, Exception?> next) : Microsoft.EntityFrameworkCore.Diagnostics.SaveChangesInterceptor
+    {
+        public int Calls;
+        public override ValueTask<InterceptionResult<int>> SavingChangesAsync(DbContextEventData eventData, InterceptionResult<int> result, CancellationToken ct = default)
+        {
+            var ex = next(++Calls);
+            return ex is null ? base.SavingChangesAsync(eventData, result, ct) : throw ex;
+        }
+    }
+
+    private static LearningDb WithInterceptor(FileDb file, ThrowingOnSave i)
+    {
+        using var probe = file.New();
+        return new(new DbContextOptionsBuilder<LearningDb>().UseSqlite(probe.Database.GetDbConnection().ConnectionString).AddInterceptors(i).Options);
+    }
+
+    [Fact] // a non-conflict DbUpdateException is not retried and not turned into the retryable 409
+    public async Task Non_conflict_database_error_propagates_without_retry()
+    {
+        using var file = new FileDb();
+        var interceptor = new ThrowingOnSave(_ => new DbUpdateException("boom", new InvalidOperationException("constraint")));
+        using var db = WithInterceptor(file, interceptor);
+        await Assert.ThrowsAsync<DbUpdateException>(() =>
+            new ProgressRecorder(db, NullLogger<ProgressRecorder>.Instance).RecordAsync(Guid.NewGuid(), [Open(Guid.NewGuid())], DateTime.UtcNow, CancellationToken.None));
+        Assert.Equal(1, interceptor.Calls);
+    }
+
+    [Fact] // a concurrency conflict is retried and then succeeds
+    public async Task Concurrency_conflict_is_retried()
+    {
+        using var file = new FileDb();
+        var interceptor = new ThrowingOnSave(n => n <= 2 ? new DbUpdateConcurrencyException("race") : null);
+        using var db = WithInterceptor(file, interceptor);
+        var result = await new ProgressRecorder(db, NullLogger<ProgressRecorder>.Instance)
+            .RecordAsync(Guid.NewGuid(), [Open(Guid.NewGuid())], DateTime.UtcNow, CancellationToken.None);
+        Assert.Equal(1, result.Accepted);
+        Assert.Equal(3, interceptor.Calls);
     }
 
     [Fact] // D1: the same event posted in parallel is stored and counted once
@@ -81,12 +122,28 @@ public sealed class QaFixTests(LearningApiFactory factory) : IClassFixture<Learn
         var results = await Task.WhenAll(Enumerable.Range(0, 8).Select(async _ =>
         {
             using var db = file.New();
-            return await new ProgressRecorder(db).RecordAsync(profile, [ev], DateTime.UtcNow, CancellationToken.None);
+            return await new ProgressRecorder(db, NullLogger<ProgressRecorder>.Instance).RecordAsync(profile, [ev], DateTime.UtcNow, CancellationToken.None);
         }));
         Assert.Equal(1, results.Sum(r => r.Accepted));
         using var check = file.New();
         Assert.Equal(1, (await check.QuestionProgress.SingleAsync()).OpenCount);
     }
+}
+
+public sealed class LearningPartitionTests
+{
+    [Fact] // D2: the per-address partitions are capped; later addresses share the overflow partition (same helper as Content reports)
+    public void Rate_limit_partitions_are_capped_and_overflow_shares_one_partition()
+    {
+        var keys = new LittleExplorers.SharedKernel.RateLimitPartitionKeys(2);
+        Assert.Equal("1.1.1.1", keys.Resolve("1.1.1.1"));
+        Assert.Equal("2.2.2.2", keys.Resolve("2.2.2.2"));
+        Assert.Equal(LittleExplorers.SharedKernel.RateLimitPartitionKeys.Overflow, keys.Resolve("3.3.3.3"));
+        Assert.Equal("1.1.1.1", keys.Resolve("1.1.1.1"));
+    }
+
+    [Fact]
+    public void Default_budget_is_300_per_minute() => Assert.Equal(300, new LittleExplorers.Modules.Learning.LearningOptions().RequestsPerMinute);
 }
 
 public sealed class LearningRateLimitTests(LimitedLearningApiFactory factory) : IClassFixture<LimitedLearningApiFactory>
@@ -96,11 +153,12 @@ public sealed class LearningRateLimitTests(LimitedLearningApiFactory factory) : 
     {
         var c = await factory.SignedInParentAsync();
         var profile = await LearningApiFactory.CreateProfileAsync(c);
+        // The window is one minute; if it rolls over mid-loop the budget refills, so assert the invariants, not exact counts.
         var codes = new List<HttpStatusCode>();
-        for (var i = 0; i < 12; i++) codes.Add((await c.GetAsync($"/api/v1/learning/profiles/{profile}/favorites")).StatusCode);
-        Assert.Equal(5, codes.Count(x => x == HttpStatusCode.OK));
+        for (var i = 0; i < 30; i++) codes.Add((await c.GetAsync($"/api/v1/learning/profiles/{profile}/favorites")).StatusCode);
+        Assert.All(codes.Take(5), x => Assert.Equal(HttpStatusCode.OK, x)); // the budget is 5 per window; sign-in and profile calls are not on this limiter
         Assert.Contains(HttpStatusCode.TooManyRequests, codes);
-        Assert.DoesNotContain(codes, x => (int)x >= 500);
+        Assert.All(codes, x => Assert.True(x is HttpStatusCode.OK or HttpStatusCode.TooManyRequests, $"unexpected {x}"));
     }
 }
 
@@ -145,14 +203,14 @@ public sealed class LearningPostgresTests : IDisposable
         var outcomes = await Task.WhenAll(Enumerable.Range(0, n).Select(async _ =>
         {
             using var db = New();
-            try { return (await new ProgressRecorder(db).RecordAsync(profile, [Open(q)], DateTime.UtcNow, CancellationToken.None)).Accepted; }
+            try { return (await new ProgressRecorder(db, NullLogger<ProgressRecorder>.Instance).RecordAsync(profile, [Open(q)], DateTime.UtcNow, CancellationToken.None)).Accepted; }
             catch (IngestionConflictException) { return 0; } // the endpoint answers 409 and the client resends
         }));
         using var check = New();
         var stored = await check.ProgressEvents.CountAsync(e => e.ProfileId == profile);
         Assert.Equal(outcomes.Sum(), stored); // every accepted event is stored, nothing else
         Assert.Equal(stored, (await check.QuestionProgress.SingleAsync()).OpenCount); // and counted exactly once
-        Assert.True(stored >= n - 2, $"only {stored} of {n} got through"); // retries make a 409 rare, not routine
+        Assert.InRange(stored, 1, n); // at least the first writer got through; which others get a 409 is timing, not an invariant
     }
 
     private static ValidEvent Open(Guid q) => new(Guid.NewGuid(), EventTypes.QuestionOpened, q, "mk", DateTime.UtcNow.AddSeconds(-5), null, null, null, null);

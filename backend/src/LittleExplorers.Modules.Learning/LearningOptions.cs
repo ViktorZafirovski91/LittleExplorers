@@ -9,6 +9,6 @@ public sealed class LearningOptions
     /// <summary>Upper bound of favourites per profile, so storage per child stays bounded.</summary>
     public int MaxFavoritesPerProfile { get; set; } = 500;
 
-    /// <summary>Requests per minute and client address on the learning endpoints (in memory, nothing stored). Generous: a child's app sends one small batch at a time.</summary>
-    public int RequestsPerMinute { get; set; } = 120;
+    /// <summary>Requests per minute and client address on the learning endpoints (in memory, nothing stored). Default 300: a school or mobile carrier can put many families behind one address.</summary>
+    public int RequestsPerMinute { get; set; } = 300;
 }
