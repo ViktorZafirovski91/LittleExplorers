@@ -65,13 +65,23 @@ internal static class FamilyEndpoints
         if (user.PinHash is not null)
         {
             var now = clock.GetUtcNow();
-            // The current PIN is a guessable 4-digit secret: it shares the verify endpoint's attempt counter and lock,
-            // otherwise this endpoint would be an unlimited oracle that also ignores a lock set by /pin/verify.
-            if (user.PinLockedUntil > now) return Results.Problem("Too many attempts. Try later.", statusCode: StatusCodes.Status429TooManyRequests);
-            var (proved, locked) = await CheckPasswordAsync(user, req.CurrentPassword, signIn);
-            if (locked) return TooManyAttempts();
-            if (!proved && !string.IsNullOrEmpty(req.CurrentPin))
+            // Two mutually exclusive ways to prove ownership. A supplied password is the only credential checked
+            // (a wrong password never falls through to the PIN, so a failure is counted once, on the account lockout,
+            // and cannot be turned into a PIN guess). The PIN lock does not apply to it: a parent who forgot the PIN must
+            // be able to reset it with the account password while a child has locked the PIN; the account-password
+            // lockout (D5) still applies.
+            var proved = false;
+            if (!string.IsNullOrEmpty(req.CurrentPassword))
             {
+                var (ok, locked) = await CheckPasswordAsync(user, req.CurrentPassword, signIn);
+                if (locked) return TooManyAttempts();
+                proved = ok;
+            }
+            else if (!string.IsNullOrEmpty(req.CurrentPin))
+            {
+                // The current PIN is a guessable 4-digit secret: it shares the verify endpoint's attempt counter and lock,
+                // otherwise this endpoint would be an unlimited oracle that also ignores a lock set by /pin/verify.
+                if (user.PinLockedUntil > now) return TooManyAttempts();
                 proved = hasher.VerifyHashedPassword(user, user.PinHash, req.CurrentPin) != PasswordVerificationResult.Failed;
                 if (!proved)
                 {

@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../l10n/app_localizations.dart';
@@ -62,6 +63,21 @@ mixin ClearSecretsOnLeave<T extends StatefulWidget> on State<T> {
     for (final c in secretControllers) {
       if (c.text.isNotEmpty) c.clear();
     }
+  }
+
+  bool _autofillFinished = false;
+
+  /// Tells the platform the credentials form is done so password managers save ([save] true, after a successful
+  /// submit) or discard them. Must run BEFORE [clearSecrets], otherwise the manager would save an empty password.
+  /// Not verified on a real device or with a real password manager (see QA_REPORT_F01 section 8).
+  void finishAutofill({required bool save}) {
+    _autofillFinished = save;
+    TextInput.finishAutofillContext(shouldSave: save);
+  }
+
+  /// Dispose-time counterpart: discards the context unless a successful submit already committed it.
+  void discardAutofillIfOpen() {
+    if (!_autofillFinished) TextInput.finishAutofillContext(shouldSave: false);
   }
 
   @override

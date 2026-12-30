@@ -13,6 +13,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Storage;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace LittleExplorers.Identity.Tests;
@@ -28,7 +29,7 @@ public sealed class CapturingEmailSender : IEmailSender
     }
 }
 
-public sealed class IdentityApiFactory : WebApplicationFactory<Program>
+public class IdentityApiFactory : WebApplicationFactory<Program>
 {
     private readonly SqliteConnection _connection = new("DataSource=:memory:");
     public CapturingEmailSender Emails { get; } = new();
@@ -98,4 +99,34 @@ public static class Json
     {
         displayName = name, avatar = "fox", ageBand, appLanguage = "mk", learningLanguage = "en",
     };
+}
+
+/// <summary>
+/// The same app and database, additionally served by a real Kestrel listener on a loopback port: TestServer does not apply
+/// request-size limits, so body-cap behaviour (413) can only be observed here.
+/// </summary>
+public sealed class KestrelIdentityFactory : IdentityApiFactory
+{
+    private IHost? _kestrel;
+    public Uri BaseAddress { get; private set; } = null!;
+
+    protected override IHost CreateHost(IHostBuilder builder)
+    {
+        var testHost = base.CreateHost(builder); // keeps WebApplicationFactory's own TestServer host working
+        var probe = new System.Net.Sockets.TcpListener(System.Net.IPAddress.Loopback, 0);
+        probe.Start();
+        var port = ((System.Net.IPEndPoint)probe.LocalEndpoint).Port;
+        probe.Stop();
+        builder.ConfigureWebHost(w => w.UseKestrel(o => o.Listen(System.Net.IPAddress.Loopback, port)));
+        _kestrel = builder.Build();
+        _kestrel.Start();
+        BaseAddress = new Uri($"http://127.0.0.1:{port}");
+        return testHost;
+    }
+
+    protected override void Dispose(bool disposing)
+    {
+        if (disposing) { _kestrel?.StopAsync().GetAwaiter().GetResult(); _kestrel?.Dispose(); }
+        base.Dispose(disposing);
+    }
 }

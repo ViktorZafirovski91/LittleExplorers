@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:little_explorers/features/learning/activity_controller.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:little_explorers/features/accounts/auth_screens.dart';
@@ -46,6 +47,45 @@ String passwordText(WidgetTester tester, String key) =>
     tester.widget<TextField>(find.byKey(Key(key), skipOffstage: false)).controller!.text;
 
 void main() {
+  // Review follow-up: clearing the password must not stop password managers from saving it.
+  group('autofill completion', () {
+    final calls = <MethodCall>[];
+
+    Future<void> mountLogin(WidgetTester tester) async {
+      calls.clear();
+      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.textInput, (call) async {
+        calls.add(call);
+        return null;
+      });
+      addTearDown(() => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.textInput, null));
+      final controller = SessionController(FakeAccountsRepository(), localeStore: MemoryLocaleStore('en'));
+      await controller.start();
+      await tester.pumpWidget(MaterialApp(
+        locale: const Locale('en'),
+        localizationsDelegates: [AppLocalizations.delegate, ...GlobalMaterialLocalizations.delegates],
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: LoginScreen(controller: controller),
+      ));
+    }
+
+    List<bool?> finishes() =>
+        calls.where((c) => c.method == 'TextInput.finishAutofillContext').map((c) => c.arguments as bool?).toList();
+
+    testWidgets('a successful sign-in finishes the autofill context with shouldSave true, then clears the password', (tester) async {
+      await mountLogin(tester);
+      await signIn(tester);
+      expect(finishes(), [true], reason: calls.map((c) => c.method).join(','));
+      expect(passwordText(tester, 'login-password'), isEmpty);
+    });
+
+    testWidgets('a failed sign-in finishes the autofill context with shouldSave false and keeps the password', (tester) async {
+      await mountLogin(tester);
+      await signIn(tester, password: 'nope-nope-nope');
+      expect(finishes(), [false]);
+      expect(passwordText(tester, 'login-password'), 'nope-nope-nope');
+    });
+  });
+
   // QA D10: the portal's semantics inputs kept the typed password after sign-in.
   testWidgets('the password field is emptied after a successful sign-in even if the screen stays mounted', (tester) async {
     final controller = SessionController(FakeAccountsRepository(), localeStore: MemoryLocaleStore('en'));

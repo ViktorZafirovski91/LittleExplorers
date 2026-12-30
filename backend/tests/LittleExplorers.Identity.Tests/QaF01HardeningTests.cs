@@ -202,5 +202,89 @@ public sealed class QaF01HardeningTests(IdentityApiFactory factory) : IClassFixt
             Assert.Equal(64 * 1024, e.Metadata.GetMetadata<IRequestSizeLimitMetadata>()?.MaxRequestBodySize);
     }
 
+    // ---- review follow-ups: PIN reset by password while the PIN is locked; real 413 behaviour of the body cap ----
+
+    private async Task<HttpClient> ParentWithLockedPinAsync()
+    {
+        var (client, _) = await factory.SignedInParentAsync();
+        await client.PutAsJsonAsync($"{Base}/family/pin", new { pin = "1234" });
+        for (var i = 0; i < 5; i++) await client.PostAsJsonAsync($"{Base}/family/pin/verify", new { pin = "0000" });
+        Assert.Equal(HttpStatusCode.TooManyRequests, (await client.PostAsJsonAsync($"{Base}/family/pin/verify", new { pin = "1234" })).StatusCode);
+        return client;
+    }
+
+    [Fact]
+    public async Task Locked_pin_can_be_reset_with_the_account_password_and_that_clears_the_pin_lock()
+    {
+        var client = await ParentWithLockedPinAsync();
+        Assert.Equal(HttpStatusCode.NoContent, (await client.PutAsJsonAsync($"{Base}/family/pin", new { pin = "9876", currentPassword = IdentityApiFactory.Password })).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, (await client.PostAsJsonAsync($"{Base}/family/pin/verify", new { pin = "9876" })).StatusCode);
+    }
+
+    [Fact]
+    public async Task Locked_pin_still_refuses_a_change_authenticated_with_the_current_pin()
+    {
+        var client = await ParentWithLockedPinAsync();
+        Assert.Equal(HttpStatusCode.TooManyRequests, (await client.PutAsJsonAsync($"{Base}/family/pin", new { pin = "9876", currentPin = "1234" })).StatusCode);
+        Assert.Equal(HttpStatusCode.TooManyRequests, (await client.PostAsJsonAsync($"{Base}/family/pin/verify", new { pin = "1234" })).StatusCode); // unchanged
+    }
+
+    [Fact]
+    public async Task Wrong_password_with_the_correct_pin_is_refused_and_counts_once_on_the_password_lockout_only()
+    {
+        var (client, _) = await factory.SignedInParentAsync();
+        await client.PutAsJsonAsync($"{Base}/family/pin", new { pin = "1234" });
+        Assert.Equal(HttpStatusCode.Forbidden, (await client.PutAsJsonAsync($"{Base}/family/pin", new { pin = "9876", currentPassword = "Wrong-password-1", currentPin = "1234" })).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, (await client.PostAsJsonAsync($"{Base}/family/pin/verify", new { pin = "1234" })).StatusCode); // PIN unchanged
+        // Four more wrong passwords (5 in total) lock the account; the correct PIN does not rescue the 5th.
+        for (var i = 0; i < 3; i++)
+            Assert.Equal(HttpStatusCode.Forbidden, (await client.PutAsJsonAsync($"{Base}/family/pin", new { pin = "9876", currentPassword = "Wrong-password-" + i, currentPin = "1234" })).StatusCode);
+        Assert.Equal(HttpStatusCode.TooManyRequests, (await client.PutAsJsonAsync($"{Base}/family/pin", new { pin = "9876", currentPassword = "Wrong-password-x", currentPin = "1234" })).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, (await client.PostAsJsonAsync($"{Base}/family/pin/verify", new { pin = "1234" })).StatusCode); // PIN never changed
+    }
+
+    [Fact]
+    public async Task Pin_failure_count_is_not_incremented_by_a_wrong_password_request()
+    {
+        var (client, _) = await factory.SignedInParentAsync();
+        await client.PutAsJsonAsync($"{Base}/family/pin", new { pin = "1234" });
+        for (var i = 0; i < 3; i++)
+            await client.PutAsJsonAsync($"{Base}/family/pin", new { pin = "9876", currentPassword = "Wrong-password-" + i, currentPin = "0000" });
+        // 4 wrong PIN guesses on /verify would lock at the 5th only if the three above did not count against the PIN.
+        for (var i = 0; i < 4; i++)
+            Assert.Equal(HttpStatusCode.Forbidden, (await client.PostAsJsonAsync($"{Base}/family/pin/verify", new { pin = "0000" })).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, (await client.PostAsJsonAsync($"{Base}/family/pin/verify", new { pin = "1234" })).StatusCode);
+    }
+
+    [Fact]
+    public async Task Oversized_bodies_are_rejected_with_413_on_login_pin_and_profiles()
+    {
+        // Real Kestrel: the in-memory TestServer does not enforce request-size limits.
+        using var kestrel = new KestrelIdentityFactory();
+        _ = kestrel.CreateClient(); // starts both hosts
+        var (parent, email) = await kestrel.SignedInParentAsync();
+        using var http = new HttpClient { BaseAddress = kestrel.BaseAddress };
+        http.DefaultRequestHeaders.Authorization = parent.DefaultRequestHeaders.Authorization;
+        var big = new string('a', 70 * 1024);
+        Assert.Equal(HttpStatusCode.RequestEntityTooLarge, (await http.PostAsJsonAsync($"{Base}/auth/login", new { email, password = big })).StatusCode);
+        Assert.Equal(HttpStatusCode.RequestEntityTooLarge, (await http.PutAsJsonAsync($"{Base}/family/pin", new { pin = "1234", currentPassword = big })).StatusCode);
+        Assert.Equal(HttpStatusCode.RequestEntityTooLarge, (await http.PostAsJsonAsync($"{Base}/profiles", Json.Profile(big))).StatusCode);
+        // Control: a normal-sized request on the same listener is not rejected.
+        Assert.Equal(HttpStatusCode.Created, (await http.PostAsJsonAsync($"{Base}/profiles", Json.Profile())).StatusCode);
+    }
+
+    [Fact]
+    public async Task A_realistic_maximum_profile_payload_is_far_below_the_cap_and_accepted()
+    {
+        var (client, _) = await factory.SignedInParentAsync();
+        var name = new string('Ж', 20); // DisplayNameMax, multi-byte
+        var body = System.Text.Json.JsonSerializer.Serialize(Json.Profile(name));
+        Assert.True(System.Text.Encoding.UTF8.GetByteCount(body) < 1024);
+        Assert.True(System.Text.Encoding.UTF8.GetByteCount(body) < 64 * 1024 / 32);
+        var res = await client.PostAsJsonAsync($"{Base}/profiles", Json.Profile(name));
+        Assert.NotEqual(HttpStatusCode.RequestEntityTooLarge, res.StatusCode);
+        Assert.Equal(HttpStatusCode.Created, res.StatusCode);
+    }
+
     private sealed record AccountStatus(bool DeletionPending);
 }
