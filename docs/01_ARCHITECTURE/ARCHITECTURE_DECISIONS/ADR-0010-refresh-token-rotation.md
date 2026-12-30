@@ -1,5 +1,5 @@
 # ADR-0010: Refresh-token rotation
-Status: **Proposed** (not approved; nothing here is implemented) · Date: 2026-12-15 · Deciders: Founder (Viktor)
+Status: **Proposed (founder decisions recorded 2026-12-30; approval pending merge)** (nothing here is implemented) · Date: 2026-12-15 · Deciders: Founder (Viktor)
 
 ## Context
 [ADR-0003](ADR-0003-f01-identity-and-family-model.md) accepted a 15-minute bearer access token and a 30-day refresh token that is **not rotated on use**; refresh tokens are revoked only by changing the security stamp (logout, password reset, deletion request). The trade-off is recorded in `docs/05_QUALITY/SECURITY_CHECKLIST.md` and `docs/06_PROJECT_TRACKING/DEFERRED_AND_POSTPONED.md` ("hardening before launch"), and the checklist says a change to token lifetime or rotation is ADR-level. The staff proposal (`docs/02_FUNCTIONALITY/F02_CONTENT_LIBRARY_CMS/STAFF_MANAGEMENT_PROPOSAL.md`, PR 69) shows the same exposure for disabled staff: up to 30 days of refresh unless the stamp changes.
@@ -15,21 +15,32 @@ Threat addressed: refresh-token theft (device backup, XSS in the CMS, malware) g
 4. **Shorter or absolute refresh lifetime** (e.g. 7-14 days, optionally sliding). Smaller window, no new state, but more frequent sign-ins for parents on mobile and no theft detection. Can be combined with option 2.
 5. **Hosted identity provider** (rotation built in). Reopens ADR-0003 option 2 (paid/hosted, child-data processor). Out of scope here.
 
-## Recommendation (proposal, not a decision)
-Option 2, introduced in two slices, keeping the 15-minute access token and the 30-day lifetime unchanged unless Viktor decides otherwise:
-- **S1 backend:** `refresh_session` table + migration (own Identity schema, no cross-module FK), custom issuance/validation on login and `/refresh` (the built-in scheme stays for access tokens), family revocation on reuse, revocation of all sessions with the existing stamp changes, hashed storage only, a purge job for expired rows (can share the existing background job), a configurable reuse-grace window, lockout/rate limits unchanged. Response shape of `/auth/login` and `/auth/refresh` stays the same (new refresh token each time), so clients keep working.
-- **S2 clients:** mobile `ApiClient` and CMS `SessionService` must persist the new refresh token atomically and keep a single in-flight refresh (the CMS already does; verify mobile). Without this, rotation logs users out.
-- **Data and privacy:** store only a hash, ids and timestamps; no IP address or user agent in S1 (add a coarse device label later only if Viktor wants a session list). No child data involved; logs carry pseudonymous ids only.
-- **Tests (when built):** rotation issues a new token and the old one is rejected after the grace; reuse revokes the family; grace window allows a parallel retry once; logout/password reset/deletion/disable revoke all sessions; expired and purged rows; migration on PostgreSQL; concurrent refresh race; client tests for atomic persistence. Report only what was executed.
-- **Consequences:** + detects theft, enables per-device sign-out and cleaner staff disable; - new table and purge job, a custom flow to own and test, a refresh now writes to the database (load is small at expected scale), and a client bug can sign users out. Rollback: flag off to fall back to stamp-only validation while keeping the table.
+## Decisions (Founder, 2026-12-30)
+1. Do option 2 (stateful rotation with reuse detection). It is a **launch prerequisite for the Flutter web portal** (ADR-0014), not a blocker for building its screens.
+2. Refresh lifetime stays **30 days, sliding** (each rotation issues a new 30-day token), **no absolute cap**. Access token stays 15 minutes.
+3. Reuse **grace window 20 s**; a reuse after the grace revokes the whole token family. **No parent email** until the email-provider decision.
+4. **No "signed-in devices" list** in the first slice (no device label, IP or user agent stored).
+5. CMS token storage (HttpOnly cookie vs `sessionStorage`) stays a **separate decision/ADR**.
 
-## Open questions for Viktor (not decided here)
-1. Do this before launch (option 2), do option 4 only, or accept the current risk (option 1)? Recommend option 2.
-2. Refresh lifetime: keep 30 days, shorten, or add an absolute cap (e.g. 90 days of sliding use)? Recommend keep 30 days now.
-3. Reuse grace window length (recommend 10-30 s) and whether reuse should also email the parent (needs the email decision, still open).
-4. Do you want a "signed-in devices" list for parents (needs a device label, a small privacy note)? Recommend not in S1.
-5. Should the CMS keep `sessionStorage` tokens (an XSS risk rotation only partly reduces) or move to an HttpOnly cookie? That is a separate decision and ADR.
-6. Priority against other work (F04, F06 follow-ups, staff management PR 69).
+## Design
+**Data (Identity schema, no cross-module FK):** `refresh_token(id, family_id, user_id, token_hash, parent_id null, created_at, used_at null, revoked_at null, expires_at)`. `token_hash` = SHA-256 of the raw token (unique index); the raw token (256-bit random, base64url) is never stored or logged. Index on `(user_id)` and `(family_id)`. A login starts a new family.
+
+**Rotation (`/auth/refresh`):** hash the presented token and load the row. Unknown, revoked, expired or stamp-mismatched means 401. Single use is enforced atomically: `UPDATE ... SET used_at=now WHERE id=@id AND used_at IS NULL` and check rows affected = 1 (no read-then-write). The winner inserts the successor (`parent_id` = old id, same family, `expires_at` = now+30d) in the same transaction and returns it. A loser (rows = 0) with `used_at` within 20 s of now gets a clear result, not a 401: the raw successor cannot be re-read (only its hash is stored), so within the grace the server issues **one sibling successor** under the same parent (at most one per parent; the replay is logged); beyond 20 s, or a second grace replay, it is reuse: revoke the family (`revoked_at` on all rows) and return 401. A used token never becomes valid again. Postgres: `READ COMMITTED` plus the conditional update is enough. SQLite (tests): same statement; writes serialize.
+
+**Interaction with existing revocation:** the security stamp stays the global switch. Logout, password reset and deletion request keep updating the stamp (the refresh check also validates the stamp) and additionally set `revoked_at` on the user's rows so they are visible and purgeable. Account deletion purge deletes the user's rows. Staff disable (PR 69) revokes all rows the same way.
+
+**Endpoint contract (unchanged):** `POST /api/v1/auth/refresh {refreshToken}` returns the existing bearer response `{tokenType, accessToken, expiresIn, refreshToken}` (checked in `AuthEndpoints.Refresh`, mobile `ApiClient._refresh`, CMS `auth.interceptor.ts`); 401 for any rejection, which clients already treat as "sign in again". The refresh token is now opaque instead of a protected ticket; clients must not parse it. Login issues the first token of a family.
+
+**Purge and migration:** rows with `expires_at` or `revoked_at` older than 7 days are deleted by the existing background job. Additive EF migration (new table only); on rollout existing stateless tickets are accepted once (flag `Identity:LegacyRefreshTickets`, default on for 30 days) and swapped for a stored token; then removed. Rollback: flag off to stamp-only validation, table kept.
+
+**Tests (S1):** rotation returns a new token and the old one fails after 20 s; 20 parallel refreshes with one token yield one winner and the rest grace or 401, never two live families; reuse after grace revokes the family (successor also fails); grace replay works once; logout, password reset, deletion request revoke; purge removes expired rows; migration on PostgreSQL and SQLite. Report only what was executed.
+
+## Slices
+- **S1 backend + tests:** table, migration, issuance on login and refresh, family revocation, purge, flag, tests above.
+- **S2 client compatibility:** CMS `SessionService`/interceptor keeps one in-flight refresh and stores the new token before retrying; mobile `ApiClient` already shares one refresh (verify it persists the new token before retrying, and that a network error does not clear it); Flutter web `TokenStore` follows the same rule. Add client tests for parallel 401s.
+
+## Consequences
++ theft detection, family revocation, cleaner staff disable; - a table, a purge and a custom flow to own, refresh now writes to the database, and a client persistence bug can sign users out.
 
 ## Related
 ADR-0003 (accepted; this ADR would amend its refresh-token sentence only if approved) · `STAFF_MANAGEMENT_PROPOSAL.md` (PR 69) · `docs/05_QUALITY/SECURITY_CHECKLIST.md`
