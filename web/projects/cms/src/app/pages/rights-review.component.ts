@@ -38,7 +38,13 @@ export const REVIEW_WINDOWS = [30, 60, 90] as const;
               <td>{{ i.expiresOn ?? '-' }}</td>
               <td>{{ daysText(i) }}</td>
               <td>{{ i.author ?? '-' }}</td><td>{{ i.licence ?? '-' }}</td><td>{{ i.territory ?? '-' }}</td><td>{{ i.agreementRef ?? '-' }}</td>
-              @if (caps().write) { <td><button type="button" [disabled]="busy()" (click)="withdraw(i)" [attr.aria-label]="'Withdraw image ' + i.hash.slice(0, 12)">Withdraw</button></td> }
+              @if (caps().write) { <td>@if (confirming() === i.id) {
+                <span role="group" [attr.aria-label]="'Confirm withdrawing ' + i.hash.slice(0, 12)">Withdraw {{ i.hash.slice(0, 12) }} {{ i.sourceType }}? It stops being served and releases that carry it will be refused. This cannot be undone.
+                  <button type="button" [disabled]="busy()" (click)="withdraw(i)">Confirm withdraw</button>
+                  <button type="button" class="link" (click)="confirming.set(null)">Cancel</button></span>
+              } @else {
+                <button type="button" [disabled]="busy()" (click)="confirming.set(i.id)" [attr.aria-label]="'Withdraw image ' + i.hash.slice(0, 12)">Withdraw</button>
+              }</td> }
             </tr>
           }
           </tbody>
@@ -55,6 +61,7 @@ export class RightsReviewComponent implements OnInit {
   readonly message = signal('');
   readonly messageIsError = signal(false);
   readonly busy = signal(false);
+  readonly confirming = signal<string | null>(null);
 
   ngOnInit(): void { this.reload(); }
 
@@ -62,9 +69,10 @@ export class RightsReviewComponent implements OnInit {
 
   /** Text, not colour alone: the status is spelled out and styled with the error class when expired. */
   label(i: RightsReviewItem): string {
-    if (i.flag === 'expired') return 'EXPIRED';
-    if (i.flag === 'expiring_soon') return 'Expiring soon';
-    return `Rights data missing: ${i.missingFields.join(', ')}`;
+    const missing = i.missingFields.length > 0 ? `; rights data missing: ${i.missingFields.join(', ')}` : '';
+    if (i.flag === 'expired') return `EXPIRED${missing}`;
+    if (i.flag === 'expiring_soon') return `Expiring soon${missing}`;
+    return i.missingFields.length > 0 ? `Rights data missing: ${i.missingFields.join(', ')}` : 'Rights data incomplete';
   }
 
   daysText(i: RightsReviewItem): string {
@@ -73,6 +81,7 @@ export class RightsReviewComponent implements OnInit {
   }
 
   withdraw(i: RightsReviewItem): void {
+    this.confirming.set(null);
     this.busy.set(true);
     this.api.withdrawMedia(i.id).subscribe({
       next: () => { this.busy.set(false); this.say('Image withdrawn.', false); this.reload(); },

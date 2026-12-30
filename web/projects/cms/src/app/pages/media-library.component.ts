@@ -62,7 +62,7 @@ export function toBase64(file: Blob): Promise<string> {
           <button type="submit" [disabled]="busy()">Upload</button>
         </form>
       </section>
-    } @else { <p class="muted">Uploading needs the Author, Reviewer, Publisher or Admin role.</p> }
+    } @else { <p class="muted">Uploading needs the Author, Reviewer or Admin role.</p> }
     @if (state.loading()) { <p aria-live="polite">Loading…</p> }
     @if (state.error()) { <p class="error" role="alert">{{ state.error() }}</p> }
     @if (state.data(); as all) {

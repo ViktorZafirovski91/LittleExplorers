@@ -68,6 +68,25 @@ public sealed class RightsReviewTests
     }
 
     [Fact]
+    public async Task Missing_rights_are_always_reported_whatever_the_date_flag()
+    {
+        var (db, conn) = await NewDbAsync();
+        await using var _ = conn; await using var __ = db;
+        var expiredMissing = Asset("licensed", Today.AddDays(-4), rights: false, n: 1);
+        var outsideMissing = Asset("commissioned", Today.AddDays(200), rights: false, n: 2);
+        var soonMissing = Asset("licensed", Today.AddDays(5), rights: false, n: 3);
+        db.MediaAssets.AddRange(expiredMissing, outsideMissing, soonMissing);
+        await db.SaveChangesAsync();
+
+        var result = await new RightsReview(db, new FixedClock(Now)).RunAsync(60);
+
+        Assert.Equal([expiredMissing.Id, soonMissing.Id, outsideMissing.Id], result.Items.Select(i => i.Id));
+        Assert.Equal(["expired", "expiring_soon", "incomplete_rights"], result.Items.Select(i => i.Flag));
+        Assert.Equal([-4, 5, 200], result.Items.Select(i => i.DaysLeft!.Value));
+        Assert.All(result.Items, i => Assert.Equal(["author", "licence", "territory", "agreementRef"], i.MissingFields));
+    }
+
+    [Fact]
     public async Task Caps_the_list_and_reports_truncation()
     {
         var (db, conn) = await NewDbAsync();
@@ -86,12 +105,13 @@ public sealed class RightsReviewTests
         Assert.Equal(HttpStatusCode.Unauthorized, (await f.CreateClient().GetAsync(Url)).StatusCode);
         Assert.Equal(HttpStatusCode.Forbidden, (await (await f.ParentAsync()).GetAsync(Url)).StatusCode);
 
+        // Wide margins (10+ days from every window edge) so a UTC-midnight rollover between here and the server cannot change the result.
         var today = DateOnly.FromDateTime(DateTime.UtcNow);
         Guid expired, soon, later, withdrawn;
         using (var scope = f.Services.CreateScope())
         {
             var db = scope.ServiceProvider.GetRequiredService<MediaDb>();
-            var a = Asset("licensed", today.AddDays(-2), n: 1); var b = Asset("licensed", today.AddDays(10), n: 2);
+            var a = Asset("licensed", today.AddDays(-10), n: 1); var b = Asset("licensed", today.AddDays(20), n: 2);
             var c = Asset("licensed", today.AddDays(200), n: 3); var d = Asset("licensed", today.AddDays(-5), MediaStatuses.Withdrawn, n: 4);
             (expired, soon, later, withdrawn) = (a.Id, b.Id, c.Id, d.Id);
             db.MediaAssets.AddRange(a, b, c, d);

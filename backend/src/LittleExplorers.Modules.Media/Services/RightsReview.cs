@@ -40,11 +40,11 @@ public sealed class RightsReview(MediaDb db, TimeProvider clock)
             .Take(Cap + 1)
             .ToListAsync(ct);
         var truncated = rows.Count > Cap;
-        var items = rows.Take(Cap).Select(a => ToItem(a, today)).ToList();
+        var items = rows.Take(Cap).Select(a => ToItem(a, today, withinDays)).ToList();
         return new RightsReviewResult(today, withinDays, truncated, items);
     }
 
-    private static RightsReviewItem ToItem(MediaAsset a, DateOnly today)
+    private static RightsReviewItem ToItem(MediaAsset a, DateOnly today, int withinDays)
     {
         var missing = new List<string>();
         if (MediaSourceTypes.NeedsRights(a.SourceType))
@@ -55,7 +55,9 @@ public sealed class RightsReview(MediaDb db, TimeProvider clock)
             if (string.IsNullOrWhiteSpace(a.AgreementRef)) missing.Add("agreementRef");
         }
         int? daysLeft = a.ExpiresOn is { } e ? e.DayNumber - today.DayNumber : null;
-        var flag = daysLeft is < 0 ? Expired : daysLeft is not null ? ExpiringSoon : IncompleteRights;
+        // Date flags win only when the date matters: expired, or expiry set and inside the window. Anything else listed is a rights gap.
+        // missingFields is filled for every item whatever the flag.
+        var flag = daysLeft is < 0 ? Expired : daysLeft is { } d && d <= withinDays ? ExpiringSoon : IncompleteRights;
         return new RightsReviewItem(a.Id, a.ContentSha256, a.SourceType, a.Author, a.Licence, a.Territory, a.ExpiresOn, a.AgreementRef, daysLeft, flag, missing);
     }
 }

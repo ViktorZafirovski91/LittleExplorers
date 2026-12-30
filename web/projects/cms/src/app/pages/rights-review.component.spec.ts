@@ -78,15 +78,49 @@ describe('RightsReviewComponent', () => {
     expect(el.querySelector('table')).toBeNull();
   });
 
-  it('withdraws an image and reloads', () => {
+  it('labels missing rights whatever the flag', () => {
+    const { f, first, el } = setup();
+    first.flush(review([
+      item({ missingFields: ['author'] }),
+      item({ id: 'm2', hash: 'b'.repeat(64), flag: 'incomplete_rights', daysLeft: 200, expiresOn: '2026-12-31', missingFields: ['licence', 'territory'] }),
+      item({ id: 'm3', hash: 'c'.repeat(64), flag: 'expiring_soon', daysLeft: 5, missingFields: ['agreementRef'] }),
+    ]));
+    f.detectChanges();
+    const rows = el.querySelectorAll('tbody tr');
+    expect(rows[0].textContent).toContain('EXPIRED; rights data missing: author');
+    expect(rows[1].textContent).toContain('Rights data missing: licence, territory');
+    expect(rows[1].textContent).not.toContain('EXPIRED');
+    expect(rows[2].textContent).toContain('Expiring soon; rights data missing: agreementRef');
+  });
+
+  it('asks for confirmation, then withdraws the image and reloads', () => {
     const { f, http, first, el } = setup();
     first.flush(review([item()]));
     f.detectChanges();
     (el.querySelector('tbody button') as HTMLButtonElement).click();
+    f.detectChanges();
+    http.expectNone('/api/v1/cms/media/m1/withdraw');
+    expect(el.querySelector('tbody [role="group"]')?.textContent).toContain(`Withdraw ${'a'.repeat(12)} licensed? It stops being served and releases that carry it will be refused. This cannot be undone.`);
+    const confirm = Array.from(el.querySelectorAll('tbody button')).find((b) => b.textContent?.includes('Confirm withdraw')) as HTMLButtonElement;
+    confirm.click();
     http.expectOne(`/api/v1/cms/media/m1/withdraw`).flush({});
     http.expectOne((r) => r.url === url).flush(review([]));
     f.detectChanges();
     expect(el.textContent).toContain('Image withdrawn.');
+  });
+
+  it('cancel leaves the image alone', () => {
+    const { f, http, first, el } = setup();
+    first.flush(review([item()]));
+    f.detectChanges();
+    (el.querySelector('tbody button') as HTMLButtonElement).click();
+    f.detectChanges();
+    const cancel = Array.from(el.querySelectorAll('tbody button')).find((b) => b.textContent?.includes('Cancel')) as HTMLButtonElement;
+    cancel.click();
+    f.detectChanges();
+    http.expectNone('/api/v1/cms/media/m1/withdraw');
+    expect(el.querySelector('tbody [role="group"]')).toBeNull();
+    expect(el.querySelector('tbody button')?.textContent).toContain('Withdraw');
   });
 
   it('hides Withdraw without the write capability', () => {
