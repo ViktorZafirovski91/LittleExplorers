@@ -49,6 +49,8 @@ const TRUE_FALSE_DEFAULTS: Record<Locale, [string, string]> = { mk: ['Точно
       <label>Layer 3, ages 11-12: adds to layers 1 and 2 <textarea formControlName="level11To12" rows="4" maxlength="2000" required></textarea></label>
       <small class="muted" aria-live="polite">{{ form.controls.level11To12.value.length }} / 2000</small>
       <label>Learning objective <input formControlName="learningObjective" maxlength="500"></label>
+      <label>Image alt text (describes the hero image; needed to publish a question with an image) <input formControlName="imageAlt" maxlength="200"></label>
+      <label>Image caption (optional) <input formControlName="imageCaption" maxlength="300"></label>
       <div class="row filters">
         <label>Method
           <select formControlName="method">
@@ -194,6 +196,8 @@ export class TranslationPanelComponent {
     level8To10: ['', [Validators.required, Validators.maxLength(2000)]],
     level11To12: ['', [Validators.required, Validators.maxLength(2000)]],
     learningObjective: ['', Validators.maxLength(500)],
+    imageAlt: ['', Validators.maxLength(200)],
+    imageCaption: ['', Validators.maxLength(300)],
     method: ['original' as TranslationMethod],
     engine: [''],
     quiz: this.fb.array<QuizGroup>([]),
@@ -263,7 +267,7 @@ export class TranslationPanelComponent {
     (t?.quiz ?? []).forEach((q) => this.quiz.push(this.quizGroup(q)));
     this.form.reset({
       title: t?.title ?? '', shortAnswer: t?.shortAnswer ?? '', level5To7: t?.level5To7 ?? '', level8To10: t?.level8To10 ?? '',
-      level11To12: t?.level11To12 ?? '', learningObjective: t?.learningObjective ?? '',
+      level11To12: t?.level11To12 ?? '', learningObjective: t?.learningObjective ?? '', imageAlt: t?.imageAlt ?? '', imageCaption: t?.imageCaption ?? '',
       method: t?.method ?? (locale === SOURCE_LOCALE ? 'original' : 'machine'), engine: t?.engine ?? '',
     });
     this.history.set(null);
@@ -306,7 +310,7 @@ export class TranslationPanelComponent {
     const v = this.form.getRawValue();
     return {
       title: v.title, shortAnswer: v.shortAnswer, level5To7: v.level5To7, level8To10: v.level8To10, level11To12: v.level11To12,
-      learningObjective: v.learningObjective, method: v.method, engine: v.engine.trim() || null,
+      learningObjective: v.learningObjective, imageAlt: v.imageAlt.trim(), imageCaption: v.imageCaption.trim(), method: v.method, engine: v.engine.trim() || null,
       quiz: v.quiz.map((q) => ({ kind: q.kind, prompt: q.prompt, options: q.options, correctIndex: q.correctIndex, layer: q.layer })),
     };
   }

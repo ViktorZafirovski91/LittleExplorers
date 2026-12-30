@@ -41,6 +41,9 @@ python3 -I -m unittest discover -s scripts -p test_seed_demo.py     # self-test 
 - `--no-premium` skips the Family grant to test the lock (the free plan then allows one profile, so only "Demo A" is created). A family that already has the plan keeps it: reset the database to start over.
 - Releases are write-once and cannot be deleted through the API; to remove demo data, reset the local database (`docker compose down -v`).
 
+### Question images (ADR-0012 slice I2, placeholder art only)
+Staff upload through `POST /api/v1/cms/media` (JSON, Base64) or create generated placeholder art through `POST /api/v1/cms/media/placeholder`; files go to the local folder `Media:StoragePath` (default `media-store`, git-ignored, local testing only). A release that contains placeholder art is refused unless `Content__Images__AllowPlaceholders=true` (set it for local development; leave it off everywhere else). `Content__Images__RequireImage=true` makes an image mandatory for every question and category (default off). Apply the Media migration like the others (`ConnectionStrings__Media=... dotnet ef database update` in `backend/src/LittleExplorers.Modules.Media`).
+
 ## Behind a reverse proxy: forwarded headers
 Per-IP rate limits (content error reports, auth endpoints) use the client address. Behind a proxy, set the `ForwardedHeaders` config section so the API trusts the proxy's `X-Forwarded-For`/`X-Forwarded-Proto`; otherwise every client shares the proxy IP. Unset, only loopback proxies are trusted (nothing else is ever trusted implicitly).
 - `ForwardedHeaders:KnownProxies` list of proxy IPs, `ForwardedHeaders:KnownNetworks` list of CIDRs (for example a load balancer subnet), `ForwardedHeaders:ForwardLimit` integer >= 1 (default 1; raise only for a chain of trusted proxies).

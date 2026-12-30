@@ -105,6 +105,30 @@ class AppLocalizationsMk extends AppLocalizations {
   String get avatar => 'Аватар';
 
   @override
+  String get avatarFox => 'Лисица';
+
+  @override
+  String get avatarOwl => 'Бувка';
+
+  @override
+  String get avatarBear => 'Мечка';
+
+  @override
+  String get avatarCat => 'Мачка';
+
+  @override
+  String get avatarDog => 'Куче';
+
+  @override
+  String get avatarPanda => 'Панда';
+
+  @override
+  String get avatarLion => 'Лав';
+
+  @override
+  String get avatarFrog => 'Жаба';
+
+  @override
   String get ageBand => 'Возраст';
 
   @override

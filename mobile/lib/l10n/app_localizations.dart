@@ -275,6 +275,54 @@ abstract class AppLocalizations {
   /// **'Avatar'**
   String get avatar;
 
+  /// No description provided for @avatarFox.
+  ///
+  /// In en, this message translates to:
+  /// **'Fox'**
+  String get avatarFox;
+
+  /// No description provided for @avatarOwl.
+  ///
+  /// In en, this message translates to:
+  /// **'Owl'**
+  String get avatarOwl;
+
+  /// No description provided for @avatarBear.
+  ///
+  /// In en, this message translates to:
+  /// **'Bear'**
+  String get avatarBear;
+
+  /// No description provided for @avatarCat.
+  ///
+  /// In en, this message translates to:
+  /// **'Cat'**
+  String get avatarCat;
+
+  /// No description provided for @avatarDog.
+  ///
+  /// In en, this message translates to:
+  /// **'Dog'**
+  String get avatarDog;
+
+  /// No description provided for @avatarPanda.
+  ///
+  /// In en, this message translates to:
+  /// **'Panda'**
+  String get avatarPanda;
+
+  /// No description provided for @avatarLion.
+  ///
+  /// In en, this message translates to:
+  /// **'Lion'**
+  String get avatarLion;
+
+  /// No description provided for @avatarFrog.
+  ///
+  /// In en, this message translates to:
+  /// **'Frog'**
+  String get avatarFrog;
+
   /// No description provided for @ageBand.
   ///
   /// In en, this message translates to:
