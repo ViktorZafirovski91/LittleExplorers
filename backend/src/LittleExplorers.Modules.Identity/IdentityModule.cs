@@ -31,6 +31,7 @@ public static class IdentityModule
         ArgumentNullException.ThrowIfNull(config);
 
         services.Configure<FamilyOptions>(config.GetSection("Identity"));
+        services.Configure<RefreshTokenOptions>(config.GetSection("Identity"));
         services.Configure<EmailOptions>(config.GetSection("Identity:Email"));
         services.TryAddSingleton(TimeProvider.System);
 
@@ -41,6 +42,7 @@ public static class IdentityModule
         services.AddAuthentication(IdentityConstants.BearerScheme).AddBearerToken(IdentityConstants.BearerScheme, o =>
         {
             o.BearerTokenExpiration = TimeSpan.FromMinutes(15);
+            // Refresh tokens are now stored and opaque (RefreshTokenService); this protector/expiry only validates legacy tickets (ADR-0010).
             o.RefreshTokenExpiration = TimeSpan.FromDays(30);
         });
         services.AddAuthorization();
@@ -75,6 +77,7 @@ public static class IdentityModule
             : throw new InvalidOperationException("No email provider configured. Register an IEmailSender for this environment."));
         services.TryAddScoped<IProfileLimitProvider, ConfiguredProfileLimitProvider>();
         services.AddScoped<AccountPurger>();
+        services.AddScoped<RefreshTokenService>();
         services.AddScoped<IStaffDirectory, StaffDirectory>();
         services.AddScoped<IProfileDirectory, ProfileDirectory>();
         services.AddScoped<IFamilyDirectory, FamilyDirectory>();

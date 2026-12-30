@@ -25,6 +25,7 @@ public sealed class AccountPurger(IdentityDb db, IOptions<FamilyOptions> options
             foreach (var eraser in erasers) await eraser.EraseAsync(profileIds, ct);
         // Delete dependants explicitly so this works regardless of provider cascade support.
         db.ChildProfiles.RemoveRange(profiles);
+        db.RefreshTokens.RemoveRange(await db.RefreshTokens.Where(t => ids.Contains(t.UserId)).ToListAsync(ct));
         db.ConsentRecords.RemoveRange(await db.ConsentRecords.Where(c => ids.Contains(c.FamilyId)).ToListAsync(ct));
         db.Users.RemoveRange(due);
         await db.SaveChangesAsync(ct);
@@ -43,6 +44,7 @@ public sealed class AccountPurgeService(IServiceScopeFactory scopes, TimeProvide
             {
                 using var scope = scopes.CreateScope();
                 await scope.ServiceProvider.GetRequiredService<AccountPurger>().PurgeAsync(clock.GetUtcNow(), stoppingToken);
+                await scope.ServiceProvider.GetRequiredService<RefreshTokenService>().PurgeAsync(clock.GetUtcNow(), stoppingToken);
             }
             catch (OperationCanceledException) { break; }
 #pragma warning disable CA1031 // a failed run must not stop the loop; the next tick retries

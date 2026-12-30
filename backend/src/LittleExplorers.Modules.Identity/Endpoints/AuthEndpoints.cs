@@ -4,6 +4,8 @@ using LittleExplorers.SharedKernel;
 using LittleExplorers.Modules.Identity.Data;
 using LittleExplorers.Modules.Identity.Domain;
 using LittleExplorers.Modules.Identity.Email;
+using LittleExplorers.Modules.Identity.Services;
+using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.BearerToken;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
@@ -107,24 +109,41 @@ internal static class AuthEndpoints
         return result.Succeeded ? Results.NoContent() : Results.BadRequest();
     }
 
-    private static async Task<IResult> Login(LoginRequest req, SignInManager<FamilyAccount> signIn)
+    private static async Task<IResult> Login(
+        LoginRequest req, UserManager<FamilyAccount> users, SignInManager<FamilyAccount> signIn, RefreshTokenService refresh,
+        IOptionsMonitor<BearerTokenOptions> bearer, TimeProvider clock, CancellationToken ct)
     {
-        if (Problems.AnyBlank(req.Email, req.Password)) return Results.Problem("Sign-in failed.", statusCode: StatusCodes.Status401Unauthorized);
-        signIn.AuthenticationScheme = IdentityConstants.BearerScheme;
-        var result = await signIn.PasswordSignInAsync(req.Email, req.Password, isPersistent: false, lockoutOnFailure: true);
         // One generic failure for wrong password, unknown email, unconfirmed email and lockout.
-        return result.Succeeded ? TypedResults.Empty : Results.Problem("Sign-in failed.", statusCode: StatusCodes.Status401Unauthorized);
+        var failed = Results.Problem("Sign-in failed.", statusCode: StatusCodes.Status401Unauthorized);
+        if (Problems.AnyBlank(req.Email, req.Password)) return failed;
+        var user = await users.FindByNameAsync(req.Email);
+        if (user is null || !(await signIn.CheckPasswordSignInAsync(user, req.Password, lockoutOnFailure: true)).Succeeded) return failed;
+        return await TokenResponse(user, await refresh.StartFamilyAsync(user, ct), signIn, bearer, clock);
     }
 
     private static async Task<IResult> Refresh(
-        RefreshRequest req, SignInManager<FamilyAccount> signIn, IOptionsMonitor<BearerTokenOptions> bearer, TimeProvider clock)
+        RefreshRequest req, SignInManager<FamilyAccount> signIn, RefreshTokenService refresh,
+        IOptionsMonitor<BearerTokenOptions> bearer, TimeProvider clock, CancellationToken ct)
     {
-        if (Problems.AnyBlank(req.RefreshToken)) return Results.Challenge(authenticationSchemes: [IdentityConstants.BearerScheme]);
-        var ticket = bearer.Get(IdentityConstants.BearerScheme).RefreshTokenProtector.Unprotect(req.RefreshToken);
-        if (ticket?.Properties.ExpiresUtc is not { } expires || clock.GetUtcNow() >= expires
-            || await signIn.ValidateSecurityStampAsync(ticket.Principal) is not { } user)
+        if (Problems.AnyBlank(req.RefreshToken)
+            || await refresh.RotateAsync(req.RefreshToken, ct) is not { } outcome)
             return Results.Challenge(authenticationSchemes: [IdentityConstants.BearerScheme]);
-        return Results.SignIn(await signIn.CreateUserPrincipalAsync(user), authenticationScheme: IdentityConstants.BearerScheme);
+        return await TokenResponse(outcome.User, outcome.RefreshToken, signIn, bearer, clock);
+    }
+
+    // Same body the bearer handler wrote before ADR-0010: {tokenType, accessToken, expiresIn, refreshToken}; only the refresh token is now ours.
+    private static async Task<IResult> TokenResponse(
+        FamilyAccount user, string refreshToken, SignInManager<FamilyAccount> signIn, IOptionsMonitor<BearerTokenOptions> bearer, TimeProvider clock)
+    {
+        var options = bearer.Get(IdentityConstants.BearerScheme);
+        var properties = new AuthenticationProperties { ExpiresUtc = clock.GetUtcNow() + options.BearerTokenExpiration };
+        var ticket = new AuthenticationTicket(await signIn.CreateUserPrincipalAsync(user), properties, IdentityConstants.BearerScheme);
+        return TypedResults.Json(new AccessTokenResponse
+        {
+            AccessToken = options.BearerTokenProtector.Protect(ticket),
+            ExpiresIn = (long)options.BearerTokenExpiration.TotalSeconds,
+            RefreshToken = refreshToken,
+        });
     }
 
     private static async Task<IResult> ForgotPassword(ForgotPasswordRequest req, UserManager<FamilyAccount> users, IEmailSender email, IOptions<EmailOptions> emailOptions, CancellationToken ct)
@@ -142,7 +161,7 @@ internal static class AuthEndpoints
         return Results.Accepted(); // identical response either way
     }
 
-    private static async Task<IResult> ResetPassword(ResetPasswordRequest req, UserManager<FamilyAccount> users)
+    private static async Task<IResult> ResetPassword(ResetPasswordRequest req, UserManager<FamilyAccount> users, RefreshTokenService refresh, CancellationToken ct)
     {
         if (Problems.AnyBlank(req.Email, req.Code, req.NewPassword)) return Results.BadRequest();
         var user = await users.FindByEmailAsync(req.Email);
@@ -152,6 +171,7 @@ internal static class AuthEndpoints
         if (!result.Succeeded)
             return Problems.Validation("password", [.. result.Errors.Select(e => e.Description)]);
         await users.UpdateSecurityStampAsync(user); // revokes refresh tokens
+        await refresh.RevokeAllAsync(user.Id, ct);
         return Results.NoContent();
     }
 
@@ -163,10 +183,14 @@ internal static class AuthEndpoints
         roles = principal.FindAll(ClaimTypes.Role).Select(c => c.Value).Where(r => StaffRoles.All.Contains(r)).Distinct().Order().ToArray(),
     });
 
-    private static async Task<IResult> Logout(ClaimsPrincipal principal, UserManager<FamilyAccount> users)
+    private static async Task<IResult> Logout(ClaimsPrincipal principal, UserManager<FamilyAccount> users, RefreshTokenService refresh, CancellationToken ct)
     {
         var user = await users.GetUserAsync(principal);
-        if (user is not null) await users.UpdateSecurityStampAsync(user); // revokes refresh tokens
+        if (user is not null)
+        {
+            await users.UpdateSecurityStampAsync(user); // revokes refresh tokens
+            await refresh.RevokeAllAsync(user.Id, ct);  // every family of the account, as the stamp already does for sign-in
+        }
         return Results.NoContent();
     }
 }

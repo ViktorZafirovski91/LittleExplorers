@@ -12,6 +12,7 @@ Hand-maintained index of reusable code. **Check it before creating anything new;
 | `IProfileLimitProvider` | `LittleExplorers.SharedKernel/Profiles.cs` | Profile limit port used by profile create. Identity's `ConfiguredProfileLimitProvider` (`Services/Policies.cs`) is the fallback (TryAdd); Billing replaces it |
 | `ReportNotePurger` / `ReportNotePurgeService` | `LittleExplorers.Modules.Content/Services/ReportNotePurger.cs` | Hourly: clears reader notes of resolved/rejected reports 12 months after closing (`Content:Reports:NoteRetentionMonths`) |
 | `AccountPurger` | `LittleExplorers.Modules.Identity/Services/AccountPurger.cs` | Hard-deletes accounts after the 30-day grace |
+| `RefreshTokenService`, `RefreshToken`, `RefreshTokenOptions` | `LittleExplorers.Modules.Identity/Services/RefreshTokens.cs`, `Domain/Entities.cs` | Stored opaque refresh tokens (SHA-256 only): single-use rotation, 20 s grace sibling, family revocation on reuse, legacy-ticket exchange (`Identity:LegacyRefreshTickets`), hourly purge (ADR-0010 S1) |
 | `StaffRoles`, `IStaffDirectory` | `LittleExplorers.SharedKernel/Staff.cs` | Role names shared by Identity (issues) and Content (authorises); reviewer lookup port |
 | `StaffBootstrapper`, `AdminEndpoints` | `LittleExplorers.Modules.Identity/Services/Staff.cs`, `Endpoints/AdminEndpoints.cs` | First Admin from config; Admin creates staff accounts |
 | `ContentDb` | `LittleExplorers.Modules.Content/Data/ContentDb.cs` | Content tables + migrations (`Data/Migrations`) |
@@ -44,7 +45,7 @@ Hand-maintained index of reusable code. **Check it before creating anything new;
 | `ContentApiFactory` | `backend/tests/LittleExplorers.Content.Tests/` | Test host with bootstrapped Admin and staff helpers |
 | `Problems` | `LittleExplorers.SharedKernel/Problems.cs` | Validation-problem helper shared by all modules |
 | `DbErrors` | `LittleExplorers.Modules.Content/Data/DbErrors.cs` | Detects unique-constraint violations (Postgres/SQLite) |
-| `IdentityApiFactory` | `backend/tests/LittleExplorers.Identity.Tests/` | Test host (SQLite in memory, capturing email) |
+| `IdentityApiFactory` | `backend/tests/LittleExplorers.Identity.Tests/` | Test host (SQLite in memory, capturing email). `RotationHost` (same folder): SQLite file/WAL or scratch PostgreSQL (`LE_TEST_PG`) with an adjustable clock, for rotation/concurrency tests |
 | `Program` | `LittleExplorers.Api/Program.cs` | Host: Swagger, `/health`, `/api/v1` group, wires modules |
 
 ## Web (`web/`)

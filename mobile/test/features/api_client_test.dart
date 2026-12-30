@@ -82,7 +82,7 @@ void main() {
     final api = ApiClient(baseUrl: 'http://test', tokens: tokens, client: mock, onUnauthorized: () => signedOutCalled = true);
     await api.get('/profiles');
     expect(await tokens.read(), isNotNull);
-    expect(signedOutCalled, isTrue); // this call fails, but the stored session is not destroyed
+    expect(signedOutCalled, isFalse); // this call fails, but neither the session nor sign-in state is touched
   });
 
   test('concurrent 401s trigger a single refresh and a rejected refresh signs out', () async {
