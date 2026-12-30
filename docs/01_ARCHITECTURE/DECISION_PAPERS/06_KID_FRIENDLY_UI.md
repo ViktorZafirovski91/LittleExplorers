@@ -1,4 +1,6 @@
 # Decision paper 06: a friendlier, kid-first UI
+
+> **Status (2026-12-30): historical option paper.** Viktor chose 'Playful explorer world'; stages 1-3 are merged (PR 91, 93, 97). Font is Nunito with Noto Sans fallback, mascot is a fox (Riki) plus an owl (Mudri) per [FOUNDER_DECISIONS_2026-12-23.md](../../06_PROJECT_TRACKING/FOUNDER_DECISIONS_2026-12-23.md). Open-question and 'nothing implemented' wording below is out of date.
 Status: **Proposal, not a decision. Docs only, nothing implemented.** Updated 2026-12-18 with phone, tablet, laptop and PC layouts (section 6) and the child avatar picker (section 7). Decider: Viktor. Date: 2026-12-18. Context: Viktor saw the app in the web preview and finds it not friendly for children (and parents). Related: [DP 05 illustrations (PR 84)](05_QUESTION_ILLUSTRATIONS.md), [DP-C2 font](DP-C2-font.md), [F04 brief](../../02_FUNCTIONALITY/F04_DISCOVERY_LEARNING/FEATURE_MASTER_BRIEF.md), [ADR-0007](../ARCHITECTURE_DECISIONS/ADR-0007-f04-learning-module.md) (S6 accessibility check still open). Mocks: [mocks.html](06_ui_mocks/mocks.html) / [mocks.png](06_ui_mocks/mocks.png).
 
 ![mock sketches](06_ui_mocks/mocks.png)
