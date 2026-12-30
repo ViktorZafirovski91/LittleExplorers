@@ -27,6 +27,7 @@ function open(http: HttpTestingController, archived: boolean) {
   const f = TestBed.createComponent(QuestionEditorComponent);
   f.detectChanges();
   http.expectOne('/api/v1/cms/categories').flush([]);
+  http.expectOne('/api/v1/cms/media').flush([]);
   http.expectOne('/api/v1/cms/questions/q1').flush(question(archived));
   f.detectChanges();
   return f;
@@ -54,6 +55,7 @@ describe('question archive', () => {
     click(el, 'Confirm archive');
     http.expectOne('/api/v1/cms/questions/q1/archive').flush(null, { status: 204, statusText: 'No Content' });
     http.expectOne('/api/v1/cms/categories').flush([]);
+    http.expectOne('/api/v1/cms/media').flush([]);
     http.expectOne('/api/v1/cms/questions/q1').flush(question(true));
     f.detectChanges();
     expect(el.textContent).toContain('This question is archived');
@@ -88,5 +90,39 @@ describe('question archive', () => {
     http.expectOne('/api/v1/cms/categories').flush([]);
     f.detectChanges();
     expect((f.nativeElement as HTMLElement).textContent).toContain('archived');
+  });
+});
+
+describe('question hero image', () => {
+  afterEach(() => sessionStorage.clear());
+  const asset = { id: 'm1', hash: 'a'.repeat(64), width: 800, height: 600, format: 'png', sizeBytes: 1, sourceType: 'placeholder', status: 'active', author: null, licence: null,
+    territory: null, expiresOn: null, agreementRef: null, createdAt: '2026-12-23T00:00:00Z' };
+
+  it('shows the placeholder badge, attaches and detaches the hero image', () => {
+    const http = setup({ ...none, write: true });
+    const f = TestBed.createComponent(QuestionEditorComponent);
+    f.detectChanges();
+    http.expectOne('/api/v1/cms/categories').flush([]);
+    http.expectOne('/api/v1/cms/media').flush([asset]);
+    http.expectOne('/api/v1/cms/questions/q1').flush({ ...question(false), heroMediaId: 'm1' });
+    f.detectChanges();
+    const el = f.nativeElement as HTMLElement;
+    expect(el.querySelector('[data-testid="placeholder-badge"]')?.textContent).toContain('PLACEHOLDER, not for release');
+    expect(el.querySelector('img')).toBeNull();
+    click(el, 'Remove image');
+    const r = http.expectOne('/api/v1/cms/questions/q1/hero-media');
+    expect(r.request.method).toBe('PUT');
+    expect(r.request.body).toEqual({ mediaId: null });
+    r.flush(null, { status: 204, statusText: 'No Content' });
+    http.expectOne('/api/v1/cms/categories').flush([]);
+    http.expectOne('/api/v1/cms/media').flush([asset]);
+    http.expectOne('/api/v1/cms/questions/q1').flush(question(false));
+    f.detectChanges();
+    const sel = el.querySelector('app-media-picker select') as HTMLSelectElement;
+    sel.value = 'm1';
+    sel.dispatchEvent(new Event('change'));
+    f.detectChanges();
+    click(el, 'Attach');
+    expect(http.expectOne('/api/v1/cms/questions/q1/hero-media').request.body).toEqual({ mediaId: 'm1' });
   });
 });

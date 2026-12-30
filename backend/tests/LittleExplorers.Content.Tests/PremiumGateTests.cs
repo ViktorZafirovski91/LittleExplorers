@@ -19,7 +19,7 @@ public sealed class PremiumGateTests
     private const string Base = "/api/v1";
     private const string FreeText = "FREE-ТЕКСТ";
     private const string Secret = "TAJNA-ПРЕМИУМ";
-    private static readonly string[] SecretFields = ["shortAnswer", "levels", "learningObjective", "sources", "quiz", "revision"];
+    private static readonly string[] SecretFields = ["shortAnswer", "levels", "layers", "learningObjective", "sources", "quiz", "revision"];
 
     /// <summary>Publishes Macedonian release 1 with one free and one premium question; every premium text field carries <see cref="Secret"/>.</summary>
     private static async Task<(HttpClient Admin, Guid Free, Guid Premium)> PublishMixedAsync(ContentApiFactory f)
@@ -279,7 +279,7 @@ public sealed class PremiumGateTests
             {"language":"mk","version":1,"createdAt":"2026-12-10T00:00:00+00:00","categories":[{"id":"c","slug":"s","name":"n"}],
              "questions":[
               {"id":"a","categoryId":"c","tags":["t"],"ageBands":["5-7"],"isFree":true,"title":"A","shortAnswer":"free answer","quiz":[{"correctIndex":0}],"newField":"x"},
-              {"id":"b","categoryId":"c","tags":["t"],"ageBands":["5-7"],"isFree":false,"title":"B","shortAnswer":"locked","levels":{"age5to7":"l"},"newField":"y"},
+              {"id":"b","categoryId":"c","tags":["t"],"ageBands":["5-7"],"isFree":false,"title":"B","shortAnswer":"locked","levels":{"age5to7":"l"},"layers":[{"band":"5-7","text":"l"}],"newField":"y"},
               {"id":"c","categoryId":"c","tags":[],"ageBands":[],"title":"C","shortAnswer":"no flag"},
               {"id":"d","categoryId":"c","tags":[],"ageBands":[],"isFree":"true","title":"D","shortAnswer":"string flag"}]}
             """;

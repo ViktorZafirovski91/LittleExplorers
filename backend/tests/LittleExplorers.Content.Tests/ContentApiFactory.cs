@@ -5,6 +5,7 @@ using LittleExplorers.Modules.Billing.Domain;
 using LittleExplorers.Modules.Billing.Services;
 using LittleExplorers.Modules.Content.Data;
 using LittleExplorers.Modules.Identity.Data;
+using LittleExplorers.Modules.Media.Data;
 using LittleExplorers.Modules.Identity.Domain;
 using LittleExplorers.SharedKernel;
 using Microsoft.AspNetCore.Identity;
@@ -27,6 +28,7 @@ public sealed class ContentApiFactory : WebApplicationFactory<Program>
 
     private readonly SqliteConnection _connection;
     private readonly string? _file;
+    private readonly string _mediaFolder = Path.Combine(Path.GetTempPath(), $"le-media-{Guid.NewGuid():N}");
     private readonly Dictionary<string, string> _settings;
 
     /// <summary>
@@ -62,6 +64,7 @@ public sealed class ContentApiFactory : WebApplicationFactory<Program>
         builder.UseSetting("Identity:AuthRequestsPerMinute", "100000");
         builder.UseSetting("Identity:BootstrapAdmin:Email", AdminEmail);
         builder.UseSetting("Identity:BootstrapAdmin:Password", Password);
+        builder.UseSetting("Media:StoragePath", _mediaFolder);
         builder.UseSetting("Content:Reports:PerMinute", "100000");
         builder.UseSetting("Content:Reports:PerDay", "100000");
         foreach (var (key, value) in _settings) builder.UseSetting(key, value);
@@ -73,6 +76,9 @@ public sealed class ContentApiFactory : WebApplicationFactory<Program>
             services.RemoveAll<DbContextOptions<ContentDb>>();
             services.RemoveAll<ContentDb>();
             services.AddDbContext<ContentDb>(o => UseDb(o));
+            services.RemoveAll<DbContextOptions<MediaDb>>();
+            services.RemoveAll<MediaDb>();
+            services.AddDbContext<MediaDb>(o => UseDb(o));
             services.RemoveAll<DbContextOptions<BillingDb>>();
             services.RemoveAll<BillingDb>();
             services.AddDbContext<BillingDb>(o => UseDb(o));
@@ -86,6 +92,7 @@ public sealed class ContentApiFactory : WebApplicationFactory<Program>
             scope.ServiceProvider.GetRequiredService<IdentityDb>().Database.EnsureCreated();
             scope.ServiceProvider.GetRequiredService<ContentDb>().GetService<IRelationalDatabaseCreator>().CreateTables();
             scope.ServiceProvider.GetRequiredService<BillingDb>().GetService<IRelationalDatabaseCreator>().CreateTables();
+            scope.ServiceProvider.GetRequiredService<MediaDb>().GetService<IRelationalDatabaseCreator>().CreateTables();
         });
     }
 
@@ -97,6 +104,7 @@ public sealed class ContentApiFactory : WebApplicationFactory<Program>
         base.Dispose(disposing);
         if (!disposing) return;
         _connection.Dispose();
+        if (Directory.Exists(_mediaFolder)) Directory.Delete(_mediaFolder, recursive: true);
         if (_file is null) return;
         SqliteConnection.ClearAllPools();
         File.Delete(_file);

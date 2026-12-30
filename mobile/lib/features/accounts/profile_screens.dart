@@ -1,6 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/theme/characters.dart';
 import '../../l10n/app_localizations.dart';
+import '../../core/theme/design_tokens.dart';
 import '../dashboard/dashboard_controller.dart';
 import '../dashboard/dashboard_screen.dart';
 import '../learning/learning_controller.dart';
@@ -54,22 +56,30 @@ class ProfilesScreen extends StatelessWidget {
         listenable: controller,
         builder: (context, _) => controller.profiles.isEmpty
             ? Center(child: Text(t.noProfiles))
-            : ListView(children: [
+            : ListView(padding: const EdgeInsets.fromLTRB(Tokens.space4, Tokens.space4, Tokens.space4, 96), children: [
                 for (final p in controller.profiles)
-                  ListTile(
-                    key: Key('profile-${p.displayName}'),
-                    leading: Text(avatarEmoji[p.avatar] ?? '🙂', style: const TextStyle(fontSize: 32)),
-                    title: Text(p.displayName),
-                    subtitle: Text('${p.ageBand} · ${languageName(t, p.learningLanguage)}'),
-                    onTap: () async {
-                      // First time in this run: make sure a PIN exists (or is verified) so the child can't set one later.
-                      if (controller.pinEnsured || await showParentGate(context, controller)) controller.enterChildMode(p);
-                    },
-                    trailing: IconButton(
-                      tooltip: t.editProfile,
-                      icon: const Icon(Icons.edit),
-                      onPressed: () => Navigator.of(context).push(
-                          MaterialPageRoute<void>(builder: (_) => ProfileFormScreen(controller: controller, existing: p))),
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: Tokens.space3),
+                    child: Card(
+                      clipBehavior: Clip.antiAlias,
+                      child: ListTile(
+                        key: Key('profile-${p.displayName}'),
+                        minTileHeight: Tokens.tapKidLarge + Tokens.space4,
+                        contentPadding: const EdgeInsetsDirectional.only(start: Tokens.space4, end: Tokens.space2),
+                        leading: AvatarView(avatar: p.avatar, size: 64),
+                        title: Text(p.displayName, style: Theme.of(context).textTheme.titleLarge),
+                        subtitle: Text('${p.ageBand} · ${languageName(t, p.learningLanguage)}'),
+                        onTap: () async {
+                          // First time in this run: make sure a PIN exists (or is verified) so the child can't set one later.
+                          if (controller.pinEnsured || await showParentGate(context, controller)) controller.enterChildMode(p);
+                        },
+                        trailing: IconButton(
+                          tooltip: t.editProfile,
+                          icon: const Icon(Icons.edit),
+                          onPressed: () => Navigator.of(context).push(
+                              MaterialPageRoute<void>(builder: (_) => ProfileFormScreen(controller: controller, existing: p))),
+                        ),
+                      ),
                     ),
                   ),
               ]),
@@ -174,13 +184,15 @@ class _ProfileFormScreenState extends State<ProfileFormScreen> {
             validator: (v) => (v == null || v.trim().isEmpty) ? t.fieldRequired : null,
           ),
           Text(t.avatar),
-          Wrap(spacing: 8, children: [
+          const SizedBox(height: Tokens.space2),
+          Wrap(spacing: Tokens.space3, runSpacing: Tokens.space3, children: [
             for (final a in avatars)
-              ChoiceChip(
+              AvatarChoice(
                 key: Key('avatar-$a'),
-                label: Text(avatarEmoji[a]!, style: const TextStyle(fontSize: 28)),
+                avatar: a,
+                name: avatarName(t, a),
                 selected: _avatar == a,
-                onSelected: (_) => setState(() => _avatar = a),
+                onTap: () => setState(() => _avatar = a),
               ),
           ]),
           _dropdown(t.ageBand, _age, ageBands, (v) => setState(() => _age = v)),

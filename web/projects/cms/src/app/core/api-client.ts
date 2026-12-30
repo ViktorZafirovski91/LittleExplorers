@@ -2,7 +2,7 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable, catchError, map, throwError } from 'rxjs';
 import {
-  Category, CategoryRequest, CreateStaffRequest, CreatedStaff, GlossaryRequest, GlossaryTerm, Locale, Me, Question, QuestionFilter, QuestionRequest, QuestionSummary, Release,
+  Category, CategoryRequest, MediaAsset, MediaUploadRequest, CreateStaffRequest, CreatedStaff, GlossaryRequest, GlossaryTerm, Locale, Me, Question, QuestionFilter, QuestionRequest, QuestionSummary, Release,
   ReportAction, ReportDetail, ReportFilter, ReportSummary, Revision, Source, SourceRequest, TokenResponse, Translation, TranslationChecks, TranslationRequest,
 } from '../models';
 
@@ -48,8 +48,11 @@ export class ApiClient {
   createCategory(req: CategoryRequest): Observable<{ id: string }> {
     return this.http.post<{ id: string }>(`${API}/cms/categories`, req);
   }
-  setCategoryName(id: string, locale: Locale, name: string): Observable<void> {
-    return this.http.put<void>(`${API}/cms/categories/${id}/translations/${locale}`, { name });
+  setCategoryName(id: string, locale: Locale, name: string, imageAlt?: string): Observable<void> {
+    return this.http.put<void>(`${API}/cms/categories/${id}/translations/${locale}`, imageAlt === undefined ? { name } : { name, imageAlt });
+  }
+  setCategoryCover(id: string, mediaId: string | null): Observable<void> {
+    return this.http.put<void>(`${API}/cms/categories/${id}/cover-media`, { mediaId });
   }
 
   // ---- questions
@@ -74,6 +77,21 @@ export class ApiClient {
   }
   updateQuestion(id: string, req: QuestionRequest): Observable<void> {
     return this.http.put<void>(`${API}/cms/questions/${id}`, req);
+  }
+
+  setQuestionHero(id: string, mediaId: string | null): Observable<void> {
+    return this.http.put<void>(`${API}/cms/questions/${id}/hero-media`, { mediaId });
+  }
+
+  // ---- media library (ADR-0012)
+  mediaList(): Observable<MediaAsset[]> {
+    return this.http.get<MediaAsset[]>(`${API}/cms/media`);
+  }
+  uploadMedia(req: MediaUploadRequest): Observable<MediaAsset> {
+    return this.http.post<MediaAsset>(`${API}/cms/media`, req);
+  }
+  createPlaceholder(seed: string): Observable<MediaAsset> {
+    return this.http.post<MediaAsset>(`${API}/cms/media/placeholder`, { seed });
   }
 
   // ---- translations and workflow
