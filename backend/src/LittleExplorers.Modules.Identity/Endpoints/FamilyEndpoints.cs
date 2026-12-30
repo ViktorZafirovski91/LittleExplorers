@@ -6,6 +6,7 @@ using LittleExplorers.Modules.Identity.Services;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
@@ -131,16 +132,26 @@ internal static class FamilyEndpoints
         return ok ? Results.NoContent() : Results.Problem("Incorrect PIN.", statusCode: StatusCodes.Status403Forbidden);
     }
 
-    private static async Task<IResult> Export(ClaimsPrincipal principal, IdentityDb db)
+    private static async Task<IResult> Export(ClaimsPrincipal principal, IdentityDb db, [FromServices] IEnumerable<IProfileDataExporter> exporters, CancellationToken ct)
     {
         var id = FamilyId(principal);
-        var user = await db.Users.AsNoTracking().FirstOrDefaultAsync(u => u.Id == id);
+        var user = await db.Users.AsNoTracking().FirstOrDefaultAsync(u => u.Id == id, ct);
         if (user is null) return Results.Unauthorized();
         var profiles = await db.ChildProfiles.AsNoTracking().Where(p => p.FamilyId == id)
-            .ToListAsync();
-        var profileData = profiles.Select(p => new { p.Id, p.DisplayName, p.Avatar, AgeBand = ProfileEndpoints.BandText(p.AgeBand), p.AppLanguage, p.LearningLanguage, p.CreatedAt });
+            .ToListAsync(ct);
+        // Learning data of the family's own profiles only (ids come from this family's rows), merged under each profile (D6a).
+        var ids = profiles.Select(p => p.Id).ToList();
+        var learning = new Dictionary<Guid, ProfileLearningExport>();
+        foreach (var exporter in exporters)
+            foreach (var (profileId, data) in await exporter.ExportAsync(ids, ct))
+                learning[profileId] = data;
+        var profileData = profiles.Select(p => new
+        {
+            p.Id, p.DisplayName, p.Avatar, AgeBand = ProfileEndpoints.BandText(p.AgeBand), p.AppLanguage, p.LearningLanguage, p.CreatedAt,
+            Learning = learning.GetValueOrDefault(p.Id, ProfileLearningExport.Empty),
+        });
         var consents = await db.ConsentRecords.AsNoTracking().Where(c => c.FamilyId == id)
-            .Select(c => new { c.Type, c.PolicyVersion, c.AgreedAt }).ToListAsync();
+            .Select(c => new { c.Type, c.PolicyVersion, c.AgreedAt }).ToListAsync(ct);
         var payload = new { account = new { user.Email, user.CreatedAt }, profiles = profileData, consents };
         return Results.File(System.Text.Json.JsonSerializer.SerializeToUtf8Bytes(payload), "application/json", "why-family-export.json");
     }

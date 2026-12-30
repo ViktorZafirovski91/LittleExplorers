@@ -202,6 +202,8 @@ void main() {
       expect(s.deletionScheduledFor!.toUtc(), DateTime.utc(2027, 2, 14, 10));
       final idle = await repoFor(MockClient((r) async => http.Response(jsonEncode({'deletionPending': false, 'deletionScheduledFor': null}), 200))).accountStatus();
       expect(idle.deletionPending, isFalse);
+      expect(idle.pinSet, isTrue, reason: 'unknown counts as set: the gate asks');
+      expect((await repoFor(MockClient((r) async => http.Response(jsonEncode({'deletionPending': false, 'pinSet': false}), 200))).accountStatus()).pinSet, isFalse);
       expect(idle.deletionScheduledFor, isNull);
     });
 

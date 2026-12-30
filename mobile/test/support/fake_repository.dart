@@ -102,7 +102,7 @@ class FakeAccountsRepository implements AccountsRepository {
   Future<AccountStatus> accountStatus() async {
     statusCount++;
     if (statusError != null) throw statusError!;
-    return AccountStatus(deletionPending: deleted, deletionScheduledFor: deleted ? (deletionScheduledFor ?? DateTime.utc(2027, 2, 14)) : null);
+    return AccountStatus(pinSet: pin != null, deletionPending: deleted, deletionScheduledFor: deleted ? (deletionScheduledFor ?? DateTime.utc(2027, 2, 14)) : null);
   }
 
   @override

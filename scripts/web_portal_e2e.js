@@ -58,7 +58,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     const left = await page.evaluate((secret) => [...document.querySelectorAll('input, textarea')].filter(i => (i.type === 'password' && i.value) || (i.value || '').includes(secret)).map(i => i.type), pw);
     if (left.length) throw new Error('password still in DOM inputs: ' + JSON.stringify(left));
   });
-  await step('create profile', async () => {
+  await step('create profile (no PIN yet: no parent gate, D7)', async () => {
     await btn('Add child profile').click();
     await typeIn('Nickname', 'Mila');
     await btn('Save').click();
@@ -84,7 +84,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     const d = await dl;
     const p = TMP + '/export.json'; await d.saveAs(p);
     const j = JSON.parse(fs.readFileSync(p, 'utf8'));
-    log('downloaded', d.suggestedFilename(), Object.keys(j).join(','), JSON.stringify(j).includes('Mila'));
+    log('downloaded', d.suggestedFilename(), Object.keys(j).join(','), JSON.stringify(j).includes('Mila'), 'learning section:', JSON.stringify(j).includes('"Learning"'));
   });
   await step('back, request deletion with password', async () => {
     await btn('Back').click();
@@ -130,6 +130,17 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     await btn('Go to sign in').click();
     await typeIn('Email', email); await typeIn('Password', 'Another-Strong-Pass7'); await page.keyboard.press('Enter');
     await btn('Settings').waitFor({ timeout: 15000 });
+  });
+  await step('with a PIN set, adding a child asks for the parent PIN (D7)', async () => {
+    await btn('Add child profile').click();
+    await page.getByRole('textbox', { name: 'Enter your parent PIN' }).waitFor({ timeout: 10000 });
+    await btn('Cancel').click();
+    await page.getByRole('textbox', { name: 'Nickname' }).waitFor({ state: 'detached', timeout: 3000 });
+    await btn('Add child profile').click();
+    await pinStep('Enter your parent PIN', '4821');
+    await page.getByRole('textbox', { name: 'Nickname' }).waitFor({ timeout: 10000 });
+    await btn('Back').click();
+    await btn('Add child profile').waitFor({ timeout: 10000 });
   });
   await step('narrow viewport (360 px) still usable', async () => {
     await page.setViewportSize({ width: 360, height: 740 });

@@ -264,7 +264,7 @@ class AppLocalizationsMk extends AppLocalizations {
 
   @override
   String get exportDataHelp =>
-      'Добиј читлива копија од профилот, детските профили и согласностите.';
+      'Добиј читлива копија од профилот, детските профили, согласностите и податоците за учење (напредок, омилени прашања и настани при учење).';
 
   @override
   String get exportDataPrepare => 'Подготви извоз';

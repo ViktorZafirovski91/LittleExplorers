@@ -16,6 +16,20 @@ Future<bool> showParentGate(BuildContext context, SessionController controller, 
   return result ?? false;
 }
 
+/// Gate for changing child profiles (add, edit incl. age band, delete; F01-R5, CHILD_PRIVACY section 3, decision D7).
+/// Passes at once when the PIN was already verified in this run (`pinEnsured`), and when the family has no PIN yet (nothing to ask;
+/// the PIN is still forced before child mode and Settings). If the status cannot be read, the gate asks (fail closed).
+Future<bool> requireParentGate(BuildContext context, SessionController controller) async {
+  if (controller.pinEnsured) return true;
+  try {
+    if (!(await controller.accountStatus()).pinSet) return true;
+  } on ApiException {
+    // Unknown: fall through to the gate.
+  }
+  if (!context.mounted) return false;
+  return showParentGate(context, controller);
+}
+
 class _PinDialog extends StatefulWidget {
   const _PinDialog({required this.controller, required this.allowCreate});
   final SessionController controller;
