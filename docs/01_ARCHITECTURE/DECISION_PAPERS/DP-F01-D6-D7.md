@@ -33,9 +33,9 @@ After the purge, `billing.entitlement` and `billing.entitlement_audit` rows for 
 - D7: F01 acceptance 5 and CHILD_PRIVACY §3 for the mobile app; the device test plan for the parent gate.
 
 ## Decisions recorded (2026-12-30)
-- **D6a: A.** Learning exports its data through `IProfileDataExporter`; Identity merges it under each profile. Cap per list (default 5000, `Learning:ExportMaxRowsPerList`), `Truncated` flag.
+- **D6a: A.** Learning exports its data through `IProfileDataExporter`; Identity merges it under each profile. Cap per list (default 5000, `Learning:ExportMaxRowsPerList`), per-list `ProgressTruncated`/`FavoritesTruncated`/`EventsTruncated` flags (`Truncated` is their OR).
 - **D6b: open.** Waits for legal advice on retention. No code change; the Billing rows still survive the purge.
-- **D7: A.** Client gate before add, edit and delete, once per session. Detail: nothing is asked while the family has no PIN yet (a PIN is still forced for Settings and child mode); if the account status cannot be read the gate asks.
+- **D7: A.** Client gate before add, edit (profiles screen and dashboard pencil) and delete, once per session. Detail: nothing is asked while the family has no PIN yet (a PIN is still forced for Settings and child mode); if the account status cannot be read the gate asks.
 
 ## What we needed from Viktor
 D6a: A, B or C. D6b: A or B, after legal advice on retention. D7: A, B, C or D. With the recommendations (D6a A, D6b B, D7 A) the total is about 2.5-3 days of `developer` work, no new decisions needed afterwards.

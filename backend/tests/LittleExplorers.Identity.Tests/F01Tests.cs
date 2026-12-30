@@ -210,6 +210,23 @@ public sealed class F01Tests(IdentityApiFactory factory) : IClassFixture<Identit
         Assert.False(await db.ConsentRecords.AnyAsync(c => c.FamilyId == familyId));
     }
 
+    [Fact] // product rule: export has no deletion check, so a parent can still take the data out during the grace period
+    public async Task Export_still_works_while_deletion_is_pending_and_is_never_cached()
+    {
+        var (client, email) = await factory.SignedInParentAsync();
+        await client.PostAsJsonAsync($"{Base}/profiles", Json.Profile("Sunny"));
+        Assert.Equal(HttpStatusCode.Accepted, (await client.PostAsJsonAsync($"{Base}/family/delete", new { password = IdentityApiFactory.Password })).StatusCode);
+
+        var export = await client.GetAsync($"{Base}/family/export");
+        Assert.Equal(HttpStatusCode.OK, export.StatusCode);
+        Assert.True(export.Headers.CacheControl?.NoStore == true);
+        var text = await export.Content.ReadAsStringAsync();
+        Assert.Contains("Sunny", text, StringComparison.Ordinal);
+        Assert.Contains(email, text, StringComparison.Ordinal);
+        // The factory database is shared: do not leave a pending deletion for the purge test to find.
+        Assert.Equal(HttpStatusCode.NoContent, (await client.PostAsync($"{Base}/family/delete/cancel", null)).StatusCode);
+    }
+
     [Fact] // ADR-0003: cancelling within the grace period restores the account
     public async Task Cancelling_deletion_prevents_the_purge()
     {

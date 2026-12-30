@@ -37,12 +37,16 @@ public sealed record ExportedEvent(
 
 /// <summary>
 /// Everything one module holds for one profile that the family generated. Each list is capped by the exporting module
-/// (newest first); <see cref="Truncated"/> is true when any list was cut.
+/// (newest first); the per-list flags say which list was cut and <see cref="Truncated"/> is their OR (kept for compatibility).
 /// </summary>
 public sealed record ProfileLearningExport(
-    IReadOnlyList<ExportedProgress> Progress, IReadOnlyList<ExportedFavorite> Favorites, IReadOnlyList<ExportedEvent> Events, bool Truncated)
+    IReadOnlyList<ExportedProgress> Progress, IReadOnlyList<ExportedFavorite> Favorites, IReadOnlyList<ExportedEvent> Events,
+    bool ProgressTruncated, bool FavoritesTruncated, bool EventsTruncated)
 {
-    public static ProfileLearningExport Empty { get; } = new([], [], [], false);
+    /// <summary>True when any list was cut.</summary>
+    public bool Truncated => ProgressTruncated || FavoritesTruncated || EventsTruncated;
+
+    public static ProfileLearningExport Empty { get; } = new([], [], [], false, false, false);
 }
 
 /// <summary>

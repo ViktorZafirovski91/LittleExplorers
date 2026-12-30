@@ -49,8 +49,8 @@ internal sealed class LearningDataExporter(LearningDb db, IOptions<LearningOptio
                 .OrderByDescending(e => e.OccurredAt).ThenBy(e => e.Id).Take(cap + 1)
                 .Select(e => new ExportedEvent(e.Type, e.QuestionId, e.Language, e.OccurredAt, e.FromQuestionId, e.Correct, e.Total, e.MeaningfullyViewed))
                 .ToListAsync(ct);
-            var truncated = progress.Count > cap || favorites.Count > cap || events.Count > cap;
-            result[id] = new ProfileLearningExport(progress.Take(cap).ToList(), favorites.Take(cap).ToList(), events.Take(cap).ToList(), truncated);
+            result[id] = new ProfileLearningExport(progress.Take(cap).ToList(), favorites.Take(cap).ToList(), events.Take(cap).ToList(),
+                progress.Count > cap, favorites.Count > cap, events.Count > cap);
         }
         return result;
     }

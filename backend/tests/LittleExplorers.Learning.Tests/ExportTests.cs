@@ -59,6 +59,8 @@ public sealed class ExportTests(LearningApiFactory factory) : IClassFixture<Lear
         Assert.Equal(1, progress.GetProperty("OpenCount").GetInt32());
         Assert.Equal(2, progress.GetProperty("BestCorrect").GetInt32());
         Assert.False(learning.GetProperty("Truncated").GetBoolean());
+        foreach (var flag in new[] { "ProgressTruncated", "FavoritesTruncated", "EventsTruncated" })
+            Assert.False(learning.GetProperty(flag).GetBoolean());
         // nothing of the other family: not its profile id, not its question id
         Assert.DoesNotContain(theirProfile.ToString(), text, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain(Other.ToString(), text, StringComparison.OrdinalIgnoreCase);
@@ -77,6 +79,8 @@ public sealed class ExportTests(LearningApiFactory factory) : IClassFixture<Lear
         Assert.Equal(0, learning.GetProperty("Favorites").GetArrayLength());
         Assert.Equal(0, learning.GetProperty("Events").GetArrayLength());
         Assert.False(learning.GetProperty("Truncated").GetBoolean());
+        foreach (var flag in new[] { "ProgressTruncated", "FavoritesTruncated", "EventsTruncated" })
+            Assert.False(learning.GetProperty(flag).GetBoolean());
     }
 
     [Fact] // each list is capped, newest first, and the export says so
@@ -95,10 +99,14 @@ public sealed class ExportTests(LearningApiFactory factory) : IClassFixture<Lear
 
         var capped = await Export(2);
         Assert.True(capped.Truncated);
+        Assert.True(capped.EventsTruncated);
+        Assert.False(capped.ProgressTruncated); // only the list that was cut says so
+        Assert.False(capped.FavoritesTruncated);
         Assert.Equal(2, capped.Events.Count);
         Assert.Equal(t0.AddMinutes(2), capped.Events[0].OccurredAt, TimeSpan.FromSeconds(1)); // newest first
         var exact = await Export(3);
         Assert.False(exact.Truncated);
+        Assert.False(exact.EventsTruncated);
         Assert.Equal(3, exact.Events.Count);
     }
 }
@@ -152,6 +160,7 @@ public sealed class ExportPostgresTests : IDisposable
         Assert.Single(result);
         var e = result[mine];
         Assert.True(e.Truncated);
+        Assert.True(e.ProgressTruncated && e.FavoritesTruncated && e.EventsTruncated);
         Assert.Equal(2, e.Events.Count);
         Assert.Equal(2, e.Favorites.Count);
         Assert.Equal(2, e.Progress.Count);

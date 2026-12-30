@@ -43,7 +43,7 @@ Server-side authorisation on every profile/family resource (a parent can only to
 2. A parent cannot read or change another family's profiles (negative test passes).
 3. A profile cannot be created with a real-name/date-of-birth/photo/location field (rejected by API and absent from UI).
 4. Exceeding the plan's profile limit is refused with a clear message.
-5. Leaving child mode for settings or purchase requires the parent gate in the mobile app. Profile add, edit (incl. age band) and delete also need it when a PIN is set (D7, decided 2026-12-30; done, client-side).
+5. Leaving child mode for settings or purchase requires the parent gate in the mobile app. Profile add, edit (incl. age band; profiles screen and dashboard) and delete also need it when a PIN is set (D7, decided 2026-12-30; done, client-side).
 6. Account deletion removes the family's profiles and personal data; export returns the family's data in a readable file. *Status:* export covers account, profiles, consents and per-profile Learning data (D6a done); **partially done** because billing rows survive the purge (D6b open, pending legal advice).
 7. Repeated failed logins are throttled.
 
