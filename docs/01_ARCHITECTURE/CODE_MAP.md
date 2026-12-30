@@ -50,7 +50,7 @@ Hand-maintained index of reusable code. **Check it before creating anything new;
 ## Web (`web/`)
 | Name | Path | Purpose |
 |---|---|---|
-| `AppComponent` (portal) | `src/app/` | Placeholder shell |
+| `AppComponent` (portal) | `src/app/` | Placeholder shell; superseded by the Flutter web portal (ADR-0014), removal is a separate PR |
 | `AppComponent` (cms) | `projects/cms/src/app/` | CMS shell: nav by capability, signed-in user, sign out |
 | CMS API types | `projects/cms/src/app/models.ts` | Single file of API request/response types (until generated from OpenAPI) |
 | `ApiClient` (cms) | `projects/cms/src/app/core/api-client.ts` | The only place with API URLs; includes `me` (roles from `GET /auth/me`, mapped to capabilities in `SessionService`) |
@@ -78,6 +78,10 @@ Hand-maintained index of reusable code. **Check it before creating anything new;
 | `LocaleStore` (`SecureLocaleStore`, `MemoryLocaleStore`) | `core/locale_store.dart` | Remembers the first-launch language (F03-R1) |
 | `BilingualStore` (`SecureBilingualStore`, `MemoryBilingualStore`) | `core/bilingual_store.dart` | Device-only parent on/off for the bilingual view (F03-R4) |
 | `AppStorage`, `openStorage()` | `core/storage_factory.dart` (+ `_io`, `_web`) | Platform storage chosen by conditional import: Android/iOS file stores (path_provider), web memory stores (local test target only) |
+| `WebTokenStore`, `WebLocaleStore`, `KeyValueStore`, `openSessionStorage()` | `core/web_token_store.dart`, `core/key_value_store.dart`, `core/web_storage.dart` (+ `_web`, `_stub`) | Web portal tokens (ADR-0014): access token in memory, refresh token in sessionStorage (`le_refresh`), cleared on sign-out; browser storage via `dart:js_interop`, no package. `flutter_secure_storage` is not used on web |
+| `downloadTextFile`, `canDownloadFiles` | `core/file_download.dart` (+ `_web`, `_stub`) | Browser file download (Blob + anchor) used by the export screen; false off the browser |
+| `PortalFrame`, `PortalRoutes`, `ConfirmEmailLandingScreen`, `ResetPasswordLandingScreen` | `portal/portal_frame.dart`, `portal/portal_routes.dart`, `portal/landing_screens.dart` | Web parent portal: centred responsive column, hash-URL landing routes for the email links, no child mode (`WhyApp(portal: true)`, `isPortal` in `main.dart`; `--dart-define=PORTAL=false` restores the learning preview) |
+| `EmailLinks`, `EmailOptions.WebBaseUrl` | `LittleExplorers.Modules.Identity/Email/EmailSender.cs` | Builds the web-portal links in confirmation/reset emails (`{WebBaseUrl}/#/confirm-email?userId=&token=`, `/#/reset-password?email=&token=`); config `Identity:Email:WebBaseUrl` |
 | `BilingualScope` | `features/learning/bilingual_scope.dart` | Carries the setting to the question screen (default on without a scope) |
 | `resolveLanguage`, `chooseContentLanguage`, `matchSupportedLanguage` | `features/language/locale_resolution.dart` | F03-R3 resolution order; F03-R6 fallback choice (use these, never re-implement) |
 | `LanguagePickerScreen`, `showLanguageDialog`, `NotInYourLanguageLabel` | `features/language/language_ui.dart` | First-launch picker, later language change, fallback label |

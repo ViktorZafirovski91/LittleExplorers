@@ -14,7 +14,7 @@ import 'settings_screen.dart';
 import 'ui_helpers.dart';
 
 class ProfilesScreen extends StatelessWidget {
-  const ProfilesScreen({super.key, required this.controller, this.dashboard, this.learning, this.reports});
+  const ProfilesScreen({super.key, required this.controller, this.dashboard, this.learning, this.reports, this.portal = false});
   final SessionController controller;
 
   /// Parent dashboard (F05); the entry button appears only when both are given.
@@ -23,6 +23,12 @@ class ProfilesScreen extends StatelessWidget {
 
   /// Lets the dashboard offer "report a problem with a question" (F05-R5); null hides it.
   final ReportRepository? reports;
+
+  /// Web portal: no child mode; a profile tile opens the editor instead.
+  final bool portal;
+
+  void _edit(BuildContext context, ChildProfile p) => Navigator.of(context)
+      .push(MaterialPageRoute<void>(builder: (_) => ProfileFormScreen(controller: controller, existing: p)));
 
   @override
   Widget build(BuildContext context) {
@@ -41,6 +47,8 @@ class ProfilesScreen extends StatelessWidget {
               }
             },
           ),
+        if (portal)
+          IconButton(key: const Key('portal-sign-out'), tooltip: t.signOut, icon: const Icon(Icons.logout), onPressed: controller.signOut),
         IconButton(
           key: const Key('open-settings'),
           tooltip: t.settings,
@@ -55,8 +63,12 @@ class ProfilesScreen extends StatelessWidget {
       body: ListenableBuilder(
         listenable: controller,
         builder: (context, _) => controller.profiles.isEmpty
-            ? Center(child: Text(t.noProfiles))
+            ? Center(child: Padding(padding: const EdgeInsets.all(Tokens.space4), child: Column(mainAxisSize: MainAxisSize.min, children: [
+                Text(t.noProfiles, textAlign: TextAlign.center),
+                if (portal) ...[const SizedBox(height: Tokens.space3), Text(t.portalChildNote, key: const Key('portal-child-note'), textAlign: TextAlign.center)],
+              ])))
             : ListView(padding: const EdgeInsets.fromLTRB(Tokens.space4, Tokens.space4, Tokens.space4, 96), children: [
+                if (portal) Padding(padding: const EdgeInsets.only(bottom: Tokens.space3), child: Text(t.portalChildNote, key: const Key('portal-child-note'))),
                 for (final p in controller.profiles)
                   Padding(
                     padding: const EdgeInsets.only(bottom: Tokens.space3),
@@ -69,15 +81,14 @@ class ProfilesScreen extends StatelessWidget {
                         leading: AvatarView(avatar: p.avatar, size: 64),
                         title: Text(p.displayName, style: Theme.of(context).textTheme.titleLarge),
                         subtitle: Text('${p.ageBand} · ${languageName(t, p.learningLanguage)}'),
-                        onTap: () async {
+                        onTap: portal ? () => _edit(context, p) : () async {
                           // First time in this run: make sure a PIN exists (or is verified) so the child can't set one later.
                           if (controller.pinEnsured || await showParentGate(context, controller)) controller.enterChildMode(p);
                         },
                         trailing: IconButton(
                           tooltip: t.editProfile,
                           icon: const Icon(Icons.edit),
-                          onPressed: () => Navigator.of(context).push(
-                              MaterialPageRoute<void>(builder: (_) => ProfileFormScreen(controller: controller, existing: p))),
+                          onPressed: () => _edit(context, p),
                         ),
                       ),
                     ),

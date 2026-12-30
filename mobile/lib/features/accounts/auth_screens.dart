@@ -72,9 +72,11 @@ class _LoginScreenState extends State<LoginScreen> {
           controller: _password,
           obscureText: true,
           autofillHints: const [AutofillHints.password],
+          textInputAction: TextInputAction.done,
+          onSubmitted: (_) => _busy ? null : _submit(),
           decoration: InputDecoration(labelText: t.password),
         ),
-        if (_error != null) Padding(padding: const EdgeInsets.only(top: 12), child: Text(_error!, style: TextStyle(color: Theme.of(context).colorScheme.error))),
+        if (_error != null) Padding(padding: const EdgeInsets.only(top: 12), child: LiveError(_error!)),
         const SizedBox(height: 16),
         FilledButton(key: const Key('login-submit'), onPressed: _busy ? null : _submit, child: Text(t.signIn)),
         TextButton(
@@ -167,13 +169,12 @@ class _RegisterScreenState extends State<RegisterScreen> {
   @override
   Widget build(BuildContext context) {
     final t = AppLocalizations.of(context)!;
-    final errorStyle = TextStyle(color: Theme.of(context).colorScheme.error);
     return Scaffold(
       appBar: AppBar(title: Text(t.createAccount)),
       body: ListView(padding: const EdgeInsets.all(24), children: [
         if (!_registered) ...[
-          TextField(key: const Key('reg-email'), controller: _email, keyboardType: TextInputType.emailAddress, decoration: InputDecoration(labelText: t.email)),
-          TextField(key: const Key('reg-password'), controller: _password, obscureText: true, decoration: InputDecoration(labelText: t.password, helperText: t.passwordHelp, helperMaxLines: 2)),
+          TextField(key: const Key('reg-email'), controller: _email, keyboardType: TextInputType.emailAddress, autofillHints: const [AutofillHints.email], decoration: InputDecoration(labelText: t.email)),
+          TextField(key: const Key('reg-password'), controller: _password, obscureText: true, autofillHints: const [AutofillHints.newPassword], decoration: InputDecoration(labelText: t.password, helperText: t.passwordHelp, helperMaxLines: 2)),
           CheckboxListTile(
             key: const Key('reg-terms'),
             value: _accepted,
@@ -182,14 +183,14 @@ class _RegisterScreenState extends State<RegisterScreen> {
             controlAffinity: ListTileControlAffinity.leading,
             contentPadding: EdgeInsets.zero,
           ),
-          if (_error != null) Text(_error!, style: errorStyle),
+          if (_error != null) LiveError(_error!),
           const SizedBox(height: 12),
           FilledButton(key: const Key('reg-submit'), onPressed: _busy ? null : _register, child: Text(t.createAccount)),
         ] else ...[
           Text(t.registerDone),
           TextField(key: const Key('confirm-userid'), controller: _userId, decoration: InputDecoration(labelText: t.accountId)),
           TextField(key: const Key('confirm-code'), controller: _code, decoration: InputDecoration(labelText: t.confirmCode)),
-          if (_error != null) Text(_error!, style: errorStyle),
+          if (_error != null) LiveError(_error!),
           const SizedBox(height: 12),
           FilledButton(key: const Key('confirm-submit'), onPressed: _busy ? null : _confirm, child: Text(t.confirm)),
         ],
@@ -247,7 +248,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
         if (!_sent) ...[
           Text(t.forgotPasswordHelp),
           TextField(key: const Key('forgot-email'), controller: _email, keyboardType: TextInputType.emailAddress, decoration: InputDecoration(labelText: t.email)),
-          if (_error != null) Text(_error!, style: TextStyle(color: Theme.of(context).colorScheme.error)),
+          if (_error != null) LiveError(_error!),
           const SizedBox(height: 12),
           FilledButton(
             key: const Key('forgot-submit'),
@@ -261,7 +262,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
           Text(t.resetSent),
           TextField(key: const Key('reset-code'), controller: _code, decoration: InputDecoration(labelText: t.resetCode)),
           TextField(key: const Key('reset-password'), controller: _password, obscureText: true, decoration: InputDecoration(labelText: t.newPassword, helperText: t.passwordHelp, helperMaxLines: 2)),
-          if (_error != null) Text(_error!, style: TextStyle(color: Theme.of(context).colorScheme.error)),
+          if (_error != null) LiveError(_error!),
           const SizedBox(height: 12),
           FilledButton(
             key: const Key('reset-submit'),

@@ -18,7 +18,17 @@
 
   <meta charset="UTF-8">
   <meta content="IE=Edge" http-equiv="X-UA-Compatible">
-  <meta name="description" content="Little Explorers (local test preview)">
+  <meta name="description" content="Little Explorers parent portal">
+  <meta name="referrer" content="no-referrer">
+  <!--
+    Content-Security-Policy (ADR-0014 Q3). Strict: only this origin, no inline script, no eval (build with --csp).
+    - 'wasm-unsafe-eval': CanvasKit is WebAssembly (served from this origin: build with --no-web-resources-cdn).
+    - style-src 'unsafe-inline': Flutter web inserts <style> elements at start-up; no nonce is available on a static host.
+    - img-src data: blob: and worker-src blob: are used by the canvas renderer for decoded images and its workers.
+    - connect-src 'self': the portal talks only to its own origin (the host proxies /api); a separate API origin must be added here.
+    frame-ancestors, HSTS and the other headers cannot be set by a meta tag: see docs/05_QUALITY/WEB_PORTAL_SECURITY_HEADERS.md.
+  -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
 
   <!--
     Uncomment the tag below to lay the app out underneath the parts of the

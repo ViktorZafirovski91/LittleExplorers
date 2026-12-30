@@ -42,7 +42,7 @@ internal static class AuthEndpoints
 
     // Same 202 response whether or not the email is already registered (no account enumeration).
     private static async Task<IResult> Register(
-        RegisterRequest req, UserManager<FamilyAccount> users, IdentityDb db, IEmailSender email, TimeProvider clock, CancellationToken ct)
+        RegisterRequest req, UserManager<FamilyAccount> users, IdentityDb db, IEmailSender email, IOptions<EmailOptions> emailOptions, TimeProvider clock, CancellationToken ct)
     {
         if (Problems.AnyBlank(req.Password))
             return Problems.Validation("password", "Password is required.");
@@ -65,7 +65,7 @@ internal static class AuthEndpoints
         if (existing is not null)
         {
             if (!existing.EmailConfirmed)
-                await SendConfirmation(existing, users, email, ct);
+                await SendConfirmation(existing, users, email, emailOptions.Value, ct);
             else
                 await email.SendAsync(req.Email, "WHY? sign-up attempt",
                     "Someone tried to register with this email, but an account already exists. If this was you, sign in or reset your password.", ct);
@@ -83,15 +83,18 @@ internal static class AuthEndpoints
             Id = Guid.NewGuid(), FamilyId = user.Id, Type = ConsentType, PolicyVersion = req.PolicyVersion, AgreedAt = now,
         });
         await db.SaveChangesAsync(ct);
-        await SendConfirmation(user, users, email, ct);
+        await SendConfirmation(user, users, email, emailOptions.Value, ct);
         return Results.Accepted();
     }
 
-    private static async Task SendConfirmation(FamilyAccount user, UserManager<FamilyAccount> users, IEmailSender email, CancellationToken ct)
+    private static async Task SendConfirmation(FamilyAccount user, UserManager<FamilyAccount> users, IEmailSender email, EmailOptions options, CancellationToken ct)
     {
         var token = await users.GenerateEmailConfirmationTokenAsync(user);
-        await email.SendAsync(user.Email!, "Confirm your WHY? account",
-            $"userId: {user.Id}\ncode: {Encode(token)}", ct);
+        var code = Encode(token);
+        // The web link comes first (ADR-0014); userId/code stay in the text for the mobile app.
+        var link = EmailLinks.Confirm(options, user.Id, code);
+        var intro = link is null ? "" : $"Confirm your account in the browser: {link}\n\nOr enter these in the app:\n";
+        await email.SendAsync(user.Email!, "Confirm your WHY? account", $"{intro}userId: {user.Id}\ncode: {code}", ct);
     }
 
     private static async Task<IResult> ConfirmEmail(ConfirmEmailRequest req, UserManager<FamilyAccount> users)
@@ -124,14 +127,17 @@ internal static class AuthEndpoints
         return Results.SignIn(await signIn.CreateUserPrincipalAsync(user), authenticationScheme: IdentityConstants.BearerScheme);
     }
 
-    private static async Task<IResult> ForgotPassword(ForgotPasswordRequest req, UserManager<FamilyAccount> users, IEmailSender email, CancellationToken ct)
+    private static async Task<IResult> ForgotPassword(ForgotPasswordRequest req, UserManager<FamilyAccount> users, IEmailSender email, IOptions<EmailOptions> emailOptions, CancellationToken ct)
     {
         if (Problems.AnyBlank(req.Email)) return Results.Accepted();
         var user = await users.FindByEmailAsync(req.Email);
         if (user is { EmailConfirmed: true })
         {
             var token = await users.GeneratePasswordResetTokenAsync(user);
-            await email.SendAsync(user.Email!, "Reset your WHY? password", $"code: {Encode(token)}", ct);
+            var code = Encode(token);
+            var link = EmailLinks.ResetPassword(emailOptions.Value, user.Email!, code);
+            var intro = link is null ? "" : $"Choose a new password in the browser: {link}\n\nOr enter this code in the app:\n";
+            await email.SendAsync(user.Email!, "Reset your WHY? password", $"{intro}code: {code}", ct);
         }
         return Results.Accepted(); // identical response either way
     }

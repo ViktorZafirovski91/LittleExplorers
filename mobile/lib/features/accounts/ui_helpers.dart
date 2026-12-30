@@ -35,3 +35,13 @@ void showError(BuildContext context, Object error) {
     ..hideCurrentSnackBar()
     ..showSnackBar(SnackBar(content: Text(errorText(AppLocalizations.of(context)!, error))));
 }
+
+/// Error text announced by screen readers when it appears (also the browser's accessibility tree on web).
+class LiveError extends StatelessWidget {
+  const LiveError(this.text, {super.key});
+  final String text;
+
+  @override
+  Widget build(BuildContext context) =>
+      Semantics(liveRegion: true, child: Text(text, style: TextStyle(color: Theme.of(context).colorScheme.error)));
+}

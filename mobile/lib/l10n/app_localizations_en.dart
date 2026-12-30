@@ -52,7 +52,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get registerDone =>
-      'Almost there! We sent you an email. Enter the details from it below to confirm your account.';
+      'Almost there! We sent you an email. Open the link in it to confirm your account, or enter the details from it below.';
 
   @override
   String get accountId => 'Account ID (from the email)';
@@ -611,4 +611,29 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get dashboardAccountSettings => 'Account settings and deletion';
+
+  @override
+  String get confirmingEmail => 'Confirming your email…';
+
+  @override
+  String get goToSignIn => 'Go to sign in';
+
+  @override
+  String get linkIncomplete =>
+      'This link is incomplete. Open the link from the email again, or request a new one.';
+
+  @override
+  String resetLinkIntro(String email) {
+    return 'Choose a new password for $email.';
+  }
+
+  @override
+  String get exportDataDownload => 'Download file';
+
+  @override
+  String get exportDataDownloaded => 'Download started.';
+
+  @override
+  String get portalChildNote =>
+      'Learning for children happens in the mobile app. Here you manage the account and the child profiles.';
 }

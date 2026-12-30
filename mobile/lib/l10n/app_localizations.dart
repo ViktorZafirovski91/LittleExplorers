@@ -176,7 +176,7 @@ abstract class AppLocalizations {
   /// No description provided for @registerDone.
   ///
   /// In en, this message translates to:
-  /// **'Almost there! We sent you an email. Enter the details from it below to confirm your account.'**
+  /// **'Almost there! We sent you an email. Open the link in it to confirm your account, or enter the details from it below.'**
   String get registerDone;
 
   /// No description provided for @accountId.
@@ -1180,6 +1180,48 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Account settings and deletion'**
   String get dashboardAccountSettings;
+
+  /// No description provided for @confirmingEmail.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirming your email…'**
+  String get confirmingEmail;
+
+  /// No description provided for @goToSignIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Go to sign in'**
+  String get goToSignIn;
+
+  /// No description provided for @linkIncomplete.
+  ///
+  /// In en, this message translates to:
+  /// **'This link is incomplete. Open the link from the email again, or request a new one.'**
+  String get linkIncomplete;
+
+  /// No description provided for @resetLinkIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a new password for {email}.'**
+  String resetLinkIntro(String email);
+
+  /// No description provided for @exportDataDownload.
+  ///
+  /// In en, this message translates to:
+  /// **'Download file'**
+  String get exportDataDownload;
+
+  /// No description provided for @exportDataDownloaded.
+  ///
+  /// In en, this message translates to:
+  /// **'Download started.'**
+  String get exportDataDownloaded;
+
+  /// No description provided for @portalChildNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Learning for children happens in the mobile app. Here you manage the account and the child profiles.'**
+  String get portalChildNote;
 }
 
 class _AppLocalizationsDelegate
