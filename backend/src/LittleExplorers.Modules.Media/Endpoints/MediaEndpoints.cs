@@ -19,6 +19,7 @@ internal static class MediaEndpoints
         var read = routes.MapGroup("/cms/media").RequireAuthorization(MediaModule.ReadPolicy);
         var write = routes.MapGroup("/cms/media").RequireAuthorization(MediaModule.WritePolicy);
         read.MapGet("", List);
+        read.MapGet("/rights-review", RightsReviewList);
         read.MapGet("/{id:guid}", Get);
         write.MapPost("", Upload);
         write.MapPost("/placeholder", CreatePlaceholder);
@@ -38,6 +39,15 @@ internal static class MediaEndpoints
     {
         var rows = await db.MediaAssets.AsNoTracking().ToListAsync();
         return Results.Ok(rows.OrderBy(a => a.CreatedAt).ThenBy(a => a.Id).Select(View));
+    }
+
+    /// <summary>Rights/expiry review (read-only): expired, expiring within <c>withinDays</c> (1-365, default 60), or commissioned/licensed with missing rights fields.</summary>
+    private static async Task<IResult> RightsReviewList(RightsReview review, int? withinDays, CancellationToken ct)
+    {
+        var days = withinDays ?? RightsReview.DefaultWindowDays;
+        if (days is < 1 or > RightsReview.MaxWindowDays)
+            return Problems.Validation("withinDays", $"withinDays must be 1-{RightsReview.MaxWindowDays}.");
+        return Results.Ok(await review.RunAsync(days, ct));
     }
 
     private static async Task<IResult> Get(Guid id, MediaDb db)
