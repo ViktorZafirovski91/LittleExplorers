@@ -3,6 +3,7 @@ using LittleExplorers.Api;
 using Microsoft.AspNetCore.HttpOverrides;
 using LittleExplorers.Modules.Content;
 using LittleExplorers.Modules.Identity;
+using LittleExplorers.Modules.Identity.Services;
 using LittleExplorers.Modules.Learning;
 using LittleExplorers.Modules.Media;
 
@@ -40,8 +41,9 @@ app.Use(async (ctx, next) =>
     ctx.Response.Headers.XContentTypeOptions = "nosniff";
     await next();
 });
-app.UseRateLimiter();
+app.UseAccountNoStore();
 app.UseAuthentication();
+app.UseRateLimiter(); // after authentication: the sensitive policy partitions by account
 app.UseAuthorization();
 
 app.MapHealthChecks("/health");

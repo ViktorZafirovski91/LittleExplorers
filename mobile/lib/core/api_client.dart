@@ -67,6 +67,17 @@ class ApiClient {
   Future<http.Response> _sendHttp(String method, String path,
       {Object? body, bool retry = true, bool auth = true, Map<String, String> extraHeaders = const {}}) async {
     final stored = auth ? await tokens.read() : null;
+    if (stored != null && stored.access.isEmpty && retry && !path.startsWith('/auth/')) {
+      // After a web reload only the refresh token is left: refresh first instead of sending a request that must 401 (QA D12).
+      switch (await _refreshShared(stored)) {
+        case _Refresh.done:
+          return _sendHttp(method, path, body: body, retry: false, auth: auth, extraHeaders: extraHeaders);
+        case _Refresh.rejected:
+          onUnauthorized?.call();
+        case _Refresh.failed:
+          break; // send it anyway: the caller sees the 401 and the session is kept
+      }
+    }
     final request = http.Request(method, Uri.parse('$baseUrl/api/v1$path'))
       ..headers['Content-Type'] = 'application/json'
       ..headers.addAll(extraHeaders);

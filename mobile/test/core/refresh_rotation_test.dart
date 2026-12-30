@@ -47,6 +47,20 @@ void main() {
     signedOut = 0;
   });
 
+  test('QA D12: with only a refresh token (web reload) the client refreshes first and sends no doomed request', () async {
+    await tokens.write(const Tokens(access: '', refresh: 'r1'));
+    final seen = <String>[];
+    final inner = MockClient((request) async {
+      seen.add('${request.method} ${request.url.path} ${request.headers['Authorization'] ?? '-'}');
+      return server.handle(request);
+    });
+    final api = ApiClient(baseUrl: 'http://test', tokens: tokens, client: inner, onUnauthorized: () => signedOut++);
+    expect((await api.get('/profiles')).status, 200);
+    expect(seen.where((e) => e.contains('/profiles')), hasLength(1), reason: 'no unauthenticated first attempt');
+    expect(seen.first, 'POST /api/v1/auth/refresh -');
+    expect(signedOut, 0);
+  });
+
   test('two requests that 401 together cause exactly one refresh', () async {
     final api = client();
     final results = await Future.wait([api.get('/a'), api.get('/b'), api.get('/c')]);

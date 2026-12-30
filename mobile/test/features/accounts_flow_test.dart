@@ -1,5 +1,8 @@
+import 'package:flutter/services.dart';
 import 'package:little_explorers/features/learning/activity_controller.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:little_explorers/features/accounts/auth_screens.dart';
+import 'package:little_explorers/l10n/app_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:little_explorers/core/locale_store.dart';
 import 'package:little_explorers/core/token_store.dart';
@@ -40,7 +43,85 @@ Future<void> enterPin(WidgetTester tester, String pin) async {
   await tester.pumpAndSettle();
 }
 
+String passwordText(WidgetTester tester, String key) =>
+    tester.widget<TextField>(find.byKey(Key(key), skipOffstage: false)).controller!.text;
+
 void main() {
+  // Review follow-up: clearing the password must not stop password managers from saving it.
+  group('autofill completion', () {
+    final calls = <MethodCall>[];
+
+    Future<void> mountLogin(WidgetTester tester) async {
+      calls.clear();
+      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.textInput, (call) async {
+        calls.add(call);
+        return null;
+      });
+      addTearDown(() => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.textInput, null));
+      final controller = SessionController(FakeAccountsRepository(), localeStore: MemoryLocaleStore('en'));
+      await controller.start();
+      await tester.pumpWidget(MaterialApp(
+        locale: const Locale('en'),
+        localizationsDelegates: [AppLocalizations.delegate, ...GlobalMaterialLocalizations.delegates],
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: LoginScreen(controller: controller),
+      ));
+    }
+
+    List<bool?> finishes() =>
+        calls.where((c) => c.method == 'TextInput.finishAutofillContext').map((c) => c.arguments as bool?).toList();
+
+    testWidgets('a successful sign-in finishes the autofill context with shouldSave true, then clears the password', (tester) async {
+      await mountLogin(tester);
+      await signIn(tester);
+      expect(finishes(), [true], reason: calls.map((c) => c.method).join(','));
+      expect(passwordText(tester, 'login-password'), isEmpty);
+    });
+
+    testWidgets('a failed sign-in finishes the autofill context with shouldSave false and keeps the password', (tester) async {
+      await mountLogin(tester);
+      await signIn(tester, password: 'nope-nope-nope');
+      expect(finishes(), [false]);
+      expect(passwordText(tester, 'login-password'), 'nope-nope-nope');
+    });
+  });
+
+  // QA D10: the portal's semantics inputs kept the typed password after sign-in.
+  testWidgets('the password field is emptied after a successful sign-in even if the screen stays mounted', (tester) async {
+    final controller = SessionController(FakeAccountsRepository(), localeStore: MemoryLocaleStore('en'));
+    await controller.start();
+    await tester.pumpWidget(MaterialApp(
+      locale: const Locale('en'),
+      localizationsDelegates: [AppLocalizations.delegate, ...GlobalMaterialLocalizations.delegates],
+      supportedLocales: AppLocalizations.supportedLocales,
+      home: LoginScreen(controller: controller),
+    ));
+    await signIn(tester);
+    expect(controller.mode, SessionMode.parent);
+    expect(passwordText(tester, 'login-password'), isEmpty);
+    expect(find.text('parent@example.test'), findsOneWidget, reason: 'only the secret is cleared');
+  });
+
+  testWidgets('a failed sign-in keeps the password so it can be corrected; opening another route clears it', (tester) async {
+    await pump(tester, FakeAccountsRepository());
+    await signIn(tester, password: 'nope-nope-nope');
+    expect(passwordText(tester, 'login-password'), 'nope-nope-nope');
+    await tester.tap(find.byKey(const Key('forgot-password')));
+    await tester.pumpAndSettle();
+    expect(passwordText(tester, 'login-password'), isEmpty, reason: 'the sign-in route is covered by another route');
+    expect(find.byKey(const Key('forgot-submit')), findsOneWidget);
+  });
+
+  testWidgets('the registration and reset password fields are cleared when their route is covered', (tester) async {
+    await pump(tester, FakeAccountsRepository());
+    await tester.tap(find.text('Create account'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('reg-password')), 'Correct-Horse-9');
+    Navigator.of(tester.element(find.byKey(const Key('reg-password')))).push(MaterialPageRoute<void>(builder: (_) => const Scaffold(body: Text('other'))));
+    await tester.pumpAndSettle();
+    expect(passwordText(tester, 'reg-password'), isEmpty);
+  });
+
   testWidgets('shows the localised tagline in English and Macedonian', (tester) async {
     await pump(tester, FakeAccountsRepository());
     expect(find.text('Ask why. Find out because.'), findsOneWidget);
@@ -280,6 +361,33 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byIcon(Icons.delete));
     await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('confirm-delete-profile')));
+    await tester.pumpAndSettle();
+    expect(repo.profiles, isEmpty);
+  });
+
+  // QA D7 (decision paper DP-F01-D6-D7): documents the CURRENT behaviour. With a parent PIN set, entering Settings asks for
+  // it, but add / edit (incl. age band) / delete of a profile do not. If the founder decides to gate them, flip these asserts.
+  testWidgets('D7: with a PIN set, profile add, edit and delete open WITHOUT the parent gate (current behaviour)', (tester) async {
+    final repo = FakeAccountsRepository(pin: '4821');
+    await pump(tester, repo);
+    await signIn(tester);
+    await tester.tap(find.byKey(const Key('open-settings')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('pin-field')), findsOneWidget, reason: 'control: Settings is gated');
+    await tester.tap(find.byKey(const Key('pin-cancel')));
+    await tester.pumpAndSettle();
+
+    await addProfile(tester, 'Sunny'); // add: no gate
+    expect(find.byKey(const Key('pin-field')), findsNothing);
+    expect(repo.profiles, hasLength(1));
+    await tester.tap(find.byIcon(Icons.edit)); // edit (age band is editable here): no gate
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('pin-field')), findsNothing);
+    expect(find.byKey(const Key('profile-name')), findsOneWidget);
+    await tester.tap(find.byIcon(Icons.delete)); // delete: only a confirm dialog, no PIN
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('pin-field')), findsNothing);
     await tester.tap(find.byKey(const Key('confirm-delete-profile')));
     await tester.pumpAndSettle();
     expect(repo.profiles, isEmpty);
