@@ -88,6 +88,7 @@
   "cancelDeletion": "Откажи го бришењето на профилот",
   "cancelDeletionHelp": "Се премисли? Задржи го профилот ако си побарал бришење во последните 30 дена.",
   "cancelDeletionDone": "Готово. Ако имаше побарано бришење, тоа е откажано и профилот останува.",
+  "cancelDeletionScheduled": "Профилот е закажан за бришење на {date}. Допри за да го задржиш.",
   "exploreTitle": "Што сакаш да истражуваш?",
   "questionCount": "{count, plural, =1{1 прашање} other{{count} прашања}}",
   "noQuestionsInCategory": "Овде сè уште нема прашања.",

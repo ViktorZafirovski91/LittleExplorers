@@ -229,6 +229,50 @@ public sealed class F01Tests(IdentityApiFactory factory) : IClassFixture<Identit
         Assert.Null(user.DeletionRequestedAt);
     }
 
+    private sealed record StatusDto(bool EmailConfirmed, bool DeletionPending, DateTime? DeletionScheduledFor, bool PinSet);
+
+    [Fact] // account status: pending deletion yes/no, cancelled, pin set/unset, no PII
+    public async Task Account_status_reflects_deletion_and_pin_state_without_personal_data()
+    {
+        var (client, email) = await factory.SignedInParentAsync();
+        var fresh = await client.GetAsync($"{Base}/account/status");
+        Assert.Equal(HttpStatusCode.OK, fresh.StatusCode);
+        var body = await fresh.Content.ReadAsStringAsync();
+        Assert.DoesNotContain(email, body, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("\"id\"", body, StringComparison.OrdinalIgnoreCase);
+        var s = (await fresh.Content.ReadFromJsonAsync<StatusDto>())!;
+        Assert.True(s.EmailConfirmed);
+        Assert.False(s.DeletionPending);
+        Assert.Null(s.DeletionScheduledFor);
+        Assert.False(s.PinSet);
+
+        Assert.Equal(HttpStatusCode.NoContent, (await client.PutAsJsonAsync($"{Base}/family/pin", new { pin = "1234" })).StatusCode);
+        Assert.Equal(HttpStatusCode.Accepted, (await client.PostAsJsonAsync($"{Base}/family/delete", new { password = IdentityApiFactory.Password })).StatusCode);
+        s = (await client.GetFromJsonAsync<StatusDto>($"{Base}/account/status"))!;
+        Assert.True(s.PinSet);
+        Assert.True(s.DeletionPending);
+        Assert.NotNull(s.DeletionScheduledFor);
+        Assert.InRange(s.DeletionScheduledFor!.Value, DateTime.UtcNow.AddDays(29), DateTime.UtcNow.AddDays(31));
+
+        Assert.Equal(HttpStatusCode.NoContent, (await client.PostAsync($"{Base}/family/delete/cancel", null)).StatusCode);
+        s = (await client.GetFromJsonAsync<StatusDto>($"{Base}/account/status"))!;
+        Assert.False(s.DeletionPending);
+        Assert.Null(s.DeletionScheduledFor);
+    }
+
+    [Fact]
+    public async Task Account_status_is_per_user_and_requires_authentication()
+    {
+        Assert.Equal(HttpStatusCode.Unauthorized, (await factory.CreateClient().GetAsync($"{Base}/account/status")).StatusCode);
+        var (a, _) = await factory.SignedInParentAsync();
+        var (b, _) = await factory.SignedInParentAsync();
+        Assert.Equal(HttpStatusCode.Accepted, (await a.PostAsJsonAsync($"{Base}/family/delete", new { password = IdentityApiFactory.Password })).StatusCode);
+        Assert.True((await a.GetFromJsonAsync<StatusDto>($"{Base}/account/status"))!.DeletionPending);
+        Assert.False((await b.GetFromJsonAsync<StatusDto>($"{Base}/account/status"))!.DeletionPending);
+        // The factory database is shared: do not leave a pending deletion for the purge test to find.
+        Assert.Equal(HttpStatusCode.NoContent, (await a.PostAsync($"{Base}/family/delete/cancel", null)).StatusCode);
+    }
+
     [Fact] // review: changing the PIN needs the current PIN or the password
     public async Task Changing_an_existing_pin_requires_the_current_pin_or_password()
     {

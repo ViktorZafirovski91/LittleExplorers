@@ -22,6 +22,9 @@ abstract class AccountsRepository {
   Future<void> requestAccountDeletion(String password);
   Future<void> cancelAccountDeletion();
 
+  /// Whether a deletion is pending (and when it will happen). Throws [ApiException] when it cannot be read.
+  Future<AccountStatus> accountStatus();
+
   /// The family's data as readable, pretty-printed JSON (F01-R6).
   Future<String> exportFamilyData();
   Future<void> forgotPassword(String email);
@@ -149,6 +152,14 @@ class ApiAccountsRepository implements AccountsRepository {
   Future<void> cancelAccountDeletion() async {
     final r = await _call(() => _api.post('/family/delete/cancel'));
     if (!r.ok) throw _fail(r);
+  }
+
+  @override
+  Future<AccountStatus> accountStatus() async {
+    final r = await _call(() => _api.get('/account/status'));
+    if (!r.ok) throw _fail(r);
+    if (r.body is! Map<String, dynamic>) throw const ApiException(ApiFailure.unknown);
+    return AccountStatus.fromJson(r.body! as Map<String, dynamic>);
   }
 
   @override

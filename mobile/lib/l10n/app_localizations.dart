@@ -623,6 +623,12 @@ abstract class AppLocalizations {
   /// **'Done. If a deletion was pending, it is cancelled and your account stays.'**
   String get cancelDeletionDone;
 
+  /// No description provided for @cancelDeletionScheduled.
+  ///
+  /// In en, this message translates to:
+  /// **'Your account is scheduled to be deleted on {date}. Tap to keep it.'**
+  String cancelDeletionScheduled(DateTime date);
+
   /// No description provided for @exploreTitle.
   ///
   /// In en, this message translates to:

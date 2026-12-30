@@ -8,9 +8,35 @@ import 'session_controller.dart';
 import 'ui_helpers.dart';
 
 /// Parent settings. Reached only through the parent gate.
-class SettingsScreen extends StatelessWidget {
+class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key, required this.controller});
   final SessionController controller;
+
+  @override
+  State<SettingsScreen> createState() => _SettingsScreenState();
+}
+
+class _SettingsScreenState extends State<SettingsScreen> {
+  SessionController get controller => widget.controller;
+
+  /// Null until known, and when the call fails: the cancel action is then simply not offered.
+  AccountStatus? _status;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadStatus();
+  }
+
+  Future<void> _loadStatus() async {
+    AccountStatus? status;
+    try {
+      status = await controller.accountStatus();
+    } on ApiException {
+      status = null;
+    }
+    if (mounted) setState(() => _status = status);
+  }
 
   Future<String?> _ask(BuildContext context, String title, {required bool obscure, int? maxLength, TextInputType? type}) {
     final t = AppLocalizations.of(context)!;
@@ -35,15 +61,15 @@ class SettingsScreen extends StatelessWidget {
     final next = await _ask(context, t.createPin, obscure: true, maxLength: 4, type: TextInputType.number);
     if (next == null || !context.mounted) return;
     if (!isValidPin(next)) {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(t.pinInvalid)));
+      showNote(ScaffoldMessenger.of(context), t.pinInvalid);
       return;
     }
     try {
       await controller.setPin(next, currentPin: current);
-      if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(t.pinChanged)));
+      if (context.mounted) showNote(ScaffoldMessenger.of(context), t.pinChanged);
     } on ApiException catch (e) {
       if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.failure == ApiFailure.forbidden ? t.pinWrong : errorText(t, e))));
+        showNote(ScaffoldMessenger.of(context), e.failure == ApiFailure.forbidden ? t.pinWrong : errorText(t, e));
       }
     }
   }
@@ -74,10 +100,10 @@ class SettingsScreen extends StatelessWidget {
       await controller.deleteAccount(password);
       navigator.popUntil((r) => r.isFirst);
       // The root messenger outlives this screen, so the note is still shown on the sign-in screen.
-      messenger.showSnackBar(SnackBar(content: Text(t.accountDeletionRequested), duration: const Duration(seconds: 10)));
+      showNote(messenger, t.accountDeletionRequested, duration: const Duration(seconds: 10));
     } on ApiException catch (e) {
       if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.failure == ApiFailure.forbidden ? t.incorrectPassword : errorText(t, e))));
+        showNote(ScaffoldMessenger.of(context), e.failure == ApiFailure.forbidden ? t.incorrectPassword : errorText(t, e));
       }
     }
   }
@@ -87,9 +113,10 @@ class SettingsScreen extends StatelessWidget {
     final messenger = ScaffoldMessenger.of(context);
     try {
       await controller.cancelAccountDeletion();
-      messenger.showSnackBar(SnackBar(content: Text(t.cancelDeletionDone)));
+      showNote(messenger, t.cancelDeletionDone);
+      await _loadStatus();
     } on ApiException catch (e) {
-      messenger.showSnackBar(SnackBar(content: Text(errorText(t, e))));
+      showNote(messenger, errorText(t, e));
     }
   }
 
@@ -138,13 +165,14 @@ class SettingsScreen extends StatelessWidget {
           },
         ),
         ListTile(key: const Key('delete-account'), leading: const Icon(Icons.delete_forever), title: Text(t.deleteAccount), onTap: () => _deleteAccount(context)),
-        ListTile(
-          key: const Key('cancel-deletion'),
-          leading: const Icon(Icons.restore_from_trash),
-          title: Text(t.cancelDeletion),
-          subtitle: Text(t.cancelDeletionHelp),
-          onTap: () => _cancelDeletion(context),
-        ),
+        if (_status case AccountStatus(deletionPending: true, :final deletionScheduledFor))
+          ListTile(
+            key: const Key('cancel-deletion'),
+            leading: const Icon(Icons.restore_from_trash),
+            title: Text(t.cancelDeletion),
+            subtitle: Text(deletionScheduledFor == null ? t.cancelDeletionHelp : t.cancelDeletionScheduled(deletionScheduledFor)),
+            onTap: () => _cancelDeletion(context),
+          ),
       ]),
     );
   }

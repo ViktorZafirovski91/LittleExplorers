@@ -1,6 +1,6 @@
 // Manual live check of the F01 web portal (ADR-0014) with Playwright; not run in CI. Drives the real UI through the
 // Flutter semantics tree: register -> email link -> confirm -> sign in -> profile -> PIN -> export download ->
-// delete + cancel -> reload -> sign out -> forgot/reset link -> sign in. See SCAFFOLD.md "Web portal".
+// delete + cancel (Cancel only while pending) -> reload -> sign out -> forgot/reset link -> sign in. See SCAFFOLD.md "Web portal".
 //   OUTBOX=/tmp/le-outbox BASE=http://127.0.0.1:8090 NODE_PATH=$(npm root -g) node scripts/web_portal_e2e.js
 // The API must run with Identity__Email__OutboxPath=$OUTBOX and Identity__Email__WebBaseUrl=$BASE, behind scripts/serve_web_preview.mjs.
 const { chromium } = require('playwright');
@@ -21,6 +21,11 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   const step = async (name, fn) => { try { await fn(); log('OK  ', name); } catch (e) { log('FAIL', name, '\n', String(e.message).split('\n').slice(0,6).join('\n')); await snap('at failure: ' + name); throw e; } };
   const waitText = (t) => page.getByText(t).first().waitFor({ timeout: 15000 });
   const field = (name) => { const l = page.getByRole('textbox', { name }); return Object.assign(l, {}) ; };
+  // A goto that only changes the hash is a same-document navigation: the already-running app may or may not act on it,
+  // which made the reset-link step flaky. Leave the document first so the app always boots fresh on the link, then wait
+  // for the app to be interactive: network idle plus a landmark that proves the semantics tree is up. No fixed sleeps.
+  const reloadAndWait = async (ready) => { await page.reload(); await page.waitForLoadState('networkidle'); await ready.first().waitFor({ timeout: 20000 }); };
+  const gotoHash = async (url, ready) => { await page.goto('about:blank'); await page.goto(url, { waitUntil: 'load' }); await page.waitForLoadState('networkidle'); await ready.first().waitFor({ timeout: 20000 }); };
   const typeIn = async (name, text) => { await page.getByRole('textbox', { name }).click(); await sleep(150); await page.keyboard.press('Control+A'); await page.keyboard.type(text, { delay: 10 }); await sleep(100); };
   await step('load portal', async () => { await page.goto(BASE + '/'); await page.getByRole('button', { name: 'Sign in' }).first().waitFor({ timeout: 30000 }); });
   await snap('login');
@@ -41,7 +46,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     log('link:', link);
     if (!link || !link.includes('/#/confirm-email?userId=')) throw new Error('no web link in email');
   });
-  await step('open confirm link', async () => { await page.goto(link); await waitText('Email confirmed'); });
+  await step('open confirm link', async () => { await gotoHash(link, page.getByText('Email confirmed')); });
   await step('go to sign in + sign in', async () => {
     await page.getByRole('button', { name: 'Go to sign in' }).click();
     await typeIn('Email', email); await typeIn('Password', pw);
@@ -89,12 +94,14 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     await btn('Settings').waitFor({ timeout: 15000 });
     await btn('Settings').click();
     await pinStep('Enter your parent PIN', '4821');
+    // Cancel is offered only while a deletion is pending (GET /account/status), so waiting for it also proves that.
     await page.getByRole('button', { name: /Cancel account deletion/ }).click();
     await page.getByText(/it is cancelled/i).first().waitFor({ timeout: 8000 });
+    await page.getByRole('button', { name: /Cancel account deletion/ }).waitFor({ state: 'detached', timeout: 8000 });
     log('storage while signed in:', await page.evaluate(() => JSON.stringify(Object.keys(sessionStorage))));
-    await btn('Back').click(); await sleep(500);
-    await page.reload(); // refresh token in sessionStorage must restore the session without the access token
-    await btn('Settings').waitFor({ timeout: 20000 });
+    await btn('Back').click();
+    await btn('Settings').waitFor({ timeout: 10000 });
+    await reloadAndWait(btn('Settings')); // refresh token in sessionStorage must restore the session without the access token
     log('session restored after reload');
   });
   await step('sign out', async () => {
@@ -113,7 +120,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     }
     log('reset link:', rl.slice(0, 90));
     if (!rl.includes('/#/reset-password?email=')) throw new Error('bad reset link');
-    await page.goto(rl); await page.reload();
+    await gotoHash(rl, page.getByRole('textbox', { name: 'New password' }));
     await typeIn('New password', 'Another-Strong-Pass7'); await page.keyboard.press('Enter');
     await page.getByText(/Password changed/).first().waitFor({ timeout: 10000 });
     await btn('Go to sign in').click();

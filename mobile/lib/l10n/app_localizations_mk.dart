@@ -290,6 +290,14 @@ class AppLocalizationsMk extends AppLocalizations {
       'Готово. Ако имаше побарано бришење, тоа е откажано и профилот останува.';
 
   @override
+  String cancelDeletionScheduled(DateTime date) {
+    final intl.DateFormat dateDateFormat = intl.DateFormat.yMMMd(localeName);
+    final String dateString = dateDateFormat.format(date);
+
+    return 'Профилот е закажан за бришење на $dateString. Допри за да го задржиш.';
+  }
+
+  @override
   String get exploreTitle => 'Што сакаш да истражуваш?';
 
   @override

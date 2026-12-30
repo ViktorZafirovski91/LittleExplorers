@@ -30,11 +30,16 @@ String avatarName(AppLocalizations t, String key) => switch (key) {
 
 String languageName(AppLocalizations t, String code) => code == 'mk' ? t.languageMk : t.languageEn;
 
-void showError(BuildContext context, Object error) {
-  ScaffoldMessenger.of(context)
+/// Shows a short note, replacing any note still on screen. Without the dismiss, Material queues snackbars, so a
+/// long one ("Deletion requested", 10 s) would hold back the next note until it expires.
+void showNote(ScaffoldMessengerState messenger, String text, {Duration? duration}) {
+  messenger
     ..hideCurrentSnackBar()
-    ..showSnackBar(SnackBar(content: Text(errorText(AppLocalizations.of(context)!, error))));
+    ..showSnackBar(SnackBar(content: Text(text), duration: duration ?? const Duration(seconds: 4)));
 }
+
+void showError(BuildContext context, Object error) =>
+    showNote(ScaffoldMessenger.of(context), errorText(AppLocalizations.of(context)!, error));
 
 /// Error text announced by screen readers when it appears (also the browser's accessibility tree on web).
 class LiveError extends StatelessWidget {

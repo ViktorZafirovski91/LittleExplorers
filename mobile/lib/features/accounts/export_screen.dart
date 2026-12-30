@@ -41,13 +41,13 @@ class _ExportScreenState extends State<ExportScreen> {
     final t = AppLocalizations.of(context)!;
     final messenger = ScaffoldMessenger.of(context);
     await Clipboard.setData(ClipboardData(text: _data!));
-    messenger.showSnackBar(SnackBar(content: Text(t.exportDataCopied)));
+    showNote(messenger, t.exportDataCopied);
   }
 
   void _download() {
     final t = AppLocalizations.of(context)!;
     final ok = downloadTextFile('little-explorers-family-data.json', _data!);
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(ok ? t.exportDataDownloaded : t.genericError)));
+    showNote(ScaffoldMessenger.of(context), ok ? t.exportDataDownloaded : t.genericError);
   }
 
   @override
