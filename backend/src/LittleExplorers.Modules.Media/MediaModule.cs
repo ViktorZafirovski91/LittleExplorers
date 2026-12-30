@@ -54,6 +54,7 @@ public static class MediaModule
         {
             services.AddDbContext<MediaDb>(o => o.UseNpgsql(connection));
             services.AddScoped<MediaUploads>();
+            services.AddScoped<RightsReview>();
             services.AddScoped<IMediaAssetCatalog, MediaAssetCatalog>();
         }
         return services;

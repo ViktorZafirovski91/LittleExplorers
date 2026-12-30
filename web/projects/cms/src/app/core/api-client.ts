@@ -2,7 +2,7 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable, catchError, map, throwError } from 'rxjs';
 import {
-  Category, CategoryRequest, MediaAsset, MediaUploadRequest, CreateStaffRequest, CreatedStaff, GlossaryRequest, GlossaryTerm, Locale, Me, Question, QuestionFilter, QuestionRequest, QuestionSummary, Release,
+  Category, CategoryRequest, MediaAsset, MediaUploadRequest, RightsReview, CreateStaffRequest, CreatedStaff, GlossaryRequest, GlossaryTerm, Locale, Me, Question, QuestionFilter, QuestionRequest, QuestionSummary, Release,
   ReportAction, ReportDetail, ReportFilter, ReportSummary, Revision, Source, SourceRequest, TokenResponse, Translation, TranslationChecks, TranslationRequest,
 } from '../models';
 
@@ -86,6 +86,12 @@ export class ApiClient {
   // ---- media library (ADR-0012)
   mediaList(): Observable<MediaAsset[]> {
     return this.http.get<MediaAsset[]>(`${API}/cms/media`);
+  }
+  mediaRightsReview(withinDays: number): Observable<RightsReview> {
+    return this.http.get<RightsReview>(`${API}/cms/media/rights-review`, { params: { withinDays } });
+  }
+  withdrawMedia(id: string): Observable<MediaAsset> {
+    return this.http.post<MediaAsset>(`${API}/cms/media/${id}/withdraw`, {});
   }
   uploadMedia(req: MediaUploadRequest): Observable<MediaAsset> {
     return this.http.post<MediaAsset>(`${API}/cms/media`, req);

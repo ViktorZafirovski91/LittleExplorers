@@ -38,6 +38,9 @@ Viktor chose **hybrid, staged** (2026-12-23) and answered four of the eight ques
 - - Two or more art sources risk a visible style jump (mitigated by the style guide); budget and illustrator lead time are unknown; a CDN and object storage are needed (DP 03); one more dependency or a hand-written cache to maintain.
 - Rollback: the image field is optional in the release and the mobile widget falls back to the placeholder, so the feature can be switched off without breaking questions.
 
+## Implementation notes
+- **Rights/expiry review (F02-R6, built, not independently verified):** `GET /api/v1/cms/media/rights-review?withinDays=` (read policy; 1-365, default 60, else 400). Lists active assets that are `expired`, `expiring_soon` (expiry <= today + window, UTC date from `TimeProvider`), or `incomplete_rights` (commissioned/licensed missing author, licence, territory or agreement reference). Withdrawn assets are excluded; ordered by expiry date (no-expiry rows last); SQL filter, capped at 500 with a `truncated` flag; `daysLeft` is negative when expired. Read-only: publish rules are unchanged and "used by a published release" is not reported. No schema change. CMS: `/media/rights-review` (windows 30/60/90, Withdraw for write roles).
+
 ## Open questions for Viktor (not decided here)
 1. **Budget ceiling** (quotes come first; no spend before he approves one).
 2. **Licensing:** required licence terms (perpetual, region, apps, derivative crops), the legal reviewer, and confirmation (or not) of AI for published images.

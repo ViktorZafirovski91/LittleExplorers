@@ -16,6 +16,7 @@ export const routes: Routes = [
       { path: 'glossary', loadComponent: () => import('./pages/glossary.component').then((m) => m.GlossaryComponent), title: 'Glossary' },
       { path: 'categories', loadComponent: () => import('./pages/categories.component').then((m) => m.CategoriesComponent), title: 'Categories' },
       { path: 'media', loadComponent: () => import('./pages/media-library.component').then((m) => m.MediaLibraryComponent), title: 'Media library' },
+      { path: 'media/rights-review', loadComponent: () => import('./pages/rights-review.component').then((m) => m.RightsReviewComponent), title: 'Rights review' },
       { path: 'releases', loadComponent: () => import('./pages/releases.component').then((m) => m.ReleasesComponent), title: 'Releases' },
       { path: 'admin', canActivate: [adminGuard], loadComponent: () => import('./pages/admin.component').then((m) => m.AdminComponent), title: 'Staff accounts' },
     ],

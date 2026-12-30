@@ -1,5 +1,6 @@
 import { DatePipe } from '@angular/common';
 import { Component, OnInit, inject, signal } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { ApiClient } from '../core/api-client';
 import { AsyncState } from '../core/async-state';
@@ -31,10 +32,10 @@ export function toBase64(file: Blob): Promise<string> {
 @Component({
   selector: 'app-media-library',
   standalone: true,
-  imports: [ReactiveFormsModule, DatePipe, MediaInfoComponent],
+  imports: [ReactiveFormsModule, RouterLink, DatePipe, MediaInfoComponent],
   template: `
     <h1>Media library</h1>
-    <p class="muted">Images for questions and categories. Placeholder art is generated, never real art, and a release containing it is refused for production. Image previews are not shown here (metadata only).</p>
+    <p class="muted">Images for questions and categories. Placeholder art is generated, never real art, and a release containing it is refused for production. Image previews are not shown here (metadata only). <a routerLink="/media/rights-review">Rights review (expired and expiring images)</a></p>
     @if (message()) { <p [class]="messageIsError() ? 'error' : 'ok'" [attr.role]="messageIsError() ? 'alert' : 'status'">{{ message() }}</p> }
     @if (caps().write) {
       <section aria-labelledby="ph-h">

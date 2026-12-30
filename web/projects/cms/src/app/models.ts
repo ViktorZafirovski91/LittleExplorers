@@ -250,6 +250,21 @@ export interface MediaAsset {
   agreementRef: string | null;
   createdAt: string;
 }
+export type RightsFlag = 'expired' | 'expiring_soon' | 'incomplete_rights';
+export interface RightsReviewItem {
+  id: string;
+  hash: string;
+  sourceType: MediaSourceType;
+  author: string | null;
+  licence: string | null;
+  territory: string | null;
+  expiresOn: string | null;
+  agreementRef: string | null;
+  daysLeft: number | null; // negative when already expired
+  flag: RightsFlag;
+  missingFields: string[];
+}
+export interface RightsReview { today: string; withinDays: number; truncated: boolean; items: RightsReviewItem[] }
 export interface MediaUploadRequest {
   contentBase64: string;
   sourceType: MediaSourceType;
