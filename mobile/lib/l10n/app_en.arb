@@ -13,7 +13,7 @@
   "passwordHelp": "At least 10 characters with upper and lower case letters and a digit.",
   "acceptTerms": "I agree to the terms and privacy policy",
   "consentRequired": "Please accept the terms to continue.",
-  "registerDone": "Almost there! We sent you an email. Enter the details from it below to confirm your account.",
+  "registerDone": "Almost there! We sent you an email. Open the link in it to confirm your account, or enter the details from it below.",
   "accountId": "Account ID (from the email)",
   "confirmCode": "Confirmation code (from the email)",
   "confirm": "Confirm",
@@ -295,5 +295,19 @@
   },
   "dashboardLoadFailed": "This child's activity could not be loaded.",
   "dashboardAccountSection": "Account and data",
-  "dashboardAccountSettings": "Account settings and deletion"
+  "dashboardAccountSettings": "Account settings and deletion",
+  "confirmingEmail": "Confirming your email…",
+  "goToSignIn": "Go to sign in",
+  "linkIncomplete": "This link is incomplete. Open the link from the email again, or request a new one.",
+  "resetLinkIntro": "Choose a new password for {email}.",
+  "@resetLinkIntro": {
+    "placeholders": {
+      "email": {
+        "type": "String"
+      }
+    }
+  },
+  "exportDataDownload": "Download file",
+  "exportDataDownloaded": "Download started.",
+  "portalChildNote": "Learning for children happens in the mobile app. Here you manage the account and the child profiles."
 }

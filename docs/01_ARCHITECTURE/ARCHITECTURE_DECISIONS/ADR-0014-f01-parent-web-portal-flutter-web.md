@@ -41,5 +41,14 @@ Flutter web inside `mobile/` (Q1a); remove the Angular `portal` (Q2a); sessionSt
 4. ADR-0010 refresh-token rotation is done before the web launch (a launch prerequisite, not a prerequisite to building the screens).
 Still open: domain/subdomain and hosting of the web build (same-origin proxy preferred over CORS), and whether the portal later hosts F06 purchases.
 
+## Implementation notes (2026-12-30, built by the developer, not independently verified)
+- **Layout (Q1a):** same project, `kIsWeb && PORTAL` (default true) selects the portal (`isPortal` in `main.dart`); `--dart-define=PORTAL=false` keeps the old learning preview (P1). Child mode is not reachable on the portal (profile tile opens the editor; no dashboard). Deferred imports for child code were **not** done (bundle still carries it).
+- **Routing:** Flutter's default **hash strategy**, no server rewrite rules. Links: `/#/confirm-email?userId=&token=`, `/#/reset-password?email=&token=` (hash, so the token is not sent to servers or in `Referer`). `onGenerateInitialRoutes` maps them to landing screens; everything else opens the normal home. Manual codes remain on the mobile app path.
+- **Tokens (Q3a):** `WebTokenStore`: access token in memory, refresh token in sessionStorage (`le_refresh`), after a reload the access token is empty so the first call gets a 401 and `ApiClient` refreshes (seen live as one 401 per reload). Language choice in localStorage. No new package: storage and download use `dart:js_interop`. The first-launch language picker is skipped on the portal (browser language default, switch on the sign-in screen).
+- **Same origin:** the portal calls `Uri.base.origin`; dev proxy is the existing `scripts/serve_web_preview.mjs` (no new script). Headers/CSP: `docs/05_QUALITY/WEB_PORTAL_SECURITY_HEADERS.md`; CSP also as a meta tag; CI builds with `--no-web-resources-cdn --csp`. Flutter 3.50 has no `--web-renderer`; CanvasKit is bundled locally. Relaxation needed: `style-src 'unsafe-inline'` (Flutter inserts styles) and `'wasm-unsafe-eval'`.
+- **Backend (founder decision 3):** `Identity:Email:WebBaseUrl` adds the web link to the confirmation and reset emails; empty = no link; the text with `userId`/`code` stays for the app.
+- **Accessibility:** semantics tree on from start; errors are live regions; Enter submits sign-in/reset; verified with Playwright through ARIA roles. Not tested with a real screen reader.
+- **Open:** ADR-0010 rotation (launch prerequisite), Angular `portal` removal (separate PR), hosting/domain, bundle budget (CI only prints sizes), stale hidden `<input>` elements stay in the DOM after leaving a form (Flutter text-input host; not investigated), settings stay behind the parent PIN gate as on mobile, no account-status endpoint (Cancel always offered).
+
 ## Related
 F01 brief · ADR-0001, 0003, 0010, 0013 · SCAFFOLD.md · CODE_MAP.md

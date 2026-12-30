@@ -3,12 +3,12 @@
 | Path | What | Verify |
 |---|---|---|
 | `backend/` | ASP.NET Core 8 modular monolith (Api + 5 modules + SharedKernel), architecture tests forbid cross-module references | `cd backend && dotnet test` |
-| `web/` | Angular 18 workspace: `portal` (parent portal, SSR) and `cms` (content studio) | `cd web && npx ng test portal --no-watch` (set `CHROME_BIN`) |
+| `web/` | Angular 18 workspace: `portal` (placeholder; being replaced by the Flutter web portal, removal is a separate PR) and `cms` (content studio) | `cd web && npx ng test portal --no-watch` (set `CHROME_BIN`) |
 | `mobile/` | Flutter app with MK/EN localisation skeleton (ARB, F03) | `cd mobile && flutter analyze && flutter test` |
 | `docker-compose.yml` | Local PostgreSQL (needs `.env`, see `.env.example`) | `docker compose up -d` |
 
 The scaffold contains no business logic; features follow the approved briefs in `docs/02_FUNCTIONALITY/`.
-Not yet decided (see ADR-0001 / briefs): parent-portal stack (Angular vs Flutter Web).
+Parent portal: Flutter web inside `mobile/` ([ADR-0014](docs/01_ARCHITECTURE/ARCHITECTURE_DECISIONS/ADR-0014-f01-parent-web-portal-flutter-web.md)); hosting and domain are not decided.
 
 ## Run backend + app together locally (verified 2026-12-09)
 1. Database: `docker compose up -d` (or any PostgreSQL 16), then apply the migration:
@@ -20,10 +20,21 @@ Not yet decided (see ADR-0001 / briefs): parent-portal stack (Angular vs Flutter
    `LIVE_API=http://localhost:5000 LIVE_OUTBOX=/tmp/le-outbox flutter test test_live`
 5. CMS (Angular, `web/projects/cms`): the API has no CORS, so the dev server proxies `/api` to `http://localhost:5000` (`web/projects/cms/proxy.conf.json`, wired in `angular.json`). Create the first Admin by setting `Identity__BootstrapAdmin__Email` and `Identity__BootstrapAdmin__Password` (environment variables, not files) when starting the API, and apply the Content migration too (`ConnectionStrings__Content=... dotnet ef database update` in `backend/src/LittleExplorers.Modules.Content`). Then `cd web && npx ng serve cms` and open http://localhost:4200 (sign in as that Admin; create other staff on the Staff page). Tests: `cd web && CHROME_BIN=<chromium> npx ng test cms --watch=false --browsers=ChromeHeadlessCI` (the CI launcher in `web/karma.conf.js` adds `--no-sandbox`, needed when running as root).
 
-### Web preview (local testing only)
-A browser build of the mobile app for testing without a phone. It settles no portal, offline or hosting decision, and web storage is in memory (a reload re-downloads content and drops pending events). Start the API on `http://localhost:5000`, then:
+### Web portal (parent portal, ADR-0014)
+`flutter build web` produces the **parent portal**: account screens only (register, email-confirm and password-reset landing routes, sign-in/out, profiles, PIN, export download, deletion and cancel); no child mode. Build with `--dart-define=PORTAL=false` for the old local preview below, which keeps the learning screens on web.
+- URLs use Flutter's default **hash strategy** (no server rewrite rules needed): `/#/confirm-email?userId=..&token=..`, `/#/reset-password?email=..&token=..`. The backend writes these links into the confirmation and reset emails when `Identity__Email__WebBaseUrl` is set (e.g. `http://127.0.0.1:8080`; empty = no link, mobile code only; the `userId:`/`code:` lines stay in the text for the app).
+- The portal calls the origin that served it (`Uri.base.origin`); the API has no CORS, so serve it through the dev proxy `scripts/serve_web_preview.mjs`, which serves `mobile/build/web` and proxies `/api` to the API (same origin, no browser flags):
 ```
-cd mobile && flutter build web --release --no-web-resources-cdn --dart-define=API_BASE_URL=http://localhost:8080
+cd mobile && flutter build web --release --no-web-resources-cdn --csp
+Identity__Email__OutboxPath=/tmp/le-outbox Identity__Email__WebBaseUrl=http://127.0.0.1:8080 ...   # start the API as in step 2 above
+node scripts/serve_web_preview.mjs        # http://127.0.0.1:8080 -> /api to http://localhost:5000
+```
+Open the confirmation link from the file in the outbox. Tokens: access token in memory, refresh token in `sessionStorage` (`le_refresh`); `flutter_secure_storage` is not used on web. Live browser check: `OUTBOX=/tmp/le-outbox NODE_PATH=$(npm root -g) node scripts/web_portal_e2e.js` (Playwright, drives the semantics tree; manual, not in CI). Headers/CSP template for a host: `docs/05_QUALITY/WEB_PORTAL_SECURITY_HEADERS.md`.
+
+### Web preview (local testing only)
+A browser build of the mobile app **with child mode** for testing without a phone (`--dart-define=PORTAL=false`). It settles no offline or hosting decision, and web storage is in memory (a reload re-downloads content and drops pending events). Start the API on `http://localhost:5000`, then:
+```
+cd mobile && flutter build web --release --no-web-resources-cdn --dart-define=PORTAL=false --dart-define=API_BASE_URL=http://localhost:8080
 node scripts/serve_web_preview.mjs        # http://127.0.0.1:8080, proxies /api to API_TARGET (default http://localhost:5000); PORT overrides the port
 ```
 The script only binds to 127.0.0.1. Self-check: `node --test scripts/serve_web_preview.test.mjs`. It is a local tool: it forwards the Authorization header to API_TARGET, so keep API_TARGET on localhost, and do not expose the port.
@@ -52,4 +63,4 @@ Per-IP rate limits (content error reports, auth endpoints) use the client addres
 - The proxy and its address are not chosen yet (hosting is an open decision); this only provides the switch.
 
 ## CI (GitHub Actions)
-Workflows in `.github/workflows/` run on pull requests and pushes to `master`, using the same commands as above: `backend.yml` (`dotnet build` + `dotnet test`), `web.yml` (`ng build` and headless `ng test` for portal and cms), `mobile.yml` (`flutter analyze` + `flutter test` + `flutter build web`; `test_live` is not run, it needs a live API) and `duplication.yml` (`scripts/check_duplication.sh`). Each app workflow only triggers when its own folder changes.
+Workflows in `.github/workflows/` run on pull requests and pushes to `master`, using the same commands as above: `backend.yml` (`dotnet build` + `dotnet test`), `web.yml` (`ng build` and headless `ng test` for portal and cms), `mobile.yml` (`flutter analyze` + `flutter test` + `flutter build web`, plus a `build-web-portal` job: `--csp` build and bundle size; `test_live` is not run, it needs a live API) and `duplication.yml` (`scripts/check_duplication.sh`). Each app workflow only triggers when its own folder changes.

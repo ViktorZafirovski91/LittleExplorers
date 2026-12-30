@@ -53,7 +53,7 @@ class AppLocalizationsMk extends AppLocalizations {
 
   @override
   String get registerDone =>
-      'Скоро готово! Испративме е-порака. Внеси ги податоците од неа подолу за да го потврдиш профилот.';
+      'Скоро готово! Испративме е-порака. Отвори ја врската во неа за да го потврдиш профилот или внеси ги податоците од неа подолу.';
 
   @override
   String get accountId => 'ID на профилот (од е-пораката)';
@@ -612,4 +612,29 @@ class AppLocalizationsMk extends AppLocalizations {
 
   @override
   String get dashboardAccountSettings => 'Поставки на сметката и бришење';
+
+  @override
+  String get confirmingEmail => 'Ја потврдуваме твојата е-пошта…';
+
+  @override
+  String get goToSignIn => 'Оди на најава';
+
+  @override
+  String get linkIncomplete =>
+      'Оваа врска е нецелосна. Отвори ја врската од е-поштата повторно или побарај нова.';
+
+  @override
+  String resetLinkIntro(String email) {
+    return 'Избери нова лозинка за $email.';
+  }
+
+  @override
+  String get exportDataDownload => 'Преземи датотека';
+
+  @override
+  String get exportDataDownloaded => 'Преземањето започна.';
+
+  @override
+  String get portalChildNote =>
+      'Учењето за децата е во мобилната апликација. Тука ја управуваш сметката и детските профили.';
 }
