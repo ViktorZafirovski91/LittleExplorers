@@ -6,6 +6,9 @@ Apply the sections that fit the change. Mark each item Pass / Fail / N/A (why) /
 - [ ] Login, registration, reset and PIN verification are rate limited or locked out; the limit is configurable and covered by a test.
 - [ ] Registration and reset responses do not reveal whether an email exists (enumeration safety); tested.
 - [ ] Access tokens stay short-lived; refresh tokens are opaque, stored as SHA-256 only, single-use with reuse detection (ADR-0010 S1), re-checked against lockout/email confirmation on every refresh and capped at 20 live families per user; logout, password reset, deletion request and account purge revoke/delete every family and also change the security stamp. Any change to token lifetime or rotation is an ADR-level change.
+  - [x] S2 wired and tested with fakes (developer run): web portal tab ownership (`WebTokenStore` + `TabOwnership`, duplicated tab starts signed out, local clear only), refreshes under `RefreshLock`, landing routes unaffected (`mobile/test/portal/tab_startup_test.dart`).
+  - [x] Run live in headless Chromium against the real API (developer run, not independently verified): reload keeps session, sign-out revokes (old refresh token then 401), duplicated tab simulated by copying sessionStorage, CMS parallel 401s share one refresh.
+  - [ ] Only compile-checked or untested: the `navigator.locks` implementation in other browsers (Safari, Firefox), the browser's real "Duplicate tab" action, bfcache restores, reload racing the old page's lock release under load, `LegacyRefreshTickets` switch-off ~30 days after deploy.
 - [ ] Email confirmation is required before sign-in where ADR-0003 says so; the development email sender is registered only in Development and startup fails elsewhere.
 - [ ] Parent PIN: stored as a slow hash only, verified server-side, attempts limited, how a PIN change is protected is verified against ADR-0003 (current PIN or account password) and the code, not assumed.
 

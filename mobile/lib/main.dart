@@ -1,3 +1,5 @@
+import 'dart:math' show Random;
+
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/semantics.dart';
 import 'package:material_ui/material_ui.dart';
@@ -8,6 +10,7 @@ import 'core/locale_store.dart';
 import 'core/storage_factory.dart';
 import 'core/theme/app_theme.dart';
 import 'core/theme/font_licence.dart';
+import 'core/refresh_lock.dart';
 import 'core/token_store.dart';
 import 'core/web_storage.dart';
 import 'core/web_token_store.dart';
@@ -44,8 +47,17 @@ Future<void> main() async {
   // The browser calls the same origin that served the page (the host proxies /api); flutter_secure_storage is not used on web.
   if (isPortal) SemanticsBinding.instance.ensureSemantics(); // canvas UI: the accessibility tree stays on for the life of the page (handle never released)
   final String baseUrl = isPortal && !const bool.hasEnvironment('API_BASE_URL') ? Uri.base.origin : apiBaseUrl;
-  final TokenStore tokens = isPortal ? WebTokenStore(openSessionStorage()) : SecureTokenStore();
-  final api = ApiClient(baseUrl: baseUrl, tokens: tokens);
+  final TokenStore tokens;
+  if (isPortal) {
+    final session = openSessionStorage();
+    // Before anything reads the token: a duplicated tab (inherited sessionStorage) starts signed out, locally only.
+    await claimTabOrDiscardSession(TabOwnership(createTabLocks(), SessionTabIdStore(session), _newTabId), session);
+    tokens = WebTokenStore(session);
+  } else {
+    tokens = SecureTokenStore();
+  }
+  // Refreshes run under the cross-tab navigator.locks lock on web (createRefreshLock), in-process on phones.
+  final api = ApiClient(baseUrl: baseUrl, tokens: tokens, refreshLock: createRefreshLock());
   final controller = SessionController(ApiAccountsRepository(api, tokens),
       modeStore: isPortal ? MemoryModeStore() : SecureModeStore(),
       localeStore: isPortal ? WebLocaleStore(openLocalStorage()) : SecureLocaleStore(),
@@ -74,6 +86,8 @@ Future<void> main() async {
     child: WhyApp(controller: controller..start(), learning: learning, activity: activity, dashboard: isPortal ? null : dashboard, portal: isPortal),
   ));
 }
+
+String _newTabId() => '${DateTime.now().microsecondsSinceEpoch.toRadixString(36)}-${Random().nextInt(0x7fffffff).toRadixString(36)}';
 
 class WhyApp extends StatelessWidget {
   const WhyApp({super.key, required this.controller, required this.learning, required this.activity, this.dashboard, this.locale, this.portal = false});

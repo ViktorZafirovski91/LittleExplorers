@@ -1,4 +1,5 @@
 import 'key_value_store.dart';
+import 'refresh_lock.dart';
 import 'locale_store.dart';
 import 'token_store.dart';
 
@@ -41,4 +42,30 @@ class WebLocaleStore implements LocaleStore {
   Future<String?> read() async => _local.read('le_language');
   @override
   Future<void> write(String languageCode) async => _local.write('le_language', languageCode);
+}
+
+/// Keeps this tab's id in sessionStorage (copied with the rest when the browser duplicates a tab, which is what
+/// [TabOwnership] detects).
+class SessionTabIdStore implements TabIdStore {
+  SessionTabIdStore(this._session);
+  final KeyValueStore _session;
+  static const key = 'le_tab';
+  @override
+  String? read() {
+    final v = _session.read(key);
+    return v == null || v.isEmpty ? null : v;
+  }
+
+  @override
+  void write(String id) => _session.write(key, id);
+}
+
+/// Startup step for the web portal (ADR-0010 S2): claim this tab's id. A duplicated tab inherits the original's
+/// sessionStorage, including its single-use refresh token, so it must start signed out: the inherited token is removed
+/// locally only, never revoked on the server (the original tab still owns that session).
+/// Returns true if the tab kept its stored session.
+Future<bool> claimTabOrDiscardSession(TabOwnership ownership, KeyValueStore session) async {
+  final owns = await ownership.ownsStoredSession();
+  if (!owns) session.remove(WebTokenStore.refreshKey);
+  return owns;
 }
