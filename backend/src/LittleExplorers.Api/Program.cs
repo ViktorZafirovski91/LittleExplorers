@@ -21,6 +21,10 @@ builder.Services
 
 builder.Services.Configure<ForwardedHeadersOptions>(o => ForwardedHeadersConfig.Apply(o, builder.Configuration));
 
+// Minimal-API binding errors (400) answer like Production in Development too; the developer exception page would echo the
+// request headers, including Authorization (QA D6).
+builder.Services.Configure<Microsoft.AspNetCore.Routing.RouteHandlerOptions>(o => o.ThrowOnBadRequest = false);
+
 var app = builder.Build();
 
 if (app.Environment.IsDevelopment())

@@ -47,7 +47,7 @@ public static class ContentModule
 
         services.Configure<ReportOptions>(config.GetSection("Content:Reports"));
         var reports = config.GetSection("Content:Reports").Get<ReportOptions>() ?? new ReportOptions();
-        var partitionKeys = new ReportPartitionKeys();
+        var partitionKeys = new RateLimitPartitionKeys();
         services.AddRateLimiter(o =>
         {
             o.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
@@ -65,6 +65,7 @@ public static class ContentModule
         services.AddSingleton(new ReleaseSigner(config.GetSection("Content:Signing").Get<SigningOptions>() ?? new SigningOptions()));
         services.AddScoped<ReleasePublisher>();
         services.AddScoped<IMediaUsageReader, MediaUsageReader>();
+        services.AddScoped<IQuestionAccessReader, QuestionAccessReader>();
         // Default until F06 exists (nobody is premium unless configured). F06 swaps it with services.Replace(...).
         services.TryAddSingleton<IEntitlementReader, StubEntitlementReader>();
         return services;
