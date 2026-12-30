@@ -3,7 +3,7 @@
 | Path | What | Verify |
 |---|---|---|
 | `backend/` | ASP.NET Core 8 modular monolith (Api + 5 modules + SharedKernel), architecture tests forbid cross-module references | `cd backend && dotnet test` |
-| `web/` | Angular 18 workspace: `portal` (placeholder; being replaced by the Flutter web portal, removal is a separate PR) and `cms` (content studio) | `cd web && npx ng test portal --no-watch` (set `CHROME_BIN`) |
+| `web/` | Angular 18 workspace: `cms` (content studio); the former Angular `portal` was removed (ADR-0014, parent portal is Flutter web in `mobile/`) | `cd web && npx ng test cms --no-watch` (set `CHROME_BIN`) |
 | `mobile/` | Flutter app with MK/EN localisation skeleton (ARB, F03) | `cd mobile && flutter analyze && flutter test` |
 | `docker-compose.yml` | Local PostgreSQL (needs `.env`, see `.env.example`) | `docker compose up -d` |
 
@@ -63,4 +63,4 @@ Per-IP rate limits (content error reports, auth endpoints) use the client addres
 - The proxy and its address are not chosen yet (hosting is an open decision); this only provides the switch.
 
 ## CI (GitHub Actions)
-Workflows in `.github/workflows/` run on pull requests and pushes to `master`, using the same commands as above: `backend.yml` (`dotnet build` + `dotnet test`), `web.yml` (`ng build` and headless `ng test` for portal and cms), `mobile.yml` (`flutter analyze` + `flutter test` + `flutter build web`, plus a `build-web-portal` job: `--csp` build and bundle size; `test_live` is not run, it needs a live API) and `duplication.yml` (`scripts/check_duplication.sh`). Each app workflow only triggers when its own folder changes.
+Workflows in `.github/workflows/` run on pull requests and pushes to `master`, using the same commands as above: `backend.yml` (`dotnet build` + `dotnet test`), `web.yml` (`ng build cms` and headless `ng test cms`), `mobile.yml` (`flutter analyze` + `flutter test` + `flutter build web`, plus a `build-web-portal` job: `--csp` build and bundle size; `test_live` is not run, it needs a live API) and `duplication.yml` (`scripts/check_duplication.sh`). Each app workflow only triggers when its own folder changes.

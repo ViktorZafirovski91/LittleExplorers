@@ -60,6 +60,7 @@ F03 Language selection · F05 Parent dashboard · F06 Subscriptions · `../../05
 - Email confirmation on mobile asks the parent to paste the account ID and code from the email; replace with a deep link / returned token before release.
 - Web portal UI for F01 (R1-R5, R7): **built as Flutter web in `mobile/` (ADR-0014), not independently verified** (2026-12-30). Executed by the developer: widget tests at 360/768/1280 px, a Chromium run of the real build against the real API (register, email link, confirm, sign-in, profile, PIN, export download, deletion and cancel, reload, reset link). Not done: other browsers, screen-reader testing, hosting/domain, bundle budget, ADR-0010 refresh-token rotation (**launch prerequisite**), Angular `portal` removal (separate PR), child learning on web.
 - Data export (copy as text) and cancel-deletion now have mobile UI (see R6). Gaps: no account-status endpoint, so Cancel is always offered in Settings; no file save/share (needs a package decision).
+- The unused Angular `portal` placeholder was removed (ADR-0014); the web portal is Flutter web only.
 
 ## Open questions
 - Verifiable parental consent method per market (North Macedonia, EU, US) — needs legal advice.

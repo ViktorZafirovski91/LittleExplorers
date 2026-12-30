@@ -50,7 +50,6 @@ Hand-maintained index of reusable code. **Check it before creating anything new;
 ## Web (`web/`)
 | Name | Path | Purpose |
 |---|---|---|
-| `AppComponent` (portal) | `src/app/` | Placeholder shell; superseded by the Flutter web portal (ADR-0014), removal is a separate PR |
 | `AppComponent` (cms) | `projects/cms/src/app/` | CMS shell: nav by capability, signed-in user, sign out |
 | CMS API types | `projects/cms/src/app/models.ts` | Single file of API request/response types (until generated from OpenAPI) |
 | `ApiClient` (cms) | `projects/cms/src/app/core/api-client.ts` | The only place with API URLs; includes `me` (roles from `GET /auth/me`, mapped to capabilities in `SessionService`) |
