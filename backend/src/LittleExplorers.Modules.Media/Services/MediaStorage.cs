@@ -10,6 +10,15 @@ public sealed class MediaOptions
 
     /// <summary>Largest accepted file in bytes.</summary>
     public int MaxBytes { get; set; } = 5_000_000;
+
+    /// <summary>Cache lifetime of a public image (hash-named, so it never changes). A CDN honours this; withdrawing an asset needs a CDN purge on top.</summary>
+    public int PublicMaxAgeSeconds { get; set; } = 31_536_000;
+
+    /// <summary>Cache lifetime of a premium image, private to the signed-in family.</summary>
+    public int PremiumMaxAgeSeconds { get; set; } = 300;
+
+    /// <summary>Image fetches allowed per client address per minute (bytes endpoint only).</summary>
+    public int FetchRequestsPerMinute { get; set; } = 300;
 }
 
 /// <summary>Where image bytes live. Local disk now; object storage later (ADR-0012 I5) without touching callers.</summary>
