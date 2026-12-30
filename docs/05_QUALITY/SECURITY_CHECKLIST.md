@@ -5,7 +5,7 @@ Apply the sections that fit the change. Mark each item Pass / Fail / N/A (why) /
 - [ ] Passwords use the ASP.NET Identity hasher (standard slow hash); no custom crypto, no plaintext or reversible storage.
 - [ ] Login, registration, reset and PIN verification are rate limited or locked out; the limit is configurable and covered by a test.
 - [ ] Registration and reset responses do not reveal whether an email exists (enumeration safety); tested.
-- [ ] Access tokens stay short-lived; logout, password reset and deletion request revoke refresh tokens (security stamp). Any change to token lifetime or rotation is an ADR-level change.
+- [ ] Access tokens stay short-lived; refresh tokens are opaque, stored as SHA-256 only, single-use with reuse detection (ADR-0010 S1); logout, password reset, deletion request and account purge revoke/delete every family and also change the security stamp. Any change to token lifetime or rotation is an ADR-level change.
 - [ ] Email confirmation is required before sign-in where ADR-0003 says so; the development email sender is registered only in Development and startup fails elsewhere.
 - [ ] Parent PIN: stored as a slow hash only, verified server-side, attempts limited, how a PIN change is protected is verified against ADR-0003 (current PIN or account password) and the code, not assumed.
 
@@ -52,7 +52,7 @@ Apply the sections that fit the change. Mark each item Pass / Fail / N/A (why) /
 - [ ] No duplicate logging of the same error per layer.
 
 ## 9. Known accepted trade-offs (re-check, do not silently widen)
-CMS tokens in `sessionStorage`; refresh tokens not rotated on use; access tokens valid until expiry (15 min); release checksum is not tamper-proof without signature verification; role removal valid until token expiry; no staff list/disable endpoint; anonymous report spam bounded only by rate limits and collapse. A change that worsens one of these needs an ADR note.
+CMS tokens in `sessionStorage`; refresh tokens rotate on use (S1 backend done; clients S2 pending) but staff-disable revocation waits for the staff endpoint, and legacy stateless tickets are accepted once until `Identity:LegacyRefreshTickets` is turned off (about 30 days after deploy); access tokens valid until expiry (15 min); release checksum is not tamper-proof without signature verification; role removal valid until token expiry; no staff list/disable endpoint; anonymous report spam bounded only by rate limits and collapse. A change that worsens one of these needs an ADR note.
 
 ## 10. Reviewer sign-off
 - [ ] Sections 1-8 evaluated or marked N/A with reason.

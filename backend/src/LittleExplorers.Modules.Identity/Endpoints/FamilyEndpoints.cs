@@ -94,7 +94,7 @@ internal static class FamilyEndpoints
     }
 
     private static async Task<IResult> RequestDeletion(
-        DeleteAccountRequest req, ClaimsPrincipal principal, UserManager<FamilyAccount> users, TimeProvider clock)
+        DeleteAccountRequest req, ClaimsPrincipal principal, UserManager<FamilyAccount> users, RefreshTokenService refresh, TimeProvider clock, CancellationToken ct)
     {
         var user = await users.FindByIdAsync(FamilyId(principal).ToString());
         if (user is null || !await users.CheckPasswordAsync(user, req.Password))
@@ -102,6 +102,7 @@ internal static class FamilyEndpoints
         user.DeletionRequestedAt = clock.GetUtcNow();
         await users.UpdateAsync(user);
         await users.UpdateSecurityStampAsync(user); // revoke refresh tokens
+        await refresh.RevokeAllAsync(user.Id, ct);
         return Results.Accepted();
     }
 

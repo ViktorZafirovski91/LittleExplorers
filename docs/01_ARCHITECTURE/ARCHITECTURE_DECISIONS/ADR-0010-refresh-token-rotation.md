@@ -1,5 +1,5 @@
 # ADR-0010: Refresh-token rotation
-Status: **Proposed (founder decisions recorded 2026-12-30; approval pending merge)** (nothing here is implemented) · Date: 2026-12-15 · Deciders: Founder (Viktor)
+Status: **Proposed (founder decisions recorded 2026-12-30; approval pending merge)** (S1 backend implemented on branch `feature/token-rotation-backend`, see Implementation notes; S2 clients not started) · Date: 2026-12-15 · Deciders: Founder (Viktor)
 
 ## Context
 [ADR-0003](ADR-0003-f01-identity-and-family-model.md) accepted a 15-minute bearer access token and a 30-day refresh token that is **not rotated on use**; refresh tokens are revoked only by changing the security stamp (logout, password reset, deletion request). The trade-off is recorded in `docs/05_QUALITY/SECURITY_CHECKLIST.md` and `docs/06_PROJECT_TRACKING/DEFERRED_AND_POSTPONED.md` ("hardening before launch"), and the checklist says a change to token lifetime or rotation is ADR-level. The staff proposal (`docs/02_FUNCTIONALITY/F02_CONTENT_LIBRARY_CMS/STAFF_MANAGEMENT_PROPOSAL.md`, PR 69) shows the same exposure for disabled staff: up to 30 days of refresh unless the stamp changes.
@@ -38,6 +38,18 @@ Threat addressed: refresh-token theft (device backup, XSS in the CMS, malware) g
 ## Slices
 - **S1 backend + tests:** table, migration, issuance on login and refresh, family revocation, purge, flag, tests above.
 - **S2 client compatibility:** CMS `SessionService`/interceptor keeps one in-flight refresh and stores the new token before retrying; mobile `ApiClient` already shares one refresh (verify it persists the new token before retrying, and that a network error does not clear it); Flutter web `TokenStore` follows the same rule. Add client tests for parallel 401s.
+
+## Implementation notes (S1)
+Code: `Modules.Identity/Services/RefreshTokens.cs` (`RefreshTokenService`, `RefreshTokenOptions`), `Domain/Entities.cs` (`RefreshToken`), migration `AddRefreshToken`, `AuthEndpoints` (login/refresh build the unchanged `{tokenType, accessToken, expiresIn, refreshToken}` response themselves; the bearer handler no longer issues refresh tokens). Tests: `Identity.Tests/RefreshRotationTests.cs` (SQLite file DB in WAL mode, plus the same cases on PostgreSQL when `LE_TEST_PG` is set).
+Deviations and decisions beyond the text above:
+- **Extra columns:** `security_stamp` (stamp at issue; the refresh compares it with the account's current stamp, so any stamp change invalidates tokens, not only the paths that also call revoke) and `grace_replayed_at` (atomic "one grace sibling per parent": a conditional UPDATE on it, so two parallel replays cannot both get a sibling). Timestamps are UTC `DateTime` (not `DateTimeOffset`) so the single-use UPDATE compares in SQL on both PostgreSQL and SQLite. FK to `family_account` with cascade (same module).
+- **Parallel replays:** a second replay inside the grace revokes the family as written above, so 20 parallel refreshes with one token end with at most two 200s (winner + one sibling) and then a revoked family; clients must keep one in-flight refresh (S2).
+- **Logout / reset / deletion request** revoke all families of the user (the stamp change already signs out every device), not only the presented token's family. No logout body was added.
+- **Legacy tickets** (`Identity:LegacyRefreshTickets`, default true; optional `Identity:LegacyRefreshTicketsUntil` UTC cut-off): a valid, unexpired, stamp-matching stateless ticket is stored as an unused root row keyed by its hash and rotated normally. The unique hash index makes the exchange single-use; presenting the same ticket again is a grace replay or reuse, so an old ticket can never be exchanged twice. Set the flag to false (or `...Until`) about 30 days after deploy, when every old ticket has expired anyway. Flag off means legacy tickets are refused (401); stored tokens keep working. There is no switch back to stateless refresh.
+- **Purge:** the hourly `AccountPurgeService` also calls `RefreshTokenService.PurgeAsync` (rows expired or revoked longer ago than `Identity:RefreshPurgeRetentionDays`, default 7). Account purge deletes the user's rows.
+- **Options** (section `Identity`): `RefreshTokenDays` 30, `RefreshReuseGraceSeconds` 20, `RefreshPurgeRetentionDays` 7, `LegacyRefreshTickets`, `LegacyRefreshTicketsUntil`.
+- **Logging:** grace replay and reuse log row/family/user ids only; tokens, hashes and request bodies are never logged.
+- **Not done:** staff disable (no endpoint exists yet; call `RefreshTokenService.RevokeAllAsync` there), device list, parent email, cookies.
 
 ## Consequences
 + theft detection, family revocation, cleaner staff disable; - a table, a purge and a custom flow to own, refresh now writes to the database, and a client persistence bug can sign users out.
