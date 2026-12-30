@@ -75,7 +75,7 @@ class ResetPasswordLandingScreen extends StatefulWidget {
   State<ResetPasswordLandingScreen> createState() => _ResetPasswordLandingScreenState();
 }
 
-class _ResetPasswordLandingScreenState extends State<ResetPasswordLandingScreen> {
+class _ResetPasswordLandingScreenState extends State<ResetPasswordLandingScreen> with ClearSecretsOnLeave {
   final _password = TextEditingController();
   bool _busy = false;
   bool _done = false;
@@ -84,7 +84,11 @@ class _ResetPasswordLandingScreenState extends State<ResetPasswordLandingScreen>
   bool get _complete => (widget.email ?? '').isNotEmpty && (widget.token ?? '').isNotEmpty;
 
   @override
+  List<TextEditingController> get secretControllers => [_password];
+
+  @override
   void dispose() {
+    clearSecrets();
     _password.dispose();
     super.dispose();
   }
@@ -98,7 +102,10 @@ class _ResetPasswordLandingScreenState extends State<ResetPasswordLandingScreen>
     });
     try {
       await widget.controller.repository.resetPassword(email: widget.email!, code: widget.token!, newPassword: _password.text);
-      if (mounted) setState(() => _done = true);
+      if (mounted) {
+        clearSecrets();
+        setState(() => _done = true);
+      }
     } on ApiException catch (e) {
       if (mounted) setState(() => _error = e.failure == ApiFailure.network || e.failure == ApiFailure.rateLimited ? errorText(t, e) : t.resetFailed);
     } finally {
@@ -112,7 +119,8 @@ class _ResetPasswordLandingScreenState extends State<ResetPasswordLandingScreen>
     final errorColor = Theme.of(context).colorScheme.error;
     return Scaffold(
       appBar: AppBar(title: Text(t.resetPassword)),
-      body: ListView(padding: const EdgeInsets.all(24), children: [
+      body: AutofillGroup(
+        child: ListView(padding: const EdgeInsets.all(24), children: [
         if (!_complete)
           Semantics(liveRegion: true, child: Text(t.linkIncomplete, key: const Key('reset-incomplete'), style: TextStyle(color: errorColor)))
         else if (_done)
@@ -136,6 +144,7 @@ class _ResetPasswordLandingScreenState extends State<ResetPasswordLandingScreen>
         const SizedBox(height: 24),
         if (!_complete || _done) FilledButton(key: const Key('landing-home'), onPressed: () => _goHome(context), child: Text(t.goToSignIn)) else TextButton(key: const Key('landing-home'), onPressed: () => _goHome(context), child: Text(t.goToSignIn)),
       ]),
+      ),
     );
   }
 }

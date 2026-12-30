@@ -54,6 +54,10 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     await page.getByRole('button', { name: 'Add child' }).waitFor({ timeout: 15000 }).catch(async()=>{ await snap('after login'); throw new Error('no profiles screen'); });
   });
   const btn = (n, o={}) => page.getByRole('button', { name: n, ...o });
+  await step('no password left in the DOM after sign-in (QA D10)', async () => {
+    const left = await page.evaluate((secret) => [...document.querySelectorAll('input, textarea')].filter(i => (i.type === 'password' && i.value) || (i.value || '').includes(secret)).map(i => i.type), pw);
+    if (left.length) throw new Error('password still in DOM inputs: ' + JSON.stringify(left));
+  });
   await step('create profile', async () => {
     await btn('Add child profile').click();
     await typeIn('Nickname', 'Mila');
@@ -127,7 +131,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     await typeIn('Email', email); await typeIn('Password', 'Another-Strong-Pass7'); await page.keyboard.press('Enter');
     await btn('Settings').waitFor({ timeout: 15000 });
   });
-  await step('Macedonian + narrow viewport still usable', async () => {
+  await step('narrow viewport (360 px) still usable', async () => {
     await page.setViewportSize({ width: 360, height: 740 });
     await sleep(500);
     await btn('Add child profile').waitFor({ timeout: 5000 });

@@ -26,6 +26,8 @@ public sealed record PinRequest(string Pin);
 
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record AccountStatusResponse(bool EmailConfirmed, bool DeletionPending, DateTime? DeletionScheduledFor, bool PinSet);
+
+[JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record SetPinRequest(string Pin, string? CurrentPin, string? CurrentPassword);
 
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]

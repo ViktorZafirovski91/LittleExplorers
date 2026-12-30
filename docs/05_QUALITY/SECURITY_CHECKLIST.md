@@ -55,7 +55,7 @@ Apply the sections that fit the change. Mark each item Pass / Fail / N/A (why) /
 - [ ] No duplicate logging of the same error per layer.
 
 ## 9. Known accepted trade-offs (re-check, do not silently widen)
-CMS tokens in `sessionStorage`; refresh tokens rotate on use (S1 backend done; clients S2 pending) but staff-disable revocation waits for the staff endpoint, and legacy stateless tickets are accepted once until `Identity:LegacyRefreshTickets` is turned off (about 30 days after deploy); access tokens valid until expiry (15 min); release checksum is not tamper-proof without signature verification; role removal valid until token expiry; no staff list/disable endpoint; anonymous report spam bounded only by rate limits and collapse. A change that worsens one of these needs an ADR note.
+CMS tokens in `sessionStorage`; refresh tokens rotate on use (ADR-0010: S1 backend and S2 clients, CMS, mobile and web portal, done) but staff-disable revocation waits for the staff endpoint, and legacy stateless tickets are accepted once until `Identity:LegacyRefreshTickets` is turned off (about 30 days after deploy); access tokens valid until expiry (15 min); release checksum is not tamper-proof without signature verification; role removal valid until token expiry; no staff list/disable endpoint; anonymous report spam bounded only by rate limits and collapse. A change that worsens one of these needs an ADR note.
 
 ## 10. Reviewer sign-off
 - [ ] Sections 1-8 evaluated or marked N/A with reason.

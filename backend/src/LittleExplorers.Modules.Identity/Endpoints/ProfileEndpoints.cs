@@ -21,7 +21,7 @@ internal static class ProfileEndpoints
 
     public static void Map(IEndpointRouteBuilder routes)
     {
-        var g = routes.MapGroup("/profiles").RequireAuthorization();
+        var g = routes.MapGroup("/profiles").RequireAuthorization().WithAccountBodyLimit();
         g.MapGet("/", List);
         g.MapPost("/", Create);
         g.MapPut("/{id:guid}", Update);

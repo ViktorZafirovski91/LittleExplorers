@@ -25,7 +25,7 @@ class AppLocalizationsMk extends AppLocalizations {
   String get signIn => 'Најави се';
 
   @override
-  String get createAccount => 'Создај профил';
+  String get createAccount => 'Создај сметка';
 
   @override
   String get signOut => 'Одјави се';

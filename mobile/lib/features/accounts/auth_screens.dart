@@ -17,14 +17,18 @@ class LoginScreen extends StatefulWidget {
   State<LoginScreen> createState() => _LoginScreenState();
 }
 
-class _LoginScreenState extends State<LoginScreen> {
+class _LoginScreenState extends State<LoginScreen> with ClearSecretsOnLeave {
   final _email = TextEditingController();
   final _password = TextEditingController();
   bool _busy = false;
   String? _error;
 
   @override
+  List<TextEditingController> get secretControllers => [_password];
+
+  @override
   void dispose() {
+    clearSecrets();
     _email.dispose();
     _password.dispose();
     super.dispose();
@@ -38,6 +42,7 @@ class _LoginScreenState extends State<LoginScreen> {
     });
     try {
       await widget.controller.signIn(_email.text.trim(), _password.text);
+      if (mounted) clearSecrets();
     } on ApiException catch (e) {
       if (mounted) setState(() => _error = e.failure == ApiFailure.unauthorized ? t.signInFailed : errorText(t, e));
     } finally {
@@ -57,7 +62,8 @@ class _LoginScreenState extends State<LoginScreen> {
           onPressed: () => showLanguageDialog(context, widget.controller),
         ),
       ]),
-      body: ListView(padding: const EdgeInsets.all(24), children: [
+      body: AutofillGroup(
+        child: ListView(padding: const EdgeInsets.all(24), children: [
         Text(t.tagline, style: Theme.of(context).textTheme.titleMedium),
         const SizedBox(height: 24),
         TextField(
@@ -89,6 +95,7 @@ class _LoginScreenState extends State<LoginScreen> {
           child: Text(t.forgotPassword),
         ),
       ]),
+      ),
     );
   }
 }
@@ -101,7 +108,7 @@ class RegisterScreen extends StatefulWidget {
   State<RegisterScreen> createState() => _RegisterScreenState();
 }
 
-class _RegisterScreenState extends State<RegisterScreen> {
+class _RegisterScreenState extends State<RegisterScreen> with ClearSecretsOnLeave {
   final _email = TextEditingController();
   final _password = TextEditingController();
   final _userId = TextEditingController();
@@ -112,7 +119,11 @@ class _RegisterScreenState extends State<RegisterScreen> {
   String? _error;
 
   @override
+  List<TextEditingController> get secretControllers => [_password];
+
+  @override
   void dispose() {
+    clearSecrets();
     _email.dispose();
     _password.dispose();
     _userId.dispose();
@@ -133,7 +144,10 @@ class _RegisterScreenState extends State<RegisterScreen> {
     try {
       await widget.controller.repository
           .register(email: _email.text.trim(), password: _password.text, policyVersion: policyVersion);
-      if (mounted) setState(() => _registered = true);
+      if (mounted) {
+        clearSecrets();
+        setState(() => _registered = true);
+      }
     } on ApiException catch (e) {
       if (mounted) setState(() => _error = e.failure == ApiFailure.validation ? _validationText(t, e) : errorText(t, e));
     } finally {
@@ -171,7 +185,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
     final t = AppLocalizations.of(context)!;
     return Scaffold(
       appBar: AppBar(title: Text(t.createAccount)),
-      body: ListView(padding: const EdgeInsets.all(24), children: [
+      body: AutofillGroup(
+        child: ListView(padding: const EdgeInsets.all(24), children: [
         if (!_registered) ...[
           TextField(key: const Key('reg-email'), controller: _email, keyboardType: TextInputType.emailAddress, autofillHints: const [AutofillHints.email], decoration: InputDecoration(labelText: t.email)),
           TextField(key: const Key('reg-password'), controller: _password, obscureText: true, autofillHints: const [AutofillHints.newPassword], decoration: InputDecoration(labelText: t.password, helperText: t.passwordHelp, helperMaxLines: 2)),
@@ -195,6 +210,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
           FilledButton(key: const Key('confirm-submit'), onPressed: _busy ? null : _confirm, child: Text(t.confirm)),
         ],
       ]),
+      ),
     );
   }
 }
@@ -208,7 +224,7 @@ class ForgotPasswordScreen extends StatefulWidget {
   State<ForgotPasswordScreen> createState() => _ForgotPasswordScreenState();
 }
 
-class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
+class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> with ClearSecretsOnLeave {
   final _email = TextEditingController();
   final _code = TextEditingController();
   final _password = TextEditingController();
@@ -217,7 +233,11 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
   String? _error;
 
   @override
+  List<TextEditingController> get secretControllers => [_password];
+
+  @override
   void dispose() {
+    clearSecrets();
     _email.dispose();
     _code.dispose();
     _password.dispose();
@@ -244,7 +264,8 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
     final repo = widget.controller.repository;
     return Scaffold(
       appBar: AppBar(title: Text(t.forgotPassword)),
-      body: ListView(padding: const EdgeInsets.all(24), children: [
+      body: AutofillGroup(
+        child: ListView(padding: const EdgeInsets.all(24), children: [
         if (!_sent) ...[
           Text(t.forgotPasswordHelp),
           TextField(key: const Key('forgot-email'), controller: _email, keyboardType: TextInputType.emailAddress, decoration: InputDecoration(labelText: t.email)),
@@ -269,6 +290,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
             onPressed: _busy ? null : () => _run(() async {
                   await repo.resetPassword(email: _email.text.trim(), code: _code.text.trim(), newPassword: _password.text);
                   if (!context.mounted) return;
+                  clearSecrets();
                   showNote(ScaffoldMessenger.of(context), t.passwordResetDone);
                   Navigator.of(context).pop();
                 }, t, failText: t.resetFailed),
@@ -276,6 +298,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
           ),
         ],
       ]),
+      ),
     );
   }
 }

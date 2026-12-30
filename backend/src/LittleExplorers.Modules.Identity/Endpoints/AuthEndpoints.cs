@@ -20,10 +20,13 @@ namespace LittleExplorers.Modules.Identity.Endpoints;
 internal static class AuthEndpoints
 {
     private const string ConsentType = "terms_privacy";
+    // Column sizes (family_account.Email, consent_record.PolicyVersion): longer values would be a 500 and, for the version, an account without a consent record.
+    private const int MaxEmailLength = 256;
+    private const int MaxPolicyVersionLength = 32;
 
     public static void Map(IEndpointRouteBuilder routes)
     {
-        var g = routes.MapGroup("/auth").RequireRateLimiting(IdentityModule.AuthRateLimitPolicy);
+        var g = routes.MapGroup("/auth").RequireRateLimiting(IdentityModule.AuthRateLimitPolicy).WithAccountBodyLimit();
         g.MapPost("/register", Register);
         g.MapPost("/confirm-email", ConfirmEmail);
         g.MapPost("/login", Login);
@@ -44,13 +47,15 @@ internal static class AuthEndpoints
 
     // Same 202 response whether or not the email is already registered (no account enumeration).
     private static async Task<IResult> Register(
-        RegisterRequest req, UserManager<FamilyAccount> users, IdentityDb db, IEmailSender email, IOptions<EmailOptions> emailOptions, TimeProvider clock, CancellationToken ct)
+        RegisterRequest req, UserManager<FamilyAccount> users, IdentityDb db, IEmailSender email, IOptions<EmailOptions> emailOptions, IPasswordTimingEqualizer timing, TimeProvider clock, CancellationToken ct)
     {
         if (Problems.AnyBlank(req.Password))
             return Problems.Validation("password", "Password is required.");
         if (string.IsNullOrWhiteSpace(req.Email) || !req.Email.Contains('@', StringComparison.Ordinal))
             return Problems.Validation("email", "A valid email is required.");
-        if (!req.AcceptTerms || string.IsNullOrWhiteSpace(req.PolicyVersion))
+        if (req.Email.Length > MaxEmailLength)
+            return Problems.Validation("email", "A valid email is required.");
+        if (!req.AcceptTerms || string.IsNullOrWhiteSpace(req.PolicyVersion) || req.PolicyVersion.Length > MaxPolicyVersionLength)
             return Problems.Validation("acceptTerms", "Terms and privacy policy must be accepted.");
 
         var candidate = new FamilyAccount { UserName = req.Email, Email = req.Email };
@@ -66,6 +71,7 @@ internal static class AuthEndpoints
         var existing = await users.FindByEmailAsync(req.Email);
         if (existing is not null)
         {
+            timing.Spend(req.Password); // the new-account path hashes the password; do the same work here (QA D4)
             if (!existing.EmailConfirmed)
                 await SendConfirmation(existing, users, email, emailOptions.Value, ct);
             else
@@ -111,13 +117,16 @@ internal static class AuthEndpoints
 
     private static async Task<IResult> Login(
         LoginRequest req, UserManager<FamilyAccount> users, SignInManager<FamilyAccount> signIn, RefreshTokenService refresh,
-        IOptionsMonitor<BearerTokenOptions> bearer, TimeProvider clock, CancellationToken ct)
+        IOptionsMonitor<BearerTokenOptions> bearer, IPasswordTimingEqualizer timing, TimeProvider clock, CancellationToken ct)
     {
         // One generic failure for wrong password, unknown email, unconfirmed email and lockout.
         var failed = Results.Problem("Sign-in failed.", statusCode: StatusCodes.Status401Unauthorized);
         if (Problems.AnyBlank(req.Email, req.Password)) return failed;
         var user = await users.FindByNameAsync(req.Email);
-        if (user is null || !(await signIn.CheckPasswordSignInAsync(user, req.Password, lockoutOnFailure: true)).Succeeded) return failed;
+        if (user is null) { timing.Spend(req.Password); return failed; } // same work as a real check (QA D4)
+        var check = await signIn.CheckPasswordSignInAsync(user, req.Password, lockoutOnFailure: true);
+        if (check.IsNotAllowed || check.IsLockedOut) timing.Spend(req.Password); // Identity skips the hash for these
+        if (!check.Succeeded) return failed;
         return await TokenResponse(user, await refresh.StartFamilyAsync(user, ct), signIn, bearer, clock);
     }
 
@@ -166,7 +175,8 @@ internal static class AuthEndpoints
         if (Problems.AnyBlank(req.Email, req.Code, req.NewPassword)) return Results.BadRequest();
         var user = await users.FindByEmailAsync(req.Email);
         var token = Decode(req.Code);
-        if (user is null || token is null) return Results.BadRequest();
+        // An unknown email answers exactly like a known email with a wrong code, so the endpoint cannot be used to find accounts.
+        if (user is null || token is null) return Problems.Validation("password", "Invalid token.");
         var result = await users.ResetPasswordAsync(user, token, req.NewPassword);
         if (!result.Succeeded)
             return Problems.Validation("password", [.. result.Errors.Select(e => e.Description)]);

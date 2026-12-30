@@ -16,15 +16,27 @@ internal static class FamilyEndpoints
 {
     public static void Map(IEndpointRouteBuilder routes)
     {
-        var g = routes.MapGroup("/family").RequireAuthorization();
-        g.MapPut("/pin", SetPin);
+        var g = routes.MapGroup("/family").RequireAuthorization().WithAccountBodyLimit();
+        // The two endpoints that re-check the password take a per-account rate limit on top of the failed-attempt lockout (QA D5).
+        g.MapPut("/pin", SetPin).RequireRateLimiting(IdentityModule.SensitiveRateLimitPolicy);
         g.MapPost("/pin/verify", VerifyPin).RequireRateLimiting(IdentityModule.AuthRateLimitPolicy);
         g.MapGet("/export", Export);
-        g.MapPost("/delete", RequestDeletion);
+        g.MapPost("/delete", RequestDeletion).RequireRateLimiting(IdentityModule.SensitiveRateLimitPolicy);
         g.MapPost("/delete/cancel", CancelDeletion);
         // Non-sensitive state clients need to decide what to offer (e.g. "Cancel deletion" only when pending).
         routes.MapGet("/account/status", Status).RequireAuthorization().RequireRateLimiting(IdentityModule.AuthRateLimitPolicy);
     }
+
+    // Password re-check for a signed-in session: same failed-attempt counter and lockout as sign-in, so a stolen access token
+    // cannot be used to guess the password (QA D5). Locked = the account is locked out (shared with login).
+    private static async Task<(bool Ok, bool Locked)> CheckPasswordAsync(FamilyAccount user, string? password, SignInManager<FamilyAccount> signIn)
+    {
+        if (string.IsNullOrEmpty(password)) return (false, false);
+        var r = await signIn.CheckPasswordSignInAsync(user, password, lockoutOnFailure: true);
+        return (r.Succeeded, r.IsLockedOut);
+    }
+
+    private static IResult TooManyAttempts() => Results.Problem("Too many attempts. Try later.", statusCode: StatusCodes.Status429TooManyRequests);
 
     private static async Task<IResult> Status(ClaimsPrincipal principal, IdentityDb db, IOptions<FamilyOptions> options)
     {
@@ -44,7 +56,7 @@ internal static class FamilyEndpoints
     // so a child on a signed-in device cannot reset the parent gate.
     private static async Task<IResult> SetPin(
         SetPinRequest req, ClaimsPrincipal principal, IdentityDb db, IPasswordHasher<FamilyAccount> hasher,
-        UserManager<FamilyAccount> users)
+        SignInManager<FamilyAccount> signIn, IOptions<FamilyOptions> options, TimeProvider clock)
     {
         if (req.Pin is not { Length: 4 } || !req.Pin.All(char.IsAsciiDigit))
             return Problems.Validation("pin", "PIN must be exactly 4 digits.");
@@ -52,10 +64,27 @@ internal static class FamilyEndpoints
         if (user is null) return Results.Unauthorized();
         if (user.PinHash is not null)
         {
-            var proved =
-                (!string.IsNullOrEmpty(req.CurrentPassword) && await users.CheckPasswordAsync(user, req.CurrentPassword))
-                || (!string.IsNullOrEmpty(req.CurrentPin)
-                    && hasher.VerifyHashedPassword(user, user.PinHash, req.CurrentPin) != PasswordVerificationResult.Failed);
+            var now = clock.GetUtcNow();
+            // The current PIN is a guessable 4-digit secret: it shares the verify endpoint's attempt counter and lock,
+            // otherwise this endpoint would be an unlimited oracle that also ignores a lock set by /pin/verify.
+            if (user.PinLockedUntil > now) return Results.Problem("Too many attempts. Try later.", statusCode: StatusCodes.Status429TooManyRequests);
+            var (proved, locked) = await CheckPasswordAsync(user, req.CurrentPassword, signIn);
+            if (locked) return TooManyAttempts();
+            if (!proved && !string.IsNullOrEmpty(req.CurrentPin))
+            {
+                proved = hasher.VerifyHashedPassword(user, user.PinHash, req.CurrentPin) != PasswordVerificationResult.Failed;
+                if (!proved)
+                {
+                    if (++user.PinFailedCount >= options.Value.PinMaxAttempts)
+                    {
+                        user.PinFailedCount = 0;
+                        user.PinLockedUntil = now.AddMinutes(options.Value.PinLockMinutes);
+                    }
+                    user.ConcurrencyStamp = Guid.NewGuid().ToString(); // parallel guesses conflict instead of bypassing the limit
+                    try { await db.SaveChangesAsync(); }
+                    catch (DbUpdateConcurrencyException) { return Results.Problem("Try again.", statusCode: StatusCodes.Status429TooManyRequests); }
+                }
+            }
             if (!proved) return Results.Problem("Current PIN or password required.", statusCode: StatusCodes.Status403Forbidden);
         }
         user.PinHash = hasher.HashPassword(user, req.Pin);
@@ -107,11 +136,14 @@ internal static class FamilyEndpoints
     }
 
     private static async Task<IResult> RequestDeletion(
-        DeleteAccountRequest req, ClaimsPrincipal principal, UserManager<FamilyAccount> users, RefreshTokenService refresh, TimeProvider clock, CancellationToken ct)
+        DeleteAccountRequest req, ClaimsPrincipal principal, UserManager<FamilyAccount> users, SignInManager<FamilyAccount> signIn,
+        RefreshTokenService refresh, TimeProvider clock, CancellationToken ct)
     {
         var user = await users.FindByIdAsync(FamilyId(principal).ToString());
-        if (user is null || !await users.CheckPasswordAsync(user, req.Password))
-            return Results.Problem("Password incorrect.", statusCode: StatusCodes.Status403Forbidden);
+        if (user is null) return Results.Problem("Password incorrect.", statusCode: StatusCodes.Status403Forbidden);
+        var (ok, locked) = await CheckPasswordAsync(user, req.Password, signIn);
+        if (locked) return TooManyAttempts();
+        if (!ok) return Results.Problem("Password incorrect.", statusCode: StatusCodes.Status403Forbidden);
         user.DeletionRequestedAt = clock.GetUtcNow();
         await users.UpdateAsync(user);
         await users.UpdateSecurityStampAsync(user); // revoke refresh tokens

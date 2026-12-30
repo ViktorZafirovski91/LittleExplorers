@@ -50,3 +50,23 @@ class LiveError extends StatelessWidget {
   Widget build(BuildContext context) =>
       Semantics(liveRegion: true, child: Text(text, style: TextStyle(color: Theme.of(context).colorScheme.error)));
 }
+
+/// Keeps passwords out of form state that outlives the action (QA D10): the portal's hidden semantics inputs
+/// otherwise keep showing the typed password after sign-in. Call [clearSecrets] after success, before leaving, and
+/// before disposing the controllers; a route pushed over this screen clears them too.
+mixin ClearSecretsOnLeave<T extends StatefulWidget> on State<T> {
+  /// The controllers holding passwords or other secrets of this form.
+  List<TextEditingController> get secretControllers;
+
+  void clearSecrets() {
+    for (final c in secretControllers) {
+      if (c.text.isNotEmpty) c.clear();
+    }
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (ModalRoute.of(context)?.isCurrent == false) clearSecrets();
+  }
+}
