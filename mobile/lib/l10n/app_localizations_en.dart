@@ -103,6 +103,30 @@ class AppLocalizationsEn extends AppLocalizations {
   String get avatar => 'Avatar';
 
   @override
+  String get avatarFox => 'Fox';
+
+  @override
+  String get avatarOwl => 'Owl';
+
+  @override
+  String get avatarBear => 'Bear';
+
+  @override
+  String get avatarCat => 'Cat';
+
+  @override
+  String get avatarDog => 'Dog';
+
+  @override
+  String get avatarPanda => 'Panda';
+
+  @override
+  String get avatarLion => 'Lion';
+
+  @override
+  String get avatarFrog => 'Frog';
+
+  @override
   String get ageBand => 'Age';
 
   @override

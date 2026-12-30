@@ -37,6 +37,7 @@ public sealed class ContentDb(DbContextOptions<ContentDb> options) : DbContext(o
             e.HasKey(x => new { x.CategoryId, x.Locale });
             e.Property(x => x.Locale).HasMaxLength(8);
             e.Property(x => x.Name).HasMaxLength(100);
+            e.Property(x => x.ImageAlt).HasMaxLength(200);
             e.HasOne<Category>().WithMany().HasForeignKey(x => x.CategoryId).OnDelete(DeleteBehavior.Cascade);
         });
         modelBuilder.Entity<Question>(e =>
@@ -59,6 +60,8 @@ public sealed class ContentDb(DbContextOptions<ContentDb> options) : DbContext(o
             e.Property(x => x.Level8To10).HasMaxLength(2000);
             e.Property(x => x.Level11To12).HasMaxLength(2000);
             e.Property(x => x.LearningObjective).HasMaxLength(500);
+            e.Property(x => x.ImageAlt).HasMaxLength(200);
+            e.Property(x => x.ImageCaption).HasMaxLength(300);
             e.Property(x => x.Method).HasMaxLength(16);
             e.Property(x => x.Engine).HasMaxLength(64);
             e.Property(x => x.AuthorName).HasMaxLength(256);
