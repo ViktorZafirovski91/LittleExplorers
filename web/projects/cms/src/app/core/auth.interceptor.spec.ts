@@ -4,7 +4,7 @@ import { TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
 import { ProbeError } from './api-client';
 import { authInterceptor } from './auth.interceptor';
-import { STORAGE_KEY, SessionService, capabilitiesOf } from './session.service';
+import { CLAIM_TAB, ClaimTab, STORAGE_KEY, SessionService, TAB_KEY, capabilitiesOf } from './session.service';
 
 const caps = { write: false, review: false, publish: false, admin: false };
 
@@ -18,7 +18,7 @@ describe('authInterceptor + SessionService', () => {
     router = jasmine.createSpyObj<Router>('Router', ['navigate'], { url: '/questions' });
     router.navigate.and.resolveTo(true);
     TestBed.configureTestingModule({
-      providers: [provideHttpClient(withInterceptors([authInterceptor])), provideHttpClientTesting(), { provide: Router, useValue: router }],
+      providers: [provideHttpClient(withInterceptors([authInterceptor])), provideHttpClientTesting(), { provide: Router, useValue: router }, { provide: CLAIM_TAB, useValue: (() => true) as ClaimTab }],
     });
     http = TestBed.inject(HttpClient);
     ctrl = TestBed.inject(HttpTestingController);
@@ -63,6 +63,31 @@ describe('authInterceptor + SessionService', () => {
     ctrl.expectOne('/api/v1/auth/refresh').flush({ tokenType: 'Bearer', accessToken: 'new', expiresIn: 1, refreshToken: 'r2' });
     ctrl.expectOne('/api/v1/a').flush([]);
     ctrl.expectOne('/api/v1/b').flush([]);
+  });
+
+  it('stores the rotated refresh token before the request is retried', () => {
+    signIn();
+    http.get('/api/v1/a').subscribe();
+    ctrl.expectOne('/api/v1/a').flush(null, { status: 401, statusText: 'x' });
+    ctrl.expectOne('/api/v1/auth/refresh').flush({ tokenType: 'Bearer', accessToken: 'new', expiresIn: 1, refreshToken: 'rt2' });
+    const retry = ctrl.expectOne('/api/v1/a'); // retry exists only now; storage must already hold the new pair
+    expect(JSON.parse(sessionStorage.getItem(STORAGE_KEY)!)).toEqual(jasmine.objectContaining({ accessToken: 'new', refreshToken: 'rt2' }));
+    retry.flush([]);
+  });
+
+  it('a request that 401s after another already refreshed is retried with the new token, without a second refresh', () => {
+    signIn();
+    http.get('/api/v1/slow').subscribe();
+    const slow = ctrl.expectOne('/api/v1/slow'); // sent with token "old"
+    http.get('/api/v1/fast').subscribe();
+    ctrl.expectOne('/api/v1/fast').flush(null, { status: 401, statusText: 'x' });
+    ctrl.expectOne('/api/v1/auth/refresh').flush({ tokenType: 'Bearer', accessToken: 'new', expiresIn: 1, refreshToken: 'rt2' });
+    ctrl.expectOne('/api/v1/fast').flush([]);
+    slow.flush(null, { status: 401, statusText: 'x' }); // late 401 for the stale token
+    ctrl.expectNone('/api/v1/auth/refresh'); // rt was rotated already: never send it again
+    const retry = ctrl.expectOne('/api/v1/slow');
+    expect(retry.request.headers.get('Authorization')).toBe('Bearer new');
+    retry.flush([]);
   });
 
   it('sends the user to sign-in and clears the session when refresh fails', () => {
@@ -172,5 +197,65 @@ describe('authInterceptor + SessionService', () => {
 
   it('restore accepts a valid stored session', () => {
     expect(signIn().signedIn()).toBeTrue();
+  });
+});
+
+
+describe('SessionService tab ownership (duplicated tab)', () => {
+  let router: jasmine.SpyObj<Router>;
+  function setup(claim: ClaimTab) {
+    router = jasmine.createSpyObj<Router>('Router', ['navigate'], { url: '/questions' });
+    router.navigate.and.resolveTo(true);
+    TestBed.configureTestingModule({
+      providers: [provideHttpClient(withInterceptors([authInterceptor])), provideHttpClientTesting(),
+        { provide: Router, useValue: router }, { provide: CLAIM_TAB, useValue: claim }],
+    });
+  }
+  beforeEach(() => {
+    sessionStorage.clear();
+    sessionStorage.setItem(STORAGE_KEY, JSON.stringify({ email: 'a@x.test', accessToken: 'old', refreshToken: 'rt', caps }));
+    sessionStorage.setItem(TAB_KEY, 'tab-1');
+  });
+  afterEach(() => sessionStorage.clear());
+
+  it('a tab whose stored tab id is held by another live tab starts signed out and takes its own id', async () => {
+    const claimed: string[] = [];
+    setup(async (name) => { claimed.push(name); return name !== 'tab-1'; });
+    const s = TestBed.inject(SessionService);
+    await new Promise((r) => setTimeout(r));
+    expect(s.signedIn()).toBeFalse();
+    expect(sessionStorage.getItem(STORAGE_KEY)).toBeNull();
+    expect(sessionStorage.getItem(TAB_KEY)).not.toBe('tab-1');
+    expect(claimed.length).toBe(2);
+    expect(router.navigate).toHaveBeenCalled();
+  });
+
+  it('the owning tab (or a reload) keeps its session', async () => {
+    setup(async () => true);
+    const s = TestBed.inject(SessionService);
+    await new Promise((r) => setTimeout(r));
+    expect(s.signedIn()).toBeTrue();
+    expect(sessionStorage.getItem(TAB_KEY)).toBe('tab-1');
+  });
+
+  it('a refresh requested before the ownership check ends never sends the inherited token', async () => {
+    setup(() => new Promise<boolean>((r) => setTimeout(() => r(false), 10)));
+    const s = TestBed.inject(SessionService);
+    const ctrl = TestBed.inject(HttpTestingController);
+    let err: unknown;
+    s.refresh().subscribe({ error: (e) => (err = e) });
+    await new Promise((r) => setTimeout(r, 40));
+    ctrl.expectNone('/api/v1/auth/refresh');
+    expect(err).toBeTruthy();
+    expect(s.signedIn()).toBeFalse();
+  });
+
+  it('a session from before this change (no tab id) is kept and gets an id', async () => {
+    sessionStorage.removeItem(TAB_KEY);
+    setup(async () => true);
+    const s = TestBed.inject(SessionService);
+    await new Promise((r) => setTimeout(r));
+    expect(s.signedIn()).toBeTrue();
+    expect(sessionStorage.getItem(TAB_KEY)).toBeTruthy();
   });
 });

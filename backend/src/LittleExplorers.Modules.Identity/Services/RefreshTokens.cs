@@ -27,6 +27,8 @@ public sealed class RefreshTokenOptions
     public bool LegacyRefreshTickets { get; set; } = true;
     /// <summary>Optional hard end of the legacy exchange (UTC); at or after this instant legacy tickets are refused even if the flag is on.</summary>
     public DateTimeOffset? LegacyRefreshTicketsUntil { get; set; }
+    /// <summary>Maximum live token families (signed-in devices) per user; a login or legacy exchange beyond it revokes the least recently rotated family. 0 or less disables the cap.</summary>
+    public int MaxRefreshFamilies { get; set; } = 20;
 }
 
 /// <summary>The user and the new raw refresh token produced by a successful rotation.</summary>
@@ -47,7 +49,9 @@ internal sealed partial class RefreshTokenService(
     public async Task<string> StartFamilyAsync(FamilyAccount user, CancellationToken ct = default)
     {
         var stamp = await users.GetSecurityStampAsync(user) ?? string.Empty;
-        var (row, raw) = NewRow(user.Id, Guid.NewGuid(), null, clock.GetUtcNow().UtcDateTime, stamp);
+        var now = clock.GetUtcNow().UtcDateTime;
+        await EnforceFamilyCapAsync(user.Id, now, ct);
+        var (row, raw) = NewRow(user.Id, Guid.NewGuid(), null, now, stamp);
         db.RefreshTokens.Add(row);
         await db.SaveChangesAsync(ct);
         return raw;
@@ -62,9 +66,17 @@ internal sealed partial class RefreshTokenService(
         var row = await db.RefreshTokens.AsNoTracking().FirstOrDefaultAsync(t => t.TokenHash == hash, ct)
                   ?? await AdoptLegacyTicketAsync(presented, hash, now, ct);
         if (row is null || row.RevokedAt is not null || row.ExpiresAt <= now) return null;
-        if (await users.FindByIdAsync(row.UserId.ToString()) is not { } user
-            || !string.Equals(row.SecurityStamp, await users.GetSecurityStampAsync(user), StringComparison.Ordinal))
+        if (await users.FindByIdAsync(row.UserId.ToString()) is not { } user)
+        {
+            await RevokeFamilyAsync(row.FamilyId, now, ct); // deleted account
             return null;
+        }
+        if (!string.Equals(row.SecurityStamp, await users.GetSecurityStampAsync(user), StringComparison.Ordinal)) return null;
+        if (!await MaySignInAsync(user))
+        {
+            await RevokeFamilyAsync(row.FamilyId, now, ct); // locked out, email unconfirmed or otherwise barred: same rules as Login
+            return null;
+        }
 
         await using var tx = await db.Database.BeginTransactionAsync(ct);
         // Single use: one conditional UPDATE decides the winner (no read-then-write), identical on PostgreSQL and SQLite.
@@ -115,11 +127,41 @@ internal sealed partial class RefreshTokenService(
             .ExecuteUpdateAsync(s => s.SetProperty(t => t.RevokedAt, now), ct);
     }
 
-    /// <summary>Deletes rows that expired or were revoked more than the retention period ago.</summary>
+    // Same gate Login applies (CheckPasswordSignInAsync -> PreSignInCheck): CanSignIn (confirmed email) and not locked out.
+    private async Task<bool> MaySignInAsync(FamilyAccount user) => await signIn.CanSignInAsync(user) && !await users.IsLockedOutAsync(user);
+
+    private Task<int> RevokeFamilyAsync(Guid familyId, DateTime now, CancellationToken ct) =>
+        db.RefreshTokens.Where(t => t.FamilyId == familyId && t.RevokedAt == null).ExecuteUpdateAsync(s => s.SetProperty(t => t.RevokedAt, now), ct);
+
+    // Keeps at most MaxRefreshFamilies - 1 live families so the one about to be created fits; evicts the least recently rotated.
+    private async Task EnforceFamilyCapAsync(Guid userId, DateTime now, CancellationToken ct)
+    {
+        var max = Opt.MaxRefreshFamilies;
+        if (max <= 0) return;
+        var live = await db.RefreshTokens.AsNoTracking()
+            .Where(t => t.UserId == userId && t.RevokedAt == null && t.ExpiresAt > now)
+            .GroupBy(t => t.FamilyId).Select(g => new { Family = g.Key, Last = g.Max(t => t.CreatedAt) })
+            .OrderBy(g => g.Last).ToListAsync(ct);
+        var excess = live.Count - (max - 1);
+        if (excess <= 0) return;
+        var evict = live.Take(excess).Select(g => g.Family).ToList();
+        await db.RefreshTokens.Where(t => evict.Contains(t.FamilyId) && t.RevokedAt == null)
+            .ExecuteUpdateAsync(s => s.SetProperty(t => t.RevokedAt, now), ct);
+    }
+
+    private static bool IsUniqueViolation(DbUpdateException ex) => ex.InnerException switch
+    {
+        Npgsql.PostgresException pg => pg.SqlState == Npgsql.PostgresErrorCodes.UniqueViolation,
+        { } inner when inner.GetType().FullName == "Microsoft.Data.Sqlite.SqliteException" => inner.Message.Contains("UNIQUE constraint failed", StringComparison.Ordinal),
+        _ => false,
+    };
+
+    /// <summary>Deletes rows that expired, were revoked or were used (rotated) more than the retention period ago.</summary>
     public Task<int> PurgeAsync(DateTimeOffset now, CancellationToken ct = default)
     {
         var cutoff = now.AddDays(-Opt.RefreshPurgeRetentionDays).UtcDateTime;
-        return db.RefreshTokens.Where(t => t.ExpiresAt < cutoff || (t.RevokedAt != null && t.RevokedAt < cutoff)).ExecuteDeleteAsync(ct);
+        return db.RefreshTokens.Where(t => t.ExpiresAt < cutoff || (t.RevokedAt != null && t.RevokedAt < cutoff)
+            || (t.UsedAt != null && t.UsedAt < cutoff)).ExecuteDeleteAsync(ct);
     }
 
     // A pre-ADR-0010 stateless ticket is stored as an unused root row keyed by its hash, then rotated like any token.
@@ -131,8 +173,10 @@ internal sealed partial class RefreshTokenService(
         if (!o.LegacyRefreshTickets || (o.LegacyRefreshTicketsUntil is { } until && now >= until.UtcDateTime)) return null;
         var ticket = bearer.Get(IdentityConstants.BearerScheme).RefreshTokenProtector.Unprotect(presented);
         if (ticket?.Properties.ExpiresUtc is not { } expires || expires.UtcDateTime <= now
-            || await signIn.ValidateSecurityStampAsync(ticket.Principal) is not { } user)
+            || await signIn.ValidateSecurityStampAsync(ticket.Principal) is not { } user
+            || !await MaySignInAsync(user))
             return null;
+        await EnforceFamilyCapAsync(user.Id, now, ct);
         var row = new RefreshToken
         {
             Id = Guid.NewGuid(), FamilyId = Guid.NewGuid(), UserId = user.Id, TokenHash = hash,
@@ -145,7 +189,7 @@ internal sealed partial class RefreshTokenService(
             await db.SaveChangesAsync(ct);
             return row;
         }
-        catch (DbUpdateException)
+        catch (DbUpdateException ex) when (IsUniqueViolation(ex))
         {
             // A parallel request adopted the same ticket first (unique hash): use its row.
             db.ChangeTracker.Clear();

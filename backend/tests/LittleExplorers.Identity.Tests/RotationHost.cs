@@ -44,6 +44,8 @@ public sealed class RotationHost : WebApplicationFactory<Program>
     private readonly string _pgName = "le_rot_" + Guid.NewGuid().ToString("N")[..10];
 
     public OffsetClock Clock { get; } = new();
+    /// <summary>Optional EF interceptor attached to the IdentityDb of the SQLite variant (set before the first request).</summary>
+    public Microsoft.EntityFrameworkCore.Diagnostics.IInterceptor? Interceptor { get; set; }
     public CapturingEmailSender Emails { get; } = new();
 
     public RotationHost(bool postgres = false, Dictionary<string, string>? settings = null)
@@ -86,7 +88,11 @@ public sealed class RotationHost : WebApplicationFactory<Program>
             if (_postgres) return;
             services.RemoveAll<DbContextOptions<IdentityDb>>();
             services.RemoveAll<IdentityDb>();
-            services.AddDbContext<IdentityDb>(o => o.UseSqlite(SqliteConnection));
+            services.AddDbContext<IdentityDb>(o =>
+            {
+                o.UseSqlite(SqliteConnection);
+                if (Interceptor is not null) o.AddInterceptors(Interceptor);
+            });
             services.RemoveAll<DbContextOptions<LearningDb>>();
             services.RemoveAll<LearningDb>();
             services.AddDbContext<LearningDb>(o => o.UseSqlite(SqliteConnection));
