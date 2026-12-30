@@ -4,6 +4,9 @@ using Microsoft.EntityFrameworkCore;
 
 namespace LittleExplorers.Modules.Learning.Services;
 
+/// <summary>Retries ran out under heavy parallel writes to one profile; the caller answers 409 and the client retries (events are idempotent).</summary>
+internal sealed class IngestionConflictException : Exception;
+
 /// <summary>
 /// Stores a validated batch and updates the per-question aggregates in one transaction (one SaveChanges).
 /// Idempotent per (profile, event id): a repeated event is counted as a duplicate and changes nothing.
@@ -13,7 +16,7 @@ namespace LittleExplorers.Modules.Learning.Services;
 /// </summary>
 internal sealed class ProgressRecorder(LearningDb db)
 {
-    private const int Attempts = 3;
+    private const int Attempts = 12;
 
     public async Task<(int Accepted, int Duplicates)> RecordAsync(
         Guid profileId, List<ValidEvent> events, DateTime receivedAtUtc, CancellationToken ct)
@@ -29,6 +32,12 @@ internal sealed class ProgressRecorder(LearningDb db)
             catch (DbUpdateException) when (attempt < Attempts)
             {
                 db.ChangeTracker.Clear();
+                // Jittered back-off so parallel writers of one profile stop colliding in lockstep.
+                await Task.Delay(Random.Shared.Next(2, 10 + (attempt * 8)), ct);
+            }
+            catch (DbUpdateException)
+            {
+                throw new IngestionConflictException();
             }
         }
     }
