@@ -34,6 +34,9 @@ namespace LittleExplorers.Modules.Content.Data.Migrations
                         .HasMaxLength(64)
                         .HasColumnType("character varying(64)");
 
+                    b.Property<Guid?>("CoverMediaId")
+                        .HasColumnType("uuid");
+
                     b.Property<int>("SortOrder")
                         .HasColumnType("integer");
 
@@ -53,6 +56,10 @@ namespace LittleExplorers.Modules.Content.Data.Migrations
                     b.Property<string>("Locale")
                         .HasMaxLength(8)
                         .HasColumnType("character varying(8)");
+
+                    b.Property<string>("ImageAlt")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
 
                     b.Property<string>("Name")
                         .IsRequired()
@@ -314,6 +321,9 @@ namespace LittleExplorers.Modules.Content.Data.Migrations
                     b.Property<Guid>("CreatedBy")
                         .HasColumnType("uuid");
 
+                    b.Property<Guid?>("HeroMediaId")
+                        .HasColumnType("uuid");
+
                     b.Property<bool>("IsFree")
                         .HasColumnType("boolean");
 
@@ -358,6 +368,14 @@ namespace LittleExplorers.Modules.Content.Data.Migrations
                     b.Property<string>("Engine")
                         .HasMaxLength(64)
                         .HasColumnType("character varying(64)");
+
+                    b.Property<string>("ImageAlt")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<string>("ImageCaption")
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)");
 
                     b.Property<string>("LearningObjective")
                         .IsRequired()

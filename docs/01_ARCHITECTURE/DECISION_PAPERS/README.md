@@ -5,7 +5,7 @@ Short papers that lay out options for Viktor's open infrastructure decisions. Th
 |---|---|---|
 | [01 Parent portal stack](01_PORTAL_STACK.md) | Angular vs Flutter Web (re-opens ADR-0001 option 2) | F01/F05/F03-R9 web |
 | [02 Offline support](02_OFFLINE_SUPPORT.md) | MVP, v1 or minimal now; grace period, packs, local DB | F07 |
-| [03 Hosting and API address](03_HOSTING_AND_API_ADDRESS.md) | Where it runs, managed PostgreSQL, https | Any deployment, device testing on release builds |
+| [03 Hosting and API address](03_HOSTING_AND_API_ADDRESS.md) | Where it runs, managed PostgreSQL, https | Any deployment, device testing on release builds. Direction decided 2026-12-23; see [ADR-0013](../ARCHITECTURE_DECISIONS/ADR-0013-hosting-cheap-eu-host-managed-postgres.md) (Proposed) |
 | [04 Email provider](04_EMAIL_PROVIDER.md) | Provider and sender domain | F01 production, confirmation deep link |
 | [05 Question illustrations](05_QUESTION_ILLUSTRATIONS.md) | Art source, licensing, budget, storage/CDN, offline images | F02-R6 media, F04 illustrations, F07 pack size |
 

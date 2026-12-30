@@ -103,6 +103,30 @@ class AppLocalizationsEn extends AppLocalizations {
   String get avatar => 'Avatar';
 
   @override
+  String get avatarFox => 'Fox';
+
+  @override
+  String get avatarOwl => 'Owl';
+
+  @override
+  String get avatarBear => 'Bear';
+
+  @override
+  String get avatarCat => 'Cat';
+
+  @override
+  String get avatarDog => 'Dog';
+
+  @override
+  String get avatarPanda => 'Panda';
+
+  @override
+  String get avatarLion => 'Lion';
+
+  @override
+  String get avatarFrog => 'Frog';
+
+  @override
   String get ageBand => 'Age';
 
   @override
@@ -292,11 +316,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get tryAgain => 'Try again';
 
   @override
-  String levelAges(String band) {
-    return 'Ages $band';
-  }
-
-  @override
   String get languageSwitchLabel => 'Language of this question';
 
   @override
@@ -310,7 +329,27 @@ class AppLocalizationsEn extends AppLocalizations {
   String get bothLanguages => 'Both';
 
   @override
-  String get levelPickerLabel => 'Explanation level';
+  String get layerSimple => 'The simple story';
+
+  @override
+  String get layerDeeper => 'A bit deeper';
+
+  @override
+  String get layerBig => 'The big picture';
+
+  @override
+  String get foldLayer => 'Hide';
+
+  @override
+  String get unfoldLayer => 'Show';
+
+  @override
+  String get wantMore => 'Want to know even more?';
+
+  @override
+  String layerSemantics(int n, int total, String label) {
+    return 'Layer $n of $total: $label';
+  }
 
   @override
   String get learningGoal => 'What you will learn';

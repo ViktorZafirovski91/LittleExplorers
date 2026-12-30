@@ -16,3 +16,7 @@ mobile/.flutter-plugins*
 mobile/.packages
 mobile/pubspec.lock.bak
 backend/**/outbox/
+__pycache__/
+
+# local image store (ADR-0012 slice I2, local testing only)
+**/media-store/
