@@ -1,12 +1,12 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/theme/characters.dart';
 import '../../l10n/app_localizations.dart';
 import '../learning/activity_controller.dart';
 import '../learning/learning_controller.dart';
 import '../learning/learning_screens.dart';
 import 'parent_gate.dart';
 import 'session_controller.dart';
-import 'ui_helpers.dart';
 
 /// Child mode home: greeting and the categories (F04). Leaving it needs the parent gate.
 class ChildHomeScreen extends StatefulWidget {
@@ -49,10 +49,11 @@ class _ChildHomeScreenState extends State<ChildHomeScreen> with WidgetsBindingOb
     final profile = controller.active!;
     return Scaffold(
       appBar: AppBar(title: Text(t.appTitle), actions: [
-        TextButton.icon(
+        // Icon only with a tooltip and spoken label: a small grown-ups control that also fits narrow phones at large text.
+        IconButton(
           key: const Key('exit-child-mode'),
           icon: const Icon(Icons.lock),
-          label: Text(t.exitChildMode),
+          tooltip: t.exitChildMode,
           onPressed: () async {
             if (await showParentGate(context, controller, allowCreate: false)) controller.exitChildMode();
           },
@@ -62,7 +63,7 @@ class _ChildHomeScreenState extends State<ChildHomeScreen> with WidgetsBindingOb
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
           child: Row(children: [
-            Text(avatarEmoji[profile.avatar] ?? '🙂', style: const TextStyle(fontSize: 40)),
+            AvatarView(avatar: profile.avatar, size: 56),
             const SizedBox(width: 12),
             Expanded(child: Text(t.childHello(profile.displayName), style: Theme.of(context).textTheme.headlineSmall)),
           ]),

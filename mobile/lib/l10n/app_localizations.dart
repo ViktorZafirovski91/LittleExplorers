@@ -275,6 +275,54 @@ abstract class AppLocalizations {
   /// **'Avatar'**
   String get avatar;
 
+  /// No description provided for @avatarFox.
+  ///
+  /// In en, this message translates to:
+  /// **'Fox'**
+  String get avatarFox;
+
+  /// No description provided for @avatarOwl.
+  ///
+  /// In en, this message translates to:
+  /// **'Owl'**
+  String get avatarOwl;
+
+  /// No description provided for @avatarBear.
+  ///
+  /// In en, this message translates to:
+  /// **'Bear'**
+  String get avatarBear;
+
+  /// No description provided for @avatarCat.
+  ///
+  /// In en, this message translates to:
+  /// **'Cat'**
+  String get avatarCat;
+
+  /// No description provided for @avatarDog.
+  ///
+  /// In en, this message translates to:
+  /// **'Dog'**
+  String get avatarDog;
+
+  /// No description provided for @avatarPanda.
+  ///
+  /// In en, this message translates to:
+  /// **'Panda'**
+  String get avatarPanda;
+
+  /// No description provided for @avatarLion.
+  ///
+  /// In en, this message translates to:
+  /// **'Lion'**
+  String get avatarLion;
+
+  /// No description provided for @avatarFrog.
+  ///
+  /// In en, this message translates to:
+  /// **'Frog'**
+  String get avatarFrog;
+
   /// No description provided for @ageBand.
   ///
   /// In en, this message translates to:
@@ -611,12 +659,6 @@ abstract class AppLocalizations {
   /// **'Try again'**
   String get tryAgain;
 
-  /// No description provided for @levelAges.
-  ///
-  /// In en, this message translates to:
-  /// **'Ages {band}'**
-  String levelAges(String band);
-
   /// No description provided for @languageSwitchLabel.
   ///
   /// In en, this message translates to:
@@ -641,11 +683,47 @@ abstract class AppLocalizations {
   /// **'Both'**
   String get bothLanguages;
 
-  /// No description provided for @levelPickerLabel.
+  /// No description provided for @layerSimple.
   ///
   /// In en, this message translates to:
-  /// **'Explanation level'**
-  String get levelPickerLabel;
+  /// **'The simple story'**
+  String get layerSimple;
+
+  /// No description provided for @layerDeeper.
+  ///
+  /// In en, this message translates to:
+  /// **'A bit deeper'**
+  String get layerDeeper;
+
+  /// No description provided for @layerBig.
+  ///
+  /// In en, this message translates to:
+  /// **'The big picture'**
+  String get layerBig;
+
+  /// No description provided for @foldLayer.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide'**
+  String get foldLayer;
+
+  /// No description provided for @unfoldLayer.
+  ///
+  /// In en, this message translates to:
+  /// **'Show'**
+  String get unfoldLayer;
+
+  /// No description provided for @wantMore.
+  ///
+  /// In en, this message translates to:
+  /// **'Want to know even more?'**
+  String get wantMore;
+
+  /// No description provided for @layerSemantics.
+  ///
+  /// In en, this message translates to:
+  /// **'Layer {n} of {total}: {label}'**
+  String layerSemantics(int n, int total, String label);
 
   /// No description provided for @learningGoal.
   ///

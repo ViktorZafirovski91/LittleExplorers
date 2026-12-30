@@ -2,7 +2,7 @@ import { Component, OnInit, inject, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { ApiClient } from '../core/api-client';
 import { AsyncState } from '../core/async-state';
-import { errorMessage } from '../core/errors';
+import { errorMessage, isConflict } from '../core/errors';
 import { SessionService } from '../core/session.service';
 import { LOCALES, Locale, Release } from '../models';
 
@@ -13,6 +13,7 @@ import { LOCALES, Locale, Release } from '../models';
   template: `
     <h1>Releases</h1>
     <p class="muted">A release is an immutable snapshot of all approved questions in one language.</p>
+    <p class="muted">Publishing is refused (409) while an image is a placeholder or has no alt text in this language; the reason is shown here. Fix the image in the media library or the question, then publish again.</p>
     @if (message()) { <p [class]="isError() ? 'error' : 'ok'" [attr.role]="isError() ? 'alert' : 'status'">{{ message() }}</p> }
     @if (state.loading()) { <p aria-live="polite">Loading…</p> }
     @if (state.error()) { <p class="error" role="alert">{{ state.error() }}</p> }
@@ -70,7 +71,7 @@ export class ReleasesComponent implements OnInit {
         this.message.set(`Published ${l} version ${r.version} (checksum ${r.checksum.slice(0, 12)}…).`);
         this.state.run(this.api.releases());
       },
-      error: (e: unknown) => { this.publishing.set(false); this.isError.set(true); this.message.set(errorMessage(e)); },
+      error: (e: unknown) => { this.publishing.set(false); this.isError.set(true); this.message.set(isConflict(e) ? `Not published: ${errorMessage(e)}` : errorMessage(e)); },
     });
   }
 }

@@ -22,6 +22,8 @@ FakeContentRepository content() => FakeContentRepository(releases: {
 Future<void> openQuestionFromList(WidgetTester tester, String id) async {
   // On a very short screen the category can start below the fold (search, favourites and progress sit above it).
   await tester.scrollUntilVisible(find.byKey(const Key('category-c1')), 100, scrollable: find.byType(Scrollable).first);
+  await tester.ensureVisible(find.byKey(const Key('category-c1')));
+  await tester.pumpAndSettle();
   await tester.tap(find.byKey(const Key('category-c1')));
   await tester.pumpAndSettle();
   await tester.tap(find.byKey(Key('question-$id')));
@@ -116,6 +118,53 @@ void main() {
   });
 
   group('quiz (F04-R5)', () {
+    List<Map<String, dynamic>> layeredQuiz() => [
+          quizItemJson('L1 item', ['Yes', 'No'], 0),
+          quizItemJson('L2 item', ['Yes', 'No'], 0, layer: 2),
+          quizItemJson('L3 item', ['Yes', 'No'], 0, layer: 3),
+        ];
+    FakeContentRepository layered() => FakeContentRepository(releases: {
+          'mk': releaseOf('mk', 1, [questionJson(moon, quiz: layeredQuiz())]),
+        });
+
+    for (final (band, total) in [('5-7', 1), ('8-10', 2), ('11-12', 3)]) {
+      testWidgets('quiz shows and counts only items up to the profile band layer ($band: $total)', (tester) async {
+        tester.view.physicalSize = const Size(900, 4000);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.reset);
+        final api = FakeLearningRepository();
+        await openChildHome(tester, layered(), ageBand: band, learningApi: api);
+        await openQuestionFromList(tester, moon);
+        // Peeking at a higher layer does not change the quiz.
+        if (band == '5-7') {
+          await tester.tap(find.byKey(const Key('want-more')));
+          await tester.pumpAndSettle();
+        }
+        await tester.ensureVisible(find.byKey(const Key('start-quiz')));
+        await tester.tap(find.byKey(const Key('start-quiz')));
+        await tester.pumpAndSettle();
+        expect(find.text('Question 1 of $total'), findsOneWidget, reason: band);
+        for (var i = 0; i < total; i++) {
+          await answer(tester, 0);
+          await tapNext(tester);
+        }
+        expect(find.text('You got $total of $total right.'), findsOneWidget);
+        expect(api.ofType('quiz_completed').single['total'], total);
+        expect(api.ofType('quiz_completed').single['correct'], total);
+      });
+    }
+
+    testWidgets('no item within the band layer: the quiz step is skipped', (tester) async {
+      final repo = FakeContentRepository(releases: {
+        'mk': releaseOf('mk', 1, [
+          questionJson(moon, quiz: [quizItemJson('Only L2', ['Yes', 'No'], 0, layer: 2)]),
+        ]),
+      });
+      await openChildHome(tester, repo, ageBand: '5-7');
+      await openQuestionFromList(tester, moon);
+      expect(find.byKey(const Key('start-quiz')), findsNothing);
+    });
+
     testWidgets('a question without a quiz skips the quiz step', (tester) async {
       await openChildHome(tester, content());
       await openQuestionFromList(tester, sun);
@@ -171,7 +220,7 @@ void main() {
 
       await tester.tap(find.byKey(const Key('quiz-back')));
       await tester.pumpAndSettle();
-      expect(find.byKey(const Key('level-text')), findsOneWidget);
+      expect(find.byKey(const Key('layer-text-1')), findsOneWidget);
     });
 
     testWidgets('starting the quiz makes the visit meaningfully viewed even after a quick look', (tester) async {
@@ -268,7 +317,7 @@ void main() {
       expect(find.descendant(of: find.byKey(const Key('daily-question')), matching: find.text(expected.question.title)), findsOneWidget);
       await tester.tap(find.byKey(const Key('daily-question')));
       await tester.pumpAndSettle();
-      expect(find.byKey(const Key('level-text')), findsOneWidget);
+      expect(find.byKey(const Key('layer-text-1')), findsOneWidget);
     });
 
     testWidgets('no free question: no daily card, the rest of the home still works', (tester) async {
