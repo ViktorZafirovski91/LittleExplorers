@@ -1,4 +1,6 @@
 # Decision paper 07: cumulative age-level answers ("layers")
+
+> **Status (2026-12-30): historical option paper.** Viktor approved the recommended model; it is recorded as ADR-0011 (Accepted). Proposal/open-question wording below is out of date; font is decided (Nunito).
 Status: **Proposal, not a decision. Docs only, nothing implemented.** Decider: Viktor. Date: 2026-12-18. Context: after reading the demo answers Viktor wants each age range to have its own answer in age-appropriate vocabulary, but **cumulative**: a 5-7 child sees the 5-7 answer; an 8-10 child sees the 5-7 answer plus the 8-10 answer; an 11-12 child sees all three, and so on for higher ranges. Related: [F02 brief](../../02_FUNCTIONALITY/F02_CONTENT_LIBRARY_CMS/FEATURE_MASTER_BRIEF.md), [F04 brief](../../02_FUNCTIONALITY/F04_DISCOVERY_LEARNING/FEATURE_MASTER_BRIEF.md), [ADR-0004](../ARCHITECTURE_DECISIONS/ADR-0004-f02-content-model-and-release.md), [ADR-0007](../ARCHITECTURE_DECISIONS/ADR-0007-f04-learning-module.md), [DP 06 kid-friendly UI (PR 85)](https://github.com/ViktorZafirovski91/littleexplorers/pull/85), [DP 05 illustrations (PR 84)](https://github.com/ViktorZafirovski91/littleexplorers/pull/84) (both open at the time of writing, so linked by PR).
 
 ## 1. What exists today (read from the code)
