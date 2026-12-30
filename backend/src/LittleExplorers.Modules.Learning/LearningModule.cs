@@ -46,6 +46,7 @@ public static class LearningModule
             services.AddScoped<ProgressRecorder>();
             services.AddScoped<EventRetentionPurger>();
             services.AddScoped<IProfileDataEraser, LearningDataEraser>();
+            services.AddScoped<IProfileDataExporter, LearningDataExporter>();
             services.AddHostedService<EventRetentionService>();
         }
         return services;

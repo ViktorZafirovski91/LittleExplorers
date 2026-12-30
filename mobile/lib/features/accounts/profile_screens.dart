@@ -27,8 +27,10 @@ class ProfilesScreen extends StatelessWidget {
   /// Web portal: no child mode; a profile tile opens the editor instead.
   final bool portal;
 
-  void _edit(BuildContext context, ChildProfile p) => Navigator.of(context)
-      .push(MaterialPageRoute<void>(builder: (_) => ProfileFormScreen(controller: controller, existing: p)));
+  Future<void> _edit(BuildContext context, ChildProfile p) async {
+    if (!await requireParentGate(context, controller) || !context.mounted) return;
+    await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => ProfileFormScreen(controller: controller, existing: p)));
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -97,8 +99,10 @@ class ProfilesScreen extends StatelessWidget {
       ),
       floatingActionButton: FloatingActionButton.extended(
         key: const Key('add-profile'),
-        onPressed: () => Navigator.of(context)
-            .push(MaterialPageRoute<void>(builder: (_) => ProfileFormScreen(controller: controller))),
+        onPressed: () async {
+          if (!await requireParentGate(context, controller) || !context.mounted) return;
+          await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => ProfileFormScreen(controller: controller)));
+        },
         icon: const Icon(Icons.add),
         label: Text(t.addProfile),
       ),
@@ -148,6 +152,8 @@ class _ProfileFormScreenState extends State<ProfileFormScreen> {
 
   Future<void> _delete() async {
     final t = AppLocalizations.of(context)!;
+    // Already passed when the form was opened; asked again only if the PIN was set meanwhile or the session was reset.
+    if (!await requireParentGate(context, widget.controller) || !mounted) return;
     final ok = await showDialog<bool>(
       context: context,
       builder: (c) => AlertDialog(

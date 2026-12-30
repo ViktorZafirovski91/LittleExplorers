@@ -17,7 +17,7 @@ Apply the sections that fit the change. Mark each item Pass / Fail / N/A (why) /
 - [ ] Family and profile ids are derived from the authenticated user, never trusted from the client (ADR-0003). A negative test shows family A cannot read or change family B (IDOR check) for every new resource.
 - [ ] Staff actions check the role server-side (Author, Reviewer, Publisher, Admin as in ADR-0004); UI hiding is not an access control. The independence rule (author of the current revision cannot approve while another reviewer exists; self-approval recorded when the founder is the only reviewer) still holds.
 - [ ] Premium content and Admin grants go through the entitlement service (ADR-0009); no client-supplied "is premium" flag is trusted; grants are audited.
-- [ ] A parent-gated action (settings, deletion, export, any future purchase) is enforced on the server where it matters, not only by the mobile gate dialog.
+- [ ] A parent-gated action (settings, deletion, export, any future purchase) is enforced on the server where it matters, not only by the mobile gate dialog. *Known (D7, option A chosen 2026-12-30):* profile add/edit (profiles screen and dashboard)/delete are gated on the client only; a server-enforced gate token (option D) was not chosen.
 
 ## 3. Input, output and injection
 - [ ] Request bodies are validated (length, enum, GUID, range); unknown properties are rejected on closed-schema endpoints (events, reports).

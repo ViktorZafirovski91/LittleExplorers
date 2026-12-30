@@ -87,7 +87,7 @@
   "continueLabel": "Continue",
   "notInYourLanguage": "Not in your language yet",
   "exportData": "Export family data",
-  "exportDataHelp": "Get a readable copy of your account, child profiles and consent records.",
+  "exportDataHelp": "Get a readable copy of your account, child profiles, consent records and learning data (progress, favourite questions and learning events).",
   "exportDataPrepare": "Prepare export",
   "exportDataCopy": "Copy to clipboard",
   "exportDataCopied": "Copied.",

@@ -578,7 +578,7 @@ abstract class AppLocalizations {
   /// No description provided for @exportDataHelp.
   ///
   /// In en, this message translates to:
-  /// **'Get a readable copy of your account, child profiles and consent records.'**
+  /// **'Get a readable copy of your account, child profiles, consent records and learning data (progress, favourite questions and learning events).'**
   String get exportDataHelp;
 
   /// No description provided for @exportDataPrepare.

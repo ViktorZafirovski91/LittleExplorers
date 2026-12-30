@@ -263,7 +263,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get exportDataHelp =>
-      'Get a readable copy of your account, child profiles and consent records.';
+      'Get a readable copy of your account, child profiles, consent records and learning data (progress, favourite questions and learning events).';
 
   @override
   String get exportDataPrepare => 'Prepare export';

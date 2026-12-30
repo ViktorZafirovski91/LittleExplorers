@@ -29,6 +29,8 @@ Future<void> signIn(WidgetTester tester, {String password = 'Correct-Horse-9'}) 
   await tester.pumpAndSettle();
 }
 
+const sunny = ChildProfile(id: 'p1', displayName: 'Sunny', avatar: 'fox', ageBand: '5-7', appLanguage: 'mk', learningLanguage: 'mk');
+
 Future<void> addProfile(WidgetTester tester, String name) async {
   await tester.tap(find.byKey(const Key('add-profile')));
   await tester.pumpAndSettle();
@@ -193,10 +195,9 @@ void main() {
   });
 
   testWidgets('switching to a child needs no password; leaving needs the right PIN', (tester) async {
-    final repo = FakeAccountsRepository(pin: '4821');
+    final repo = FakeAccountsRepository(pin: '4821')..profiles.add(sunny); // adding needs the PIN (D7); not what this test is about
     await pump(tester, repo);
     await signIn(tester);
-    await addProfile(tester, 'Sunny');
 
     await tester.tap(find.byKey(const Key('profile-Sunny')));
     await tester.pumpAndSettle();
@@ -214,10 +215,9 @@ void main() {
   });
 
   testWidgets('cancelling the parent gate keeps the child in child mode', (tester) async {
-    final repo = FakeAccountsRepository(pin: '4821');
+    final repo = FakeAccountsRepository(pin: '4821')..profiles.add(sunny); // adding needs the PIN (D7); not what this test is about
     await pump(tester, repo);
     await signIn(tester);
-    await addProfile(tester, 'Sunny');
     await tester.tap(find.byKey(const Key('profile-Sunny')));
     await tester.pumpAndSettle();
     await enterPin(tester, '4821');
@@ -366,31 +366,81 @@ void main() {
     expect(repo.profiles, isEmpty);
   });
 
-  // QA D7 (decision paper DP-F01-D6-D7): documents the CURRENT behaviour. With a parent PIN set, entering Settings asks for
-  // it, but add / edit (incl. age band) / delete of a profile do not. If the founder decides to gate them, flip these asserts.
-  testWidgets('D7: with a PIN set, profile add, edit and delete open WITHOUT the parent gate (current behaviour)', (tester) async {
-    final repo = FakeAccountsRepository(pin: '4821');
+  // QA D7, decided 2026-12-30 (DP-F01-D6-D7, option A): with a parent PIN set, add / edit (incl. age band) / delete of a profile
+  // need the parent gate. Once verified in a session it does not repeat (pinEnsured). With no PIN set nothing is asked.
+  testWidgets('D7: with a PIN set, adding a profile asks for the PIN: wrong PIN blocks, cancel blocks, correct PIN opens the form', (tester) async {
+    final repo = FakeAccountsRepository(pin: '4821')..profiles.add(sunny);
     await pump(tester, repo);
     await signIn(tester);
-    await tester.tap(find.byKey(const Key('open-settings')));
+
+    await tester.tap(find.byKey(const Key('add-profile')));
     await tester.pumpAndSettle();
-    expect(find.byKey(const Key('pin-field')), findsOneWidget, reason: 'control: Settings is gated');
+    expect(find.byKey(const Key('pin-field')), findsOneWidget);
+    await enterPin(tester, '0000');
+    expect(find.text('Wrong PIN.'), findsOneWidget);
+    expect(find.byKey(const Key('profile-name')), findsNothing, reason: 'blocked on a wrong PIN');
     await tester.tap(find.byKey(const Key('pin-cancel')));
     await tester.pumpAndSettle();
+    expect(find.byKey(const Key('profile-name')), findsNothing, reason: 'blocked on cancel');
 
-    await addProfile(tester, 'Sunny'); // add: no gate
-    expect(find.byKey(const Key('pin-field')), findsNothing);
-    expect(repo.profiles, hasLength(1));
-    await tester.tap(find.byIcon(Icons.edit)); // edit (age band is editable here): no gate
+    await tester.tap(find.byKey(const Key('add-profile')));
+    await tester.pumpAndSettle();
+    await enterPin(tester, '4821');
+    expect(find.byKey(const Key('profile-name')), findsOneWidget, reason: 'allowed on the correct PIN');
+    await tester.enterText(find.byKey(const Key('profile-name')), 'Moon');
+    await tester.tap(find.byKey(const Key('profile-save')));
+    await tester.pumpAndSettle();
+    expect(repo.profiles, hasLength(2));
+
+    // Verified once in this session: edit and delete do not ask again.
+    await tester.tap(find.byIcon(Icons.edit).first);
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('pin-field')), findsNothing);
     expect(find.byKey(const Key('profile-name')), findsOneWidget);
-    await tester.tap(find.byIcon(Icons.delete)); // delete: only a confirm dialog, no PIN
+  });
+
+  testWidgets('D7: with a PIN set, edit and delete are blocked on a wrong PIN and allowed on the correct one', (tester) async {
+    final repo = FakeAccountsRepository(pin: '4821')..profiles.add(sunny);
+    await pump(tester, repo);
+    await signIn(tester);
+
+    await tester.tap(find.byIcon(Icons.edit)); // edit (age band is editable here)
+    await tester.pumpAndSettle();
+    await enterPin(tester, '0000');
+    expect(find.text('Wrong PIN.'), findsOneWidget);
+    expect(find.byKey(const Key('profile-name')), findsNothing);
+    await tester.tap(find.byKey(const Key('pin-cancel')));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byIcon(Icons.edit));
+    await tester.pumpAndSettle();
+    await enterPin(tester, '4821');
+    expect(find.byKey(const Key('profile-name')), findsOneWidget);
+    await tester.tap(find.byIcon(Icons.delete)); // already verified in this session: only the confirm dialog
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('pin-field')), findsNothing);
     await tester.tap(find.byKey(const Key('confirm-delete-profile')));
     await tester.pumpAndSettle();
     expect(repo.profiles, isEmpty);
+  });
+
+  testWidgets('D7: delete asks for the PIN when it was not verified yet (PIN set after the form was opened)', (tester) async {
+    final repo = FakeAccountsRepository()..profiles.add(sunny); // no PIN: edit opens without a gate
+    await pump(tester, repo);
+    await signIn(tester);
+    await tester.tap(find.byIcon(Icons.edit));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('pin-field')), findsNothing);
+    repo.pin = '4821'; // e.g. set on another device meanwhile
+    await tester.tap(find.byIcon(Icons.delete));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('pin-field')), findsOneWidget);
+    await enterPin(tester, '0000');
+    expect(repo.profiles, hasLength(1));
+    await tester.tap(find.byKey(const Key('pin-cancel')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('confirm-delete-profile')), findsNothing);
+    expect(repo.profiles, hasLength(1));
   });
 
   testWidgets('settings: change PIN and sign out', (tester) async {
