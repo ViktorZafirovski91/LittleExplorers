@@ -3,7 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../l10n/app_localizations.dart';
 import 'models.dart';
 import 'session_controller.dart';
-import 'ui_helpers.dart';
+import '../../core/ui/notes.dart';
 
 /// Parent gate (F01-R5): asks for the parent PIN, or helps create one if none exists.
 /// Returns true only if the PIN was verified (or newly created) by the server.

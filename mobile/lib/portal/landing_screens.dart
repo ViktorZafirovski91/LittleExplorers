@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../features/accounts/models.dart';
 import '../features/accounts/session_controller.dart';
 import '../features/accounts/ui_helpers.dart';
+import '../core/ui/notes.dart';
 import '../l10n/app_localizations.dart';
 
 void _goHome(BuildContext context) => Navigator.of(context).pushNamedAndRemoveUntil('/', (_) => false);

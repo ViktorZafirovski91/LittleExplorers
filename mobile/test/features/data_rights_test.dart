@@ -11,7 +11,7 @@ import 'package:little_explorers/core/token_store.dart';
 import 'package:little_explorers/features/accounts/accounts_repository.dart';
 import 'package:little_explorers/features/accounts/models.dart';
 import 'package:little_explorers/features/accounts/session_controller.dart';
-import 'package:little_explorers/features/accounts/ui_helpers.dart';
+import 'package:little_explorers/core/ui/notes.dart';
 import 'package:little_explorers/features/learning/learning_controller.dart';
 import 'package:little_explorers/main.dart';
 import 'package:material_ui/material_ui.dart';

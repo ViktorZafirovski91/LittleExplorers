@@ -5,6 +5,7 @@ import '../language/language_ui.dart';
 import 'models.dart';
 import 'session_controller.dart';
 import 'ui_helpers.dart';
+import '../../core/ui/notes.dart';
 
 /// Version of the terms/privacy text the parent agrees to; stored with the consent record (F01-R7).
 const policyVersion = '2026-12';

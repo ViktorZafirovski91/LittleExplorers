@@ -5,7 +5,7 @@ import '../language/language_ui.dart';
 import 'export_screen.dart';
 import 'models.dart';
 import 'session_controller.dart';
-import 'ui_helpers.dart';
+import '../../core/ui/notes.dart';
 
 /// Parent settings. Reached only through the parent gate.
 class SettingsScreen extends StatefulWidget {

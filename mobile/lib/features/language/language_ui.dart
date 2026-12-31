@@ -3,7 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../l10n/app_localizations.dart';
 import '../accounts/models.dart';
 import '../accounts/session_controller.dart';
-import '../accounts/ui_helpers.dart';
+import '../../core/ui/notes.dart';
 
 /// First-launch screen (F03-R1): languages by native name, pre-selected from the device locale.
 class LanguagePickerScreen extends StatefulWidget {

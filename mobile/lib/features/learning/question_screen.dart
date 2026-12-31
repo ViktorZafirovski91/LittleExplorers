@@ -4,7 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../l10n/app_localizations.dart';
 import '../../core/images/remote_image.dart';
-import '../accounts/ui_helpers.dart';
+import '../../core/ui/notes.dart';
 import '../language/language_ui.dart';
 import 'activity_controller.dart';
 import 'bilingual_scope.dart';
@@ -149,9 +149,7 @@ class _QuestionScreenState extends State<QuestionScreen> with WidgetsBindingObse
     final messenger = ScaffoldMessenger.of(context);
     final outcome = await widget.activity.toggleFavorite(widget.item.question.id, widget.item.language);
     if (outcome == FavoriteOutcome.done) return;
-    messenger
-      ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(outcome == FavoriteOutcome.limitReached ? t.favoriteLimit : t.saveFailed)));
+    showNote(messenger, outcome == FavoriteOutcome.limitReached ? t.favoriteLimit : t.saveFailed);
   }
 
   int get _visibleLayers => _bandLayers + _extra;
@@ -172,6 +170,74 @@ class _QuestionScreenState extends State<QuestionScreen> with WidgetsBindingObse
     );
   }
 
+  Widget _favoriteButton(AppLocalizations t, String questionId) =>
+    ListenableBuilder(
+      listenable: widget.activity,
+      builder: (context, _) {
+        final favorite = widget.activity.isFavorite(questionId);
+        return IconButton(
+          key: const Key('favorite-toggle'),
+          tooltip: favorite ? t.removeFavorite : t.addFavorite,
+          isSelected: favorite,
+          icon: const Icon(Icons.favorite_border),
+          selectedIcon: const Icon(Icons.favorite),
+          onPressed: widget.activity.favoritesState == LoadState.ready ? _toggleFavorite : null,
+        );
+      },
+    );
+
+  /// Learning goal, quiz, report, sources and related questions below the layers.
+  List<Widget> _footer(AppLocalizations t, ThemeData theme, LibraryQuestion shown, List<LibraryQuestion> related) {
+    final question = shown.question;
+    return [
+      if ((question.learningObjective ?? '').isNotEmpty) ...[
+        const SizedBox(height: 16),
+        Text(t.learningGoal, style: theme.textTheme.titleSmall),
+        Text(question.learningObjective!),
+      ],
+      if (question.quiz.any((i) => i.layer <= _bandLayers)) ...[
+        const SizedBox(height: 24),
+        FilledButton.icon(
+          key: const Key('start-quiz'),
+          icon: const Icon(Icons.quiz_outlined),
+          label: Text(t.startQuiz),
+          onPressed: () {
+            _meaningful = true; // starting the quiz counts as meaningfully viewed
+            Navigator.of(context).push(MaterialPageRoute<void>(
+              builder: (_) => QuizScreen(item: shown, activity: widget.activity, layerCount: _bandLayers),
+            ));
+          },
+        ),
+      ],
+      if (widget.activity.reports != null) ...[
+        const SizedBox(height: 16),
+        Align(
+          alignment: AlignmentDirectional.centerStart,
+          child: TextButton.icon(
+            key: const Key('report-problem'),
+            icon: const Icon(Icons.flag_outlined),
+            label: Text(t.reportProblem),
+            onPressed: () => reportProblem(context, widget.activity.reports!, questionId: question.id, locale: shown.language),
+          ),
+        ),
+      ],
+      if (question.sources.isNotEmpty) ...[
+        const SizedBox(height: 16),
+        Text(t.sourcesTitle, style: theme.textTheme.titleSmall),
+        for (final s in question.sources) Text(s.citation, style: theme.textTheme.bodySmall),
+      ],
+      if (related.isNotEmpty) ...[
+        const SizedBox(height: 24),
+        Text(t.relatedTitle, style: theme.textTheme.titleMedium),
+        for (final r in related)
+          QuestionTile(
+            item: r,
+            onOpen: () => openQuestion(context, widget.library, r, widget.ageBand, widget.activity, fromQuestionId: question.id),
+          ),
+      ],
+    ];
+  }
+
   @override
   Widget build(BuildContext context) {
     final t = AppLocalizations.of(context)!;
@@ -188,20 +254,7 @@ class _QuestionScreenState extends State<QuestionScreen> with WidgetsBindingObse
     final related = widget.library.related(question.id);
     return Scaffold(
       appBar: AppBar(title: Text(question.title), actions: [
-        ListenableBuilder(
-          listenable: widget.activity,
-          builder: (context, _) {
-            final favorite = widget.activity.isFavorite(question.id);
-            return IconButton(
-              key: const Key('favorite-toggle'),
-              tooltip: favorite ? t.removeFavorite : t.addFavorite,
-              isSelected: favorite,
-              icon: const Icon(Icons.favorite_border),
-              selectedIcon: const Icon(Icons.favorite),
-              onPressed: widget.activity.favoritesState == LoadState.ready ? _toggleFavorite : null,
-            );
-          },
-        ),
+        _favoriteButton(t, question.id),
       ]),
       body: ListView(controller: _scroll, padding: const EdgeInsets.all(16), children: [
         // Hero (ADR-0012): only for a question whose text is on this device, i.e. never a locked premium one.
@@ -238,51 +291,7 @@ class _QuestionScreenState extends State<QuestionScreen> with WidgetsBindingObse
           const SizedBox(height: 12),
           _moreButton(t, shown.question.layers.length),
         ],
-        if ((question.learningObjective ?? '').isNotEmpty) ...[
-          const SizedBox(height: 16),
-          Text(t.learningGoal, style: theme.textTheme.titleSmall),
-          Text(question.learningObjective!),
-        ],
-        if (question.quiz.any((i) => i.layer <= _bandLayers)) ...[
-          const SizedBox(height: 24),
-          FilledButton.icon(
-            key: const Key('start-quiz'),
-            icon: const Icon(Icons.quiz_outlined),
-            label: Text(t.startQuiz),
-            onPressed: () {
-              _meaningful = true; // starting the quiz counts as meaningfully viewed
-              Navigator.of(context).push(MaterialPageRoute<void>(
-                builder: (_) => QuizScreen(item: shown, activity: widget.activity, layerCount: _bandLayers),
-              ));
-            },
-          ),
-        ],
-        if (widget.activity.reports != null) ...[
-          const SizedBox(height: 16),
-          Align(
-            alignment: AlignmentDirectional.centerStart,
-            child: TextButton.icon(
-              key: const Key('report-problem'),
-              icon: const Icon(Icons.flag_outlined),
-              label: Text(t.reportProblem),
-              onPressed: () => reportProblem(context, widget.activity.reports!, questionId: question.id, locale: shown.language),
-            ),
-          ),
-        ],
-        if (question.sources.isNotEmpty) ...[
-          const SizedBox(height: 16),
-          Text(t.sourcesTitle, style: theme.textTheme.titleSmall),
-          for (final s in question.sources) Text(s.citation, style: theme.textTheme.bodySmall),
-        ],
-        if (related.isNotEmpty) ...[
-          const SizedBox(height: 24),
-          Text(t.relatedTitle, style: theme.textTheme.titleMedium),
-          for (final r in related)
-            QuestionTile(
-              item: r,
-              onOpen: () => openQuestion(context, widget.library, r, widget.ageBand, widget.activity, fromQuestionId: question.id),
-            ),
-        ],
+        ..._footer(t, theme, shown, related),
       ]),
     );
   }

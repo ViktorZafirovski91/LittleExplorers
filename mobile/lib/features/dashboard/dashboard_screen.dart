@@ -8,7 +8,7 @@ import '../accounts/parent_gate.dart';
 import '../accounts/profile_screens.dart';
 import '../accounts/session_controller.dart';
 import '../accounts/settings_screen.dart';
-import '../accounts/ui_helpers.dart';
+import '../../core/ui/notes.dart';
 import '../language/language_ui.dart';
 import '../learning/activity_controller.dart' show LoadState;
 import '../learning/learning_controller.dart';
@@ -181,6 +181,69 @@ class _ChildCard extends StatelessWidget {
     return '${d.year.toString().padLeft(4, '0')}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
   }
 
+  List<Widget> _body(AppLocalizations t, ThemeData theme, DashboardSummary? summary, LoadState state) {
+    final id = profile.id;
+      return [
+      if (summary == null && state == LoadState.failed) ...[
+        // Appears after an async load or a retry (user action), so it is announced once; the empty state is static and is not.
+        Semantics(liveRegion: true, child: Text(t.dashboardLoadFailed, key: Key('dash-failed-$id'))),
+        TextButton(key: Key('dash-retry-$id'), onPressed: onRetry, child: Text(t.tryAgain)),
+      ] else if (summary == null)
+        Center(child: Semantics(label: t.dashboardLoading, child: CircularProgressIndicator(key: Key('dash-loading-$id'))))
+      else ...[
+        Text(
+          summary.lastActivity == null ? t.dashboardNoActivityYet : t.dashboardLastActivity(_date(summary.lastActivity!)),
+          key: Key('dash-last-$id'),
+        ),
+        const SizedBox(height: 8),
+        if (!summary.hasActivity)
+          Text(t.dashboardEmpty, key: Key('dash-empty-$id'))
+        else
+          Semantics(
+            container: true,
+            child: Wrap(spacing: 12, runSpacing: 8, children: [
+              _Stat(Key('dash-explored-$id'), t.progressExplored, summary.explored),
+              _Stat(Key('dash-quizzes-$id'), t.progressQuizzes, summary.quizzes),
+              _Stat(Key('dash-categories-$id'), t.progressCategories, summary.categories),
+            ]),
+          ),
+        const SizedBox(height: 12),
+        Text(t.dashboardRecentFavorites, style: theme.textTheme.titleSmall),
+        if (summary.favorites.isEmpty && screen.learning.library != null) Text(t.dashboardNoFavorites, key: Key('dash-no-favorites-$id')),
+        for (final f in summary.favorites)
+          ListTile(
+            key: Key('dash-fav-$id-${f.questionId}'),
+            dense: true,
+            contentPadding: EdgeInsets.zero,
+            leading: showLocks && f.locked ? const Icon(Icons.lock_outline) : null,
+            title: Text(f.title),
+            subtitle: Text(languageName(t, f.language)),
+          ),
+        const SizedBox(height: 8),
+        Text(t.dashboardRecentQuizzes, style: theme.textTheme.titleSmall),
+        if (summary.recentQuizzes.isEmpty && screen.learning.library != null) Text(t.dashboardNoQuizzes, key: Key('dash-no-quizzes-$id')),
+        for (final q in summary.recentQuizzes)
+          ListTile(
+            key: Key('dash-quiz-$id-${q.questionId}'),
+            dense: true,
+            contentPadding: EdgeInsets.zero,
+            title: Text(q.title),
+            trailing: Text(t.dashboardQuizScore(q.correct, q.total)),
+          ),
+        if (onReport != null)
+          Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: TextButton.icon(
+              key: Key('dash-report-$id'),
+              onPressed: onReport,
+              icon: const Icon(Icons.flag_outlined),
+              label: Text(t.reportPickerButton),
+            ),
+          ),
+      ],
+    ];
+  }
+
   @override
   Widget build(BuildContext context) {
     final t = AppLocalizations.of(context)!;
@@ -218,63 +281,7 @@ class _ChildCard extends StatelessWidget {
             IconButton(key: Key('dash-edit-$id'), tooltip: t.editProfile, icon: const Icon(Icons.edit), onPressed: onEdit),
           ]),
           const SizedBox(height: 8),
-          if (summary == null && state == LoadState.failed) ...[
-            // Appears after an async load or a retry (user action), so it is announced once; the empty state is static and is not.
-            Semantics(liveRegion: true, child: Text(t.dashboardLoadFailed, key: Key('dash-failed-$id'))),
-            TextButton(key: Key('dash-retry-$id'), onPressed: onRetry, child: Text(t.tryAgain)),
-          ] else if (summary == null)
-            Center(child: Semantics(label: t.dashboardLoading, child: CircularProgressIndicator(key: Key('dash-loading-$id'))))
-          else ...[
-            Text(
-              summary.lastActivity == null ? t.dashboardNoActivityYet : t.dashboardLastActivity(_date(summary.lastActivity!)),
-              key: Key('dash-last-$id'),
-            ),
-            const SizedBox(height: 8),
-            if (!summary.hasActivity)
-              Text(t.dashboardEmpty, key: Key('dash-empty-$id'))
-            else
-              Semantics(
-                container: true,
-                child: Wrap(spacing: 12, runSpacing: 8, children: [
-                  _Stat(Key('dash-explored-$id'), t.progressExplored, summary.explored),
-                  _Stat(Key('dash-quizzes-$id'), t.progressQuizzes, summary.quizzes),
-                  _Stat(Key('dash-categories-$id'), t.progressCategories, summary.categories),
-                ]),
-              ),
-            const SizedBox(height: 12),
-            Text(t.dashboardRecentFavorites, style: theme.textTheme.titleSmall),
-            if (summary.favorites.isEmpty && screen.learning.library != null) Text(t.dashboardNoFavorites, key: Key('dash-no-favorites-$id')),
-            for (final f in summary.favorites)
-              ListTile(
-                key: Key('dash-fav-$id-${f.questionId}'),
-                dense: true,
-                contentPadding: EdgeInsets.zero,
-                leading: showLocks && f.locked ? const Icon(Icons.lock_outline) : null,
-                title: Text(f.title),
-                subtitle: Text(languageName(t, f.language)),
-              ),
-            const SizedBox(height: 8),
-            Text(t.dashboardRecentQuizzes, style: theme.textTheme.titleSmall),
-            if (summary.recentQuizzes.isEmpty && screen.learning.library != null) Text(t.dashboardNoQuizzes, key: Key('dash-no-quizzes-$id')),
-            for (final q in summary.recentQuizzes)
-              ListTile(
-                key: Key('dash-quiz-$id-${q.questionId}'),
-                dense: true,
-                contentPadding: EdgeInsets.zero,
-                title: Text(q.title),
-                trailing: Text(t.dashboardQuizScore(q.correct, q.total)),
-              ),
-            if (onReport != null)
-              Align(
-                alignment: AlignmentDirectional.centerStart,
-                child: TextButton.icon(
-                  key: Key('dash-report-$id'),
-                  onPressed: onReport,
-                  icon: const Icon(Icons.flag_outlined),
-                  label: Text(t.reportPickerButton),
-                ),
-              ),
-          ],
+          ..._body(t, theme, summary, state),
         ])),
       ),
     );

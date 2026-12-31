@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/ui/notes.dart';
 import '../../l10n/app_localizations.dart';
 import 'report_repository.dart';
 
@@ -42,8 +43,6 @@ Future<ReportOutcome?> reportProblem(BuildContext context, ReportRepository repo
     ReportOutcome.rateLimited => t.reportRateLimited,
     ReportOutcome.notFound || ReportOutcome.failed => t.reportFailed,
   };
-  messenger
-    ..hideCurrentSnackBar()
-    ..showSnackBar(SnackBar(content: Text(message)));
+  showNote(messenger, message);
   return outcome;
 }

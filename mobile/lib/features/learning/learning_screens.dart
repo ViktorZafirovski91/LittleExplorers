@@ -5,7 +5,7 @@ import '../../l10n/app_localizations.dart';
 import '../../core/images/remote_image.dart';
 import '../../core/theme/design_tokens.dart';
 import '../../core/theme/kid_widgets.dart';
-import '../accounts/ui_helpers.dart';
+import '../../core/ui/notes.dart';
 import 'activity_controller.dart';
 import 'favorites_screen.dart';
 import 'learning_controller.dart';
@@ -33,6 +33,72 @@ class _CategoriesViewState extends State<CategoriesView> {
     super.initState();
     // Child mode is only reachable while a parent is signed in, so the entitled release may be tried.
     widget.learning.load(widget.language, signedIn: true);
+  }
+
+  Widget _loaded(BuildContext context, AppLocalizations t, LearningController learning, ContentLibrary library) {
+    final daily = library.dailyQuestion(learning.now());
+    return RefreshIndicator(
+      onRefresh: () async {
+        await learning.load(widget.language, signedIn: true, refresh: true);
+        if (learning.refreshFailed && context.mounted) {
+          showNote(ScaffoldMessenger.of(context), t.loadFailed);
+        }
+      },
+      child: ListView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: const EdgeInsets.all(16),
+        children: [
+          if (daily != null) _DailyCard(item: daily, onTap: () => openQuestion(context, library, daily, widget.ageBand, widget.activity)),
+          FilledButton.tonalIcon(
+            key: const Key('open-search'),
+            icon: const Icon(Icons.search),
+            label: Align(alignment: AlignmentDirectional.centerStart, child: Text(t.searchHint)),
+            onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(
+              builder: (_) => SearchScreen(library: library, activity: widget.activity, ageBand: widget.ageBand),
+            )),
+          ),
+          const SizedBox(height: 12),
+          Row(children: [
+            Expanded(
+              child: FilledButton.tonalIcon(
+                key: const Key('open-favorites'),
+                icon: const Icon(Icons.favorite_border),
+                label: Text(t.favoritesTitle),
+                onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(
+                  builder: (_) => FavoritesScreen(library: library, activity: widget.activity, ageBand: widget.ageBand),
+                )),
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: FilledButton.tonalIcon(
+                key: const Key('open-progress'),
+                icon: const Icon(Icons.emoji_nature_outlined),
+                label: Text(t.progressTitle),
+                onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(
+                  builder: (_) => ProgressScreen(library: library, activity: widget.activity),
+                )),
+              ),
+            ),
+          ]),
+          const SizedBox(height: 16),
+          Text(t.exploreTitle, style: Theme.of(context).textTheme.titleLarge),
+          const SizedBox(height: 12),
+          TileGrid(children: [
+            for (final (i, category) in library.categories.indexed)
+              _CategoryCard(
+                category: category,
+                color: Tokens.categoryAccent(i),
+                count: library.inCategory(category.id).length,
+                onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
+                  builder: (_) => QuestionListScreen(
+                      learning: learning, activity: widget.activity, category: category, ageBand: widget.ageBand),
+                )),
+              ),
+          ]),
+        ],
+      ),
+    );
   }
 
   @override
@@ -63,69 +129,7 @@ class _CategoriesViewState extends State<CategoriesView> {
             ),
           );
         }
-        final daily = library.dailyQuestion(learning.now());
-        return RefreshIndicator(
-          onRefresh: () async {
-            await learning.load(widget.language, signedIn: true, refresh: true);
-            if (learning.refreshFailed && context.mounted) {
-              ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(t.loadFailed)));
-            }
-          },
-          child: ListView(
-            physics: const AlwaysScrollableScrollPhysics(),
-            padding: const EdgeInsets.all(16),
-            children: [
-              if (daily != null) _DailyCard(item: daily, onTap: () => openQuestion(context, library, daily, widget.ageBand, widget.activity)),
-              FilledButton.tonalIcon(
-                key: const Key('open-search'),
-                icon: const Icon(Icons.search),
-                label: Align(alignment: AlignmentDirectional.centerStart, child: Text(t.searchHint)),
-                onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(
-                  builder: (_) => SearchScreen(library: library, activity: widget.activity, ageBand: widget.ageBand),
-                )),
-              ),
-              const SizedBox(height: 12),
-              Row(children: [
-                Expanded(
-                  child: FilledButton.tonalIcon(
-                    key: const Key('open-favorites'),
-                    icon: const Icon(Icons.favorite_border),
-                    label: Text(t.favoritesTitle),
-                    onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(
-                      builder: (_) => FavoritesScreen(library: library, activity: widget.activity, ageBand: widget.ageBand),
-                    )),
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: FilledButton.tonalIcon(
-                    key: const Key('open-progress'),
-                    icon: const Icon(Icons.emoji_nature_outlined),
-                    label: Text(t.progressTitle),
-                    onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(
-                      builder: (_) => ProgressScreen(library: library, activity: widget.activity),
-                    )),
-                  ),
-                ),
-              ]),
-              const SizedBox(height: 16),
-              Text(t.exploreTitle, style: Theme.of(context).textTheme.titleLarge),
-              const SizedBox(height: 12),
-              TileGrid(children: [
-                for (final (i, category) in library.categories.indexed)
-                  _CategoryCard(
-                    category: category,
-                    color: Tokens.categoryAccent(i),
-                    count: library.inCategory(category.id).length,
-                    onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
-                      builder: (_) => QuestionListScreen(
-                          learning: learning, activity: widget.activity, category: category, ageBand: widget.ageBand),
-                    )),
-                  ),
-              ]),
-            ],
-          ),
-        );
+        return _loaded(context, t, learning, library);
       },
     );
   }

@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/theme/characters.dart';
+import '../../core/ui/notes.dart';
 import '../../l10n/app_localizations.dart';
 import 'activity_controller.dart';
 import 'learning_screens.dart';
@@ -30,7 +31,7 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
     final t = AppLocalizations.of(context)!;
     final messenger = ScaffoldMessenger.of(context);
     final outcome = await widget.activity.toggleFavorite(q.question.id, q.language);
-    if (outcome != FavoriteOutcome.done) messenger.showSnackBar(SnackBar(content: Text(t.saveFailed)));
+    if (outcome != FavoriteOutcome.done) showNote(messenger, t.saveFailed);
   }
 
   @override
