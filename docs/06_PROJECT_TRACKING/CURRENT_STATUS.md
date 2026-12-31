@@ -1,5 +1,5 @@
 # Current Status
-Updated: 2026-12-30 · Phase: Development, local only (no hosting, domain, store accounts or CD; nothing deploys). Master at `5cc9380` (PR 113). Older per-thread notes: [STATUS_HISTORY.md](STATUS_HISTORY.md). Deferred items: [DEFERRED_AND_POSTPONED.md](DEFERRED_AND_POSTPONED.md). Founder decisions: [FOUNDER_DECISIONS_2026-12-23.md](FOUNDER_DECISIONS_2026-12-23.md). Source of truth for "merged" is `git log` / GitHub; PR numbers below were checked against both on 2026-12-30.
+Updated: 2026-12-30 (Open PRs row for 87/88/99: 2026-12-31) · Phase: Development, local only (no hosting, domain, store accounts or CD; nothing deploys). Master at `5cc9380` (PR 113). Older per-thread notes: [STATUS_HISTORY.md](STATUS_HISTORY.md). Deferred items: [DEFERRED_AND_POSTPONED.md](DEFERRED_AND_POSTPONED.md). Founder decisions: [FOUNDER_DECISIONS_2026-12-23.md](FOUNDER_DECISIONS_2026-12-23.md). Source of truth for "merged" is `git log` / GitHub; PR numbers below were checked against both on 2026-12-30.
 
 ## Features (all F01-F07 briefs Approved)
 - **F01 Accounts/family:** merged: backend 10, mobile 11, live run 12, data-rights screens 32, web portal on Flutter web 109, Angular portal removed 110, ADR-0010 token rotation 111, account status endpoint 112, independent QA fixes 113. Verified: `QA_REPORT_F01.md` (2026-12-30; backend 503/503 with PostgreSQL 16, Flutter 374/374, portal e2e 14/14 headless Chromium; figures are from the report, not re-run for this status). Decided 2026-12-30 and implemented (ready for verification, not yet merged): D7 A (parent gate before profile add/edit/delete), D6a A (export includes Learning data). Open: D6b (Billing rows survive the purge; waits for legal advice), D12 partly (MK language endonym); decisions in [DP-F01-D6-D7](../01_ARCHITECTURE/DECISION_PAPERS/DP-F01-D6-D7.md). File save/share on mobile export needs a package (undecided).
@@ -30,8 +30,8 @@ Updated: 2026-12-30 · Phase: Development, local only (no hosting, domain, store
 ## Open decisions for Viktor
 D6b only (billing rows after the purge; [DP-F01-D6-D7](../01_ARCHITECTURE/DECISION_PAPERS/DP-F01-D6-D7.md); needs legal advice; D6a and D7 decided 2026-12-30) · payment provider (ADR-0008; deferred) · translation engines and terms (DP-C1) · font beyond Nunito glyph check (DP-C2; unconfirmed whether still open) · release signature verification (DP-C3) · ADR-0007's 9 questions (DP-C4) · hosting provider/region/budget, domain, email provider (papers 03, 04) · offline scope (paper 02) · illustration art source/licensing/budget (paper 05, ADR-0012) · approve ADR-0010/0014 formally · Oak (D5), reviewers (safety, lawyer, native MK), staff-management proposal answers, store accounts and CI/CD.
 
-## Open PRs (GitHub, 2026-12-30; other threads, not mine)
-87 (draft: 1000+ question library plan), 88 (content importer tools), 99 (importer per-pack LICENCE.txt). Closed unmerged: 83, 89 (superseded). This docs branch (`docs/status-refresh`) has no PR yet.
+## Open PRs (GitHub, 2026-12-30; 87/88/99 row re-checked 2026-12-31; other threads, not mine)
+87 (old draft content plan: to be closed/superseded by branch `docs/content-plan-v2`, plan v2 + ADR-0015 Proposed, no PR yet). **PRs 88 and 99 are merged** (checked 2026-12-31): `git log master` shows one squash commit `fc1bbaf` "tools: content importer ... (#88)"; its body lists the per-pack LICENCE.txt commit "(#99)", i.e. 99 was merged into 88's branch before 88 was squash-merged (no separate #99 commit on master). Closed unmerged: 83, 89 (superseded). This docs branch (`docs/status-refresh`) has no PR yet.
 
 ## Known issues / not verified
 - No real device, emulator or TalkBack/VoiceOver run of the Flutter UI (widget tests and headless Chromium only); [device test plan](../05_QUALITY/MOBILE_DEVICE_TEST_PLAN.md) not executed. Release builds need an https API address (hosting).
@@ -45,5 +45,5 @@ D6b only (billing rows after the purge; [DP-F01-D6-D7](../01_ARCHITECTURE/DECISI
 1. Viktor: get legal advice for D6b, formally approve ADR-0010/0014 (and ADR-0007 after DP-C4), then update headers.
 2. Review and merge the D6a/D7 change (branch `feature/f01-d6-d7`); then implement D6b once legal advice is in.
 3. Run the device test plan on a real Android (needs https tunnel guide); native MK label review.
-4. Review/merge PRs 87-99 if desired; content plan D7 safety reviewer needed first.
+4. Review content plan v2 (`CONTENT_ACQUISITION_PLAN.md`, ADR-0015 Proposed); PR 87 is superseded; D7 safety reviewer needed first.
 5. Hosting/email/domain decisions unblock deployment and F01 production.
