@@ -4,7 +4,7 @@ Hand-maintained index of reusable code. **Check it before creating anything new;
 ## Backend (`backend/src/`)
 | Name | Path | Purpose |
 |---|---|---|
-| `Result` | `LittleExplorers.SharedKernel/Result.cs` | Success/failure return type without exceptions. **Unused:** no reference outside its own file (grep 2026-12-31); delete or adopt, do not assume it is the pattern |
+| `Result` | `LittleExplorers.SharedKernel/Result.cs` | Success/failure return type without exceptions. **Unused:** no use outside its own file except a `typeof(Result)` anchor in `ModuleBoundaryTests` (grep 2026-12-31); delete or adopt, do not assume it is the pattern |
 | `{Module}Module` (Identity, Content, Learning, Billing, Media) | `LittleExplorers.Modules.{M}/{M}Module.cs` | Module entry: `Add{M}Module` (DI) and `Map{M}Endpoints` (routes) |
 | `FamilyAccount`, `ChildProfile`, `ConsentRecord` | `LittleExplorers.Modules.Identity/Domain/Entities.cs` | Identity entities (F01) |
 | `IdentityDb` | `LittleExplorers.Modules.Identity/Data/IdentityDb.cs` | EF Core context + migrations (`Data/Migrations`) |
