@@ -4,7 +4,7 @@ Hand-maintained index of reusable code. **Check it before creating anything new;
 ## Backend (`backend/src/`)
 | Name | Path | Purpose |
 |---|---|---|
-| `Result` | `LittleExplorers.SharedKernel/Result.cs` | Success/failure return type without exceptions |
+| `Result` | `LittleExplorers.SharedKernel/Result.cs` | Success/failure return type without exceptions. **Unused:** no reference outside its own file (grep 2026-12-31); delete or adopt, do not assume it is the pattern |
 | `{Module}Module` (Identity, Content, Learning, Billing, Media) | `LittleExplorers.Modules.{M}/{M}Module.cs` | Module entry: `Add{M}Module` (DI) and `Map{M}Endpoints` (routes) |
 | `FamilyAccount`, `ChildProfile`, `ConsentRecord` | `LittleExplorers.Modules.Identity/Domain/Entities.cs` | Identity entities (F01) |
 | `IdentityDb` | `LittleExplorers.Modules.Identity/Data/IdentityDb.cs` | EF Core context + migrations (`Data/Migrations`) |
@@ -44,7 +44,10 @@ Hand-maintained index of reusable code. **Check it before creating anything new;
 | `LearningEndpoints` | `LittleExplorers.Modules.Learning/Endpoints/LearningEndpoints.cs` | `/api/v1/learning/profiles/{id}/events\|favorites\|progress` (contract: `docs/02_FUNCTIONALITY/F04_DISCOVERY_LEARNING/LEARNING_API.md`) |
 | CMS + public endpoints | `LittleExplorers.Modules.Content/Endpoints/` | `/api/v1/cms/...` (staff) and `/api/v1/content/releases/...` (anonymous catalog; `/full` needs login + entitlement) |
 | `ContentApiFactory` | `backend/tests/LittleExplorers.Content.Tests/` | Test host with bootstrapped Admin and staff helpers |
-| `Problems` | `LittleExplorers.SharedKernel/Problems.cs` | Validation-problem helper shared by all modules |
+| `Problems`, `Problems.AnyBlank` | `LittleExplorers.SharedKernel/Problems.cs` | Validation-problem helper shared by all modules; `AnyBlank(params string?[])` is the blank-field check |
+| `RateLimitPartitionKeys` | `LittleExplorers.SharedKernel/RateLimitPartitionKeys.cs` | Caps per-client rate-limiter partitions in memory (default 50,000; later keys share one overflow partition) |
+| `AccountHardening`, `EmailProviderStartupCheck` | `LittleExplorers.Modules.Identity/Services/Hardening.cs` | QA D11 account hardening: no-store headers and body limits on account endpoints; hosted check that production does not start without an `IEmailSender` (internal) |
+| `IPasswordTimingEqualizer`, `DummyHashTimingEqualizer` | `LittleExplorers.Modules.Identity/Services/PasswordTiming.cs` | Spends a dummy password hash so response time does not reveal whether an account exists (QA D4) |
 | `DbErrors` | `LittleExplorers.Modules.Content/Data/DbErrors.cs` | Detects unique-constraint violations (Postgres/SQLite) |
 | `IdentityApiFactory` | `backend/tests/LittleExplorers.Identity.Tests/` | Test host (SQLite in memory, capturing email). `RotationHost` (same folder): SQLite file/WAL or scratch PostgreSQL (`LE_TEST_PG`) with an adjustable clock, for rotation/concurrency tests |
 | `Program` | `LittleExplorers.Api/Program.cs` | Host: Swagger, `/health`, `/api/v1` group, wires modules |
@@ -59,7 +62,9 @@ Hand-maintained index of reusable code. **Check it before creating anything new;
 | `ReportCountService` | `projects/cms/src/app/core/report-count.service.ts` | Open-report count for the "Reports" nav badge |
 | `errorMessage`, `AsyncState` | `projects/cms/src/app/core/errors.ts`, `async-state.ts` | ProblemDetails to text; loading/error/data signals for pages |
 | `validateQuiz`, `StatusBadgeComponent` | `projects/cms/src/app/shared/` | Client mirror of server quiz rules; status badge |
-| CMS pages | `projects/cms/src/app/pages/` | sign-in, question list/editor (+`TranslationPanelComponent`), review queue, report inbox (`report-inbox.component.ts`, F02-R8), categories, releases, admin |
+| CMS pages | `projects/cms/src/app/pages/` | sign-in, question list/editor (+`TranslationPanelComponent`), review queue, report inbox (`report-inbox.component.ts`, F02-R8), categories, releases, admin, `glossary.component.ts` (glossary terms, used by the checker), `media-library.component.ts` (media register; no image preview), `rights-review.component.ts`; question list has Show archived / archive-restore (`question-archive.spec.ts`) |
+| `CLAIM_TAB`, `TAB_KEY` (tab ownership) | `projects/cms/src/app/core/session.service.ts` | ADR-0010 S2: a Web Lock named after the tab id; a duplicated tab (sessionStorage copy) starts signed out so one single-use refresh token is not used twice. Tests override the token (`test-claim-tab.spec.ts`) |
+| `MediaPickerComponent`, `MediaInfoComponent`, `checksBadge` / `ChecksBadgeComponent` | `projects/cms/src/app/shared/media-picker.component.ts`, `media-info.component.ts`, `checks-badge.component.ts` | Pick one media asset (parent saves); asset metadata and placeholder badge; text+icon badge for a translation's check summary |
 
 ## Mobile (`mobile/lib/`)
 | Name | Path | Purpose |
@@ -70,11 +75,14 @@ Hand-maintained index of reusable code. **Check it before creating anything new;
 | `AccentTile`, `TileGrid`, `StarRow`, `onAccent` | `core/theme/kid_widgets.dart` | Kids' room building blocks: colour tile, responsive 2/3/4-column grid, result stars, AA text colour on an accent |
 | `AvatarView`, `AvatarChoice`, `MascotPair`, `MascotEmptyState`, `drawableAvatar`, `drawnAvatars` | `core/theme/characters.dart` | Placeholder character art drawn in code (8 avatars, fallback explorer for unknown keys, fox-and-owl mascot, kids' empty state); the commissioned cast (DP 05) replaces only this file |
 | `registerFontLicences` | `core/theme/font_licence.dart` | Shows the bundled Nunito OFL text on Flutter's licences page; font files in `mobile/assets/fonts/` |
-| `TokenStore` (`SecureTokenStore`, `MemoryTokenStore`) | `core/token_store.dart` | Session token storage (platform keystore in production) |
+| `TokenStore` (`SecureTokenStore`, `MemoryTokenStore`), `ModeStore` (`MemoryModeStore`) | `core/token_store.dart` | Session token storage (platform keystore in production); `ModeStore` remembers the active child profile id so child mode survives a restart (not sensitive) |
+| `RefreshLock` (`InProcessRefreshLock`, `createRefreshLock`), `TabLocks`, `TabOwnership`, `TabIdStore` | `core/refresh_lock.dart` (+ `_io`, `_web`) | Serialises refreshes (single-use tokens, ADR-0010); on web a cross-tab lock, and tab ownership so a duplicated tab does not reuse the stored refresh token |
+| `SessionTabIdStore`, `claimTabOrDiscardSession` | `core/web_token_store.dart` | Tab id in sessionStorage; discards inherited tokens when another live tab owns the id |
 | `AccountStatus`, `AccountsRepository.accountStatus()`, `showNote` | `features/accounts/models.dart`, `accounts_repository.dart`, `ui_helpers.dart` | `GET /account/status` client; Settings shows Cancel deletion only when pending (hidden on failure). `showNote` replaces the visible snackbar before showing the next (snackbars otherwise queue) |
 | `AccountsRepository` / `ApiAccountsRepository` | `features/accounts/accounts_repository.dart` | F01 backend calls behind an interface (faked in tests) |
 | `SessionController` | `features/accounts/session_controller.dart` | Sign-in state, profiles, parent/child mode |
 | `showParentGate`, `requireParentGate` | `features/accounts/parent_gate.dart` | PIN gate dialog (F01-R5); use `showParentGate` before any settings/purchase screen; `requireParentGate` before profile add/edit/delete (D7: skips if `pinEnsured` or no PIN set yet) |
+| `errorText`, `avatarName`, `languageName`, `LiveError`, `ClearSecretsOnLeave` | `features/accounts/ui_helpers.dart` | Error to localised text; avatar/language display names; live-region error widget; mixin that clears password controllers after success/leave (QA D10) |
 | `ExportScreen` | `features/accounts/export_screen.dart` | Family data export as copyable text (F01-R6); reached from Settings |
 | Account screens | `features/accounts/*_screen(s).dart` | Login, register+confirm, profiles, profile form, settings, child home |
 | `LocaleStore` (`SecureLocaleStore`, `MemoryLocaleStore`) | `core/locale_store.dart` | Remembers the first-launch language (F03-R1) |
@@ -107,12 +115,12 @@ Hand-maintained index of reusable code. **Check it before creating anything new;
 | `foldForSearch`, `searchTokens` | `features/learning/search_fold.dart` | Cyrillic/Latin folding to one Latin skeleton ("zosto" = "зошто"); the shared spec for the web port; pure, no I/O (S5, F03-R8) |
 | `SearchIndex` | `features/learning/search_index.dart` | In-memory search over the library: word-prefix, all words must match, ranked title > short answer > tags; locked questions by title only (S5, F04-R8) |
 | `SearchScreen` | `features/learning/search_screen.dart` | Typed search UI; the query stays in the widget (never sent, stored or logged); opened from the home body (S5) |
-| `buildDashboard`, `DashboardPeriod`, `DashboardSummary` | `features/dashboard/dashboard_builder.dart` | F05 pure per-child aggregation (explored, quizzes, categories, last activity, recent favourites/quizzes) for 7 / 30 days / all; period filter on `lastOpenedAt` (known data limit, see `MOBILE_SLICE_PLAN.md`) |
+| `buildDashboard`, `DashboardPeriod`, `DashboardSummary` | `features/dashboard/dashboard_builder.dart` | F05 pure per-child aggregation (explored, quizzes, categories, last activity, recent favourites/quizzes) for 7 / 30 days / all; period filter on `lastOpenedAt` (known data limit, see [MOBILE_SLICE_PLAN.md](../02_FUNCTIONALITY/F05_PARENT_DASHBOARD/MOBILE_SLICE_PLAN.md)) |
 | `ImageService`, `ImageStore` (`FileImageStore`/`MemoryImageStore`), `RemoteImage`, `ImageRef` | `mobile/lib/core/images/*`, `features/learning/models.dart` | ADR-0012 I4: hash-verified lazy image load, LRU disk/memory cache, flat placeholder; `ImageServiceScope` wired in `main.dart` |
 | `DashboardController` | `features/dashboard/dashboard_controller.dart` | F05 in-memory state: one progress + favourites request pair per own profile id; period choice; `reset` on sign-out |
 | `DashboardScreen` | `features/dashboard/dashboard_screen.dart` | F05 parent dashboard (on the web portal as the landing screen with `portal: true`, catalog titles only, PIN gate on export/settings): child cards, period chips, entries to profile edit, language, export, account settings/deletion; opened from `ProfilesScreen` behind `showParentGate` (key `open-dashboard`) |
 | `reportableQuestions`, `filterReportable`, `ReportPickerScreen` | `features/dashboard/report_picker_builder.dart`, `report_picker_screen.dart` | F05-R5 (M2): questions a child opened (newest first, locked/missing left out, title in the learning language or the served fallback), title filter (Cyrillic/Latin folded; 50 recent, search reaches all); picker reuses `reportProblem` (returns the outcome) and `ReportRepository`; button `dash-report-<id>` on each card when `DashboardScreen.reports` is set |
-| ARB files | `l10n/app_en.arb`, `app_mk.arb` | UI strings (single source for strings) |
+| ARB files | `mobile/lib/l10n/app_en.arb`, `app_mk.arb` (generated `app_localizations*.dart` beside them) | UI strings (single source for strings) |
 
 ## Shared contracts
 None yet. API types come from the OpenAPI spec (generated), not hand-written copies.
