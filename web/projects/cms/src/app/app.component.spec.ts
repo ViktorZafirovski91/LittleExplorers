@@ -1,17 +1,16 @@
-import { provideHttpClient } from '@angular/common/http';
-import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { HttpTestingController } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
 import { AppComponent } from './app.component';
 import { ReportCountService } from './core/report-count.service';
-import { STORAGE_KEY, SessionService } from './core/session.service';
+import { SessionService } from './core/session.service';
+import { seedSession, routerHttpTestProviders } from './test-support';
 
 describe('AppComponent', () => {
   afterEach(() => sessionStorage.clear());
 
   let fixture: ComponentFixture<AppComponent>;
   function create() {
-    TestBed.configureTestingModule({ imports: [AppComponent], providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()] });
+    TestBed.configureTestingModule({ imports: [AppComponent], providers: routerHttpTestProviders() });
     const f = TestBed.createComponent(AppComponent);
     f.detectChanges();
     fixture = f;
@@ -24,8 +23,7 @@ describe('AppComponent', () => {
   });
 
   it('shows the signed-in user, access summary and only the nav links their role allows', () => {
-    sessionStorage.setItem(STORAGE_KEY, JSON.stringify({ email: 'a@x.test', accessToken: 't', refreshToken: 'r',
-      caps: { write: true, review: false, publish: false, admin: false } }));
+    seedSession({ write: true, review: false, publish: false, admin: false });
     const el = create();
     expect(el.textContent).toContain('a@x.test');
     expect(el.textContent).toContain('edit content');
@@ -34,8 +32,7 @@ describe('AppComponent', () => {
   });
 
   it('shows the open-report count on the Reports nav item', () => {
-    sessionStorage.setItem(STORAGE_KEY, JSON.stringify({ email: 'a@x.test', accessToken: 't', refreshToken: 'r',
-      caps: { write: false, review: false, publish: true, admin: false } }));
+    seedSession({ write: false, review: false, publish: true, admin: false });
     const el = create();
     TestBed.inject(HttpTestingController).expectOne((r) => r.url === '/api/v1/cms/reports' && r.params.get('status') === 'open')
       .flush([{ id: 'a' }, { id: 'b' }]);
@@ -45,8 +42,7 @@ describe('AppComponent', () => {
     expect(el.querySelector('a[href="/reports"]')).not.toBeNull();
   });
 
-  const signIn = () => sessionStorage.setItem(STORAGE_KEY, JSON.stringify({ email: 'a@x.test', accessToken: 't', refreshToken: 'r',
-    caps: { write: false, review: false, publish: true, admin: false } }));
+  const signIn = () => seedSession({ write: false, review: false, publish: true, admin: false });
 
   it('hides the report badge when there are no open reports', () => {
     signIn();

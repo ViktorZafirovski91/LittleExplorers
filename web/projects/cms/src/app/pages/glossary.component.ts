@@ -3,6 +3,7 @@ import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { ApiClient } from '../core/api-client';
 import { AsyncState } from '../core/async-state';
 import { errorMessage } from '../core/errors';
+import { createStatusMessage } from '../core/status-message';
 import { SessionService } from '../core/session.service';
 import { GlossaryMatchMode, GlossaryRequest, GlossaryTerm } from '../models';
 
@@ -69,8 +70,10 @@ export class GlossaryComponent implements OnInit {
   private readonly api = inject(ApiClient);
   readonly caps = inject(SessionService).caps;
   readonly state = new AsyncState<GlossaryTerm[]>();
-  readonly message = signal('');
-  readonly messageIsError = signal(false);
+  private readonly status = createStatusMessage();
+  readonly message = this.status.message;
+  readonly messageIsError = this.status.messageIsError;
+  private readonly say = this.status.say;
   readonly busy = signal(false);
   readonly editingId = signal<string | null>(null);
   readonly form = inject(FormBuilder).nonNullable.group({
@@ -105,5 +108,4 @@ export class GlossaryComponent implements OnInit {
   }
 
   private reload(): void { this.state.run(this.api.glossary()); }
-  private say(text: string, isError: boolean): void { this.message.set(text); this.messageIsError.set(isError); }
 }

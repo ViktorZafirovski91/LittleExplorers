@@ -3,7 +3,7 @@ import { Component, computed, effect, inject, input, output, signal, untracked }
 import { FormArray, FormBuilder, FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Observable } from 'rxjs';
 import { ApiClient } from '../core/api-client';
-import { CHECKS_UNACKNOWLEDGED_MESSAGE, CONFLICT_MESSAGE, errorMessage, isChecksUnacknowledged, isConflict } from '../core/errors';
+import { CHECKS_UNACKNOWLEDGED_MESSAGE, conflictAwareMessage, errorMessage, isChecksUnacknowledged, isConflict } from '../core/errors';
 import { ACK_NOTE_MIN, Capabilities, FINDING_SEVERITIES, Finding, FindingSeverity, Locale, QuizItem, QuizKind, Revision, SOURCE_LOCALE, Translation, TranslationChecks, TranslationMethod, TranslationRequest } from '../models';
 import { validateQuiz } from '../shared/quiz';
 import { StatusBadgeComponent } from '../shared/status-badge.component';
@@ -351,7 +351,7 @@ export class TranslationPanelComponent {
       next: () => { this.busy.set(false); this.ackNote.reset(''); this.notice.set('Findings acknowledged.'); this.loadChecks(); this.changed.emit(); },
       error: (e: unknown) => {
         this.busy.set(false);
-        this.ackProblem.set(isConflict(e) ? `${CONFLICT_MESSAGE} (${errorMessage(e)})` : errorMessage(e));
+        this.ackProblem.set(conflictAwareMessage(e));
         if (isConflict(e)) this.conflict.set(true);
       },
     });
@@ -367,8 +367,7 @@ export class TranslationPanelComponent {
       error: (e: unknown) => {
         this.busy.set(false);
         if (isChecksUnacknowledged(e)) { this.problems.set([CHECKS_UNACKNOWLEDGED_MESSAGE]); this.loadChecks(); }
-        else if (isConflict(e)) { this.conflict.set(true); this.problems.set([`${CONFLICT_MESSAGE} (${errorMessage(e)})`]); }
-        else this.problems.set([errorMessage(e)]);
+        else { if (isConflict(e)) this.conflict.set(true); this.problems.set([conflictAwareMessage(e)]); }
       },
     });
   }

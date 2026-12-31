@@ -3,6 +3,7 @@ import { RouterLink } from '@angular/router';
 import { ApiClient } from '../core/api-client';
 import { AsyncState } from '../core/async-state';
 import { errorMessage } from '../core/errors';
+import { createStatusMessage } from '../core/status-message';
 import { SessionService } from '../core/session.service';
 import { RightsReview, RightsReviewItem } from '../models';
 
@@ -58,8 +59,10 @@ export class RightsReviewComponent implements OnInit {
   readonly windows = REVIEW_WINDOWS;
   readonly days = signal<number>(60);
   readonly state = new AsyncState<RightsReview>();
-  readonly message = signal('');
-  readonly messageIsError = signal(false);
+  private readonly status = createStatusMessage();
+  readonly message = this.status.message;
+  readonly messageIsError = this.status.messageIsError;
+  private readonly say = this.status.say;
   readonly busy = signal(false);
   readonly confirming = signal<string | null>(null);
 
@@ -90,5 +93,4 @@ export class RightsReviewComponent implements OnInit {
   }
 
   private reload(): void { this.state.run(this.api.mediaRightsReview(this.days())); }
-  private say(text: string, isError: boolean): void { this.message.set(text); this.messageIsError.set(isError); }
 }

@@ -1,10 +1,8 @@
-import { provideHttpClient } from '@angular/common/http';
-import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { HttpTestingController } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
-import { STORAGE_KEY } from '../core/session.service';
 import { Capabilities, MediaAsset } from '../models';
 import { MediaLibraryComponent } from './media-library.component';
+import { seedSession, routerHttpTestProviders } from '../test-support';
 
 const url = '/api/v1/cms/media';
 const asset = (o: Partial<MediaAsset> = {}): MediaAsset => ({
@@ -15,8 +13,8 @@ const author: Capabilities = { write: true, review: false, publish: false, admin
 const none: Capabilities = { write: false, review: false, publish: false, admin: false };
 
 function setup(caps: Capabilities, rows: MediaAsset[] = [asset()]) {
-  sessionStorage.setItem(STORAGE_KEY, JSON.stringify({ email: 'a@x.test', accessToken: 't', refreshToken: 'r', caps }));
-  TestBed.configureTestingModule({ providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()] });
+  seedSession(caps);
+  TestBed.configureTestingModule({ providers: routerHttpTestProviders() });
   const http = TestBed.inject(HttpTestingController);
   const f = TestBed.createComponent(MediaLibraryComponent);
   f.detectChanges();

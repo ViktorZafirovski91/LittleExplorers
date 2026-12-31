@@ -4,7 +4,7 @@ import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { ApiClient } from '../core/api-client';
 import { AsyncState } from '../core/async-state';
-import { CONFLICT_MESSAGE, errorMessage, isConflict } from '../core/errors';
+import { conflictAwareMessage, errorMessage, isConflict } from '../core/errors';
 import { ReportCountService } from '../core/report-count.service';
 import { SessionService } from '../core/session.service';
 import {
@@ -213,8 +213,8 @@ export class ReportInboxComponent implements OnInit {
       },
       error: (e: unknown) => {
         this.busy.set(false);
-        if (isConflict(e)) { this.conflict.set(true); this.problem.set(`${CONFLICT_MESSAGE} (${errorMessage(e)})`); }
-        else this.problem.set(errorMessage(e));
+        if (isConflict(e)) this.conflict.set(true);
+        this.problem.set(conflictAwareMessage(e));
       },
     });
   }

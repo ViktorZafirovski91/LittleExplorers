@@ -4,6 +4,7 @@ import { forkJoin } from 'rxjs';
 import { ApiClient } from '../core/api-client';
 import { AsyncState } from '../core/async-state';
 import { errorMessage } from '../core/errors';
+import { createStatusMessage } from '../core/status-message';
 import { SessionService } from '../core/session.service';
 import { Category, LOCALES, Locale, MediaAsset } from '../models';
 import { MediaPickerComponent } from '../shared/media-picker.component';
@@ -58,8 +59,10 @@ export class CategoriesComponent implements OnInit {
   readonly caps = inject(SessionService).caps;
   readonly locales = LOCALES;
   readonly state = new AsyncState<Category[]>();
-  readonly message = signal('');
-  readonly messageIsError = signal(false);
+  private readonly status = createStatusMessage();
+  readonly message = this.status.message;
+  readonly messageIsError = this.status.messageIsError;
+  private readonly say = this.status.say;
   readonly media = signal<MediaAsset[]>([]);
   readonly busy = signal(false);
   private readonly edits = new Map<string, Partial<Record<Locale, string>>>();
@@ -118,5 +121,4 @@ export class CategoriesComponent implements OnInit {
     this.state.run(this.api.categories());
     this.api.mediaList().subscribe({ next: (m) => this.media.set(m), error: () => this.media.set([]) });
   }
-  private say(text: string, isError: boolean): void { this.message.set(text); this.messageIsError.set(isError); }
 }
