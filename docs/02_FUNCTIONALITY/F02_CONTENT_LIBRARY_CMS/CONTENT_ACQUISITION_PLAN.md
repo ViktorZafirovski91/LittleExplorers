@@ -39,7 +39,7 @@ Agriculture/survival leads (Wikipedia, public-domain government pages, UK OGL pa
 ## 4. Yield: measured, not promised
 No "1,000+" target. Raw counts from the dataset cards are **author claims, unmeasured**: Jigyasa 473, OpenTriviaQA 49,716, BoolQ-MK 3,270. Real yield exists only after Viktor's files go through `run`. Per source *s* and language/type:
 - `raw_s` = records read; `dup_s` + `invalid_s` = rejected; `unsafe_s`; `quarantined_s`.
-- `candidates_s = raw_s - dup_s - invalid_s - unsafe_s`.
+- `candidates_s = raw_s - quarantined_s - dup_s - invalid_s - unsafe_s` (matches `cli.py`: quarantined records are split off first, then unsafe, then duplicates, then invalid; output = input - those four).
 - `flagged_s` = candidates with `flags`; `reviewed_s` = candidates a human has read.
 - `publishable_s = reviewed_s - rejected_in_review_s` (suitable, age band set, gates closed).
 - **Headline yield** = `sum(publishable_s)` per (language, content type, pack), never added across languages or types. Also report `publishable_s / raw_s`.
@@ -50,7 +50,7 @@ UI + BoolQ-MK yes/no only, after native review (gate G6). MK explanatory count s
 
 ## 6. Review effort model (all inputs are ASSUMPTIONS to measure in a pilot of 100 records)
 Roles (unnamed, **Viktor to name**): **Safety reviewer** [name], **Native MK reviewer** [name], **Lawyer** [name]; plus the editor (Viktor today) for facts and age band.
-`hours_total = sum over stages of (records_in_stage x minutes_per_record / 60)` with `records_in_stage` from section 4 (candidates, flagged, publishable).
+`hours_total = sum over stages of (records_in_stage x minutes_per_record / 60)` (hours per 100 records = `100 x minutes_per_record / 60`; the pilot records minutes per record and the table below is derived from it) with `records_in_stage` from section 4 (candidates, flagged, publishable).
 `cost = sum(hours_role x rate_role)`; rates unknown. Sampling is not allowed for D1 review (every record).
 | Stage (per 100 records) | Role | Hours per 100 (assumption) |
 |---|---|---|
@@ -61,11 +61,12 @@ Roles (unnamed, **Viktor to name**): **Safety reviewer** [name], **Native MK rev
 | Licence pack + credits review (once per pack) | Lawyer | fixed hours, quote needed |
 The earlier draft's "1-2 minutes per record" is an unmeasured guess; the pilot replaces A1-A4 with timed values.
 
-## 7. Release gates (per pack, from `release-gates.json`)
-G1 human review of every record · G2 age band on every record · G3 licence file and credits per pack (importer writes; credits screen needs ADR-0015) · G4 lawyer review of the share-alike pack · G5 named safety reviewer signed off, both categories together · G6 native MK review of yes/no · G7 CMS can store provenance and publish gate checks it (ADR-0015, not built).
+## 7. Release gates
+**From the importer's `release-gates.json`** (`release_gates()` in `quality.py`; written per pack, statuses always `open`; **conditional per pack**, a pack only gets the gates that apply to it): G1 `human_review_every_record` (always) · G2 `age_band_assigned_per_record` (always) · G4 `lawyer_review_share_alike` (only if the pack has sharealike records) · G5 `named_safety_reviewer_signoff` (only if it has agriculture/survival records) · G6 `native_macedonian_review` (only if it has `mk` records).
+**Plan additions, not in the importer's file:** G3 licence file and credits per pack (the importer does write `LICENCE.txt` and `attribution.json`, but there is no gate entry; the credits screen needs ADR-0015) · G7 CMS can store provenance and the publish gate checks it (ADR-0015, not built).
 
 ## 8. Risks
-Unverified licences and BY-SA 3.0 vs 4.0 mix; share-alike reach into the one app/database (lawyer); AI-written answers can be wrong (full fact read); BoolQ-MK passages/labels noisy; review time unmeasured; reviewers unnamed; keyword screen has no category mapping yet; single-answer records do not fit the CMS today; stale `output/` files fool `validate`.
+Unverified licences and BY-SA 3.0 vs 4.0 mix; share-alike reach into the one app/database (lawyer); AI-written answers can be wrong (full fact read); BoolQ-MK passages/labels noisy; review time unmeasured; reviewers unnamed; keyword screen has no category mapping yet; the importer's keyword flag screen is **English-only** (`screen()` in `quality.py`): Macedonian records only get a `not_screened:mk` flag, so MK content is not screened at all, which matters because the MK yes/no pack is the only MK content (native review, G6, is the only check); single-answer records do not fit the CMS today; stale `output/` files fool `validate`.
 
 ## 9. Open decisions for Viktor
-1. Oak in or out (D5), and who would email Oak. 2. Name the three roles (safety reviewer, native MK reviewer, lawyer). 3. Approve ADR-0015 (provenance + licence packs) as the next architecture step. 4. Yield target (after the measured run). 5. Does MK yes/no ship after native review? 6. Review budget (hours/cost). 7. Attach the downloaded files so the first measured run can happen.
+1. Oak in or out (D5), and, if reopened, who would email Oak. 2. Name the three roles (safety reviewer, native MK reviewer, lawyer). 3. Approve ADR-0015 (provenance + licence packs) as the next architecture step. 4. Yield target (after the measured run). 5. Does MK yes/no ship after native review? 6. Review budget (hours/cost). 7. Attach the downloaded files so the first measured run can happen.
