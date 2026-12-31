@@ -33,3 +33,7 @@ export const isChecksUnacknowledged = (err: unknown): boolean =>
   isConflict(err) && (err as HttpErrorResponse).error?.code === 'checks_unacknowledged';
 
 export const CHECKS_UNACKNOWLEDGED_MESSAGE = 'This translation has automatic check findings that must be acknowledged first. Review them above and acknowledge with a note.';
+
+/** Error text for a save/transition failure; a 409 gets the reload hint plus the server's reason. */
+export const conflictAwareMessage = (err: unknown): string =>
+  isConflict(err) ? `${CONFLICT_MESSAGE} (${errorMessage(err)})` : errorMessage(err);

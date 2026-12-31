@@ -1,16 +1,15 @@
-import { provideHttpClient } from '@angular/common/http';
-import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { HttpTestingController } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
-import { STORAGE_KEY } from '../core/session.service';
 import { Capabilities, GlossaryTerm } from '../models';
 import { GlossaryComponent, parseAccepted } from './glossary.component';
+import { seedSession, httpTestProviders } from '../test-support';
 
 const term: GlossaryTerm = { id: 'g1', mkTerm: 'гравитација', enAccepted: ['gravity'], matchMode: 'prefix', note: null, active: true };
 const url = '/api/v1/cms/glossary';
 
 function setup(caps: Capabilities, terms: GlossaryTerm[] = [term]) {
-  sessionStorage.setItem(STORAGE_KEY, JSON.stringify({ email: 'a@x.test', accessToken: 't', refreshToken: 'r', caps }));
-  TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting()] });
+  seedSession(caps);
+  TestBed.configureTestingModule({ providers: httpTestProviders() });
   const http = TestBed.inject(HttpTestingController);
   const f = TestBed.createComponent(GlossaryComponent);
   f.detectChanges();

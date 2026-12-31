@@ -1,11 +1,10 @@
-import { provideHttpClient } from '@angular/common/http';
-import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { HttpTestingController } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
-import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
-import { STORAGE_KEY } from '../core/session.service';
+import { ActivatedRoute, convertToParamMap } from '@angular/router';
 import { Capabilities, Question } from '../models';
 import { QuestionEditorComponent } from './question-editor.component';
 import { QuestionListComponent } from './question-list.component';
+import { seedSession, routerHttpTestProviders } from '../test-support';
 
 const none: Capabilities = { write: false, review: false, publish: false, admin: false };
 const question = (archived: boolean): Question => ({
@@ -13,9 +12,9 @@ const question = (archived: boolean): Question => ({
 });
 
 function setup(caps: Capabilities) {
-  sessionStorage.setItem(STORAGE_KEY, JSON.stringify({ email: 'a@x.test', accessToken: 't', refreshToken: 'r', caps }));
+  seedSession(caps);
   TestBed.configureTestingModule({
-    providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting(),
+    providers: [...routerHttpTestProviders(),
       { provide: ActivatedRoute, useValue: { snapshot: { paramMap: convertToParamMap({ id: 'q1' }), queryParamMap: convertToParamMap({}) } } }],
   });
   return TestBed.inject(HttpTestingController);

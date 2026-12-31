@@ -230,7 +230,6 @@ export interface GlossaryRequest { mkTerm: string; enAccepted: string[]; matchMo
 
 // ---- media library (ADR-0012, slice I3: placeholder art only)
 export type MediaSourceType = 'placeholder' | 'commissioned' | 'licensed' | 'ai_assisted';
-export const MEDIA_SOURCE_TYPES: readonly MediaSourceType[] = ['placeholder', 'commissioned', 'licensed', 'ai_assisted'];
 /** Types a person may choose when uploading a file (placeholders are generated, not uploaded). */
 export const UPLOAD_SOURCE_TYPES: readonly MediaSourceType[] = ['commissioned', 'licensed', 'ai_assisted'];
 export const PLACEHOLDER_BADGE = 'PLACEHOLDER, not for release';

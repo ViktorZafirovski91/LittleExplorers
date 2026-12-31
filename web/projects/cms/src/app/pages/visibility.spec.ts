@@ -1,17 +1,15 @@
-import { provideHttpClient } from '@angular/common/http';
-import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { HttpTestingController } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
-import { STORAGE_KEY } from '../core/session.service';
 import { Capabilities } from '../models';
 import { CategoriesComponent } from './categories.component';
 import { QuestionListComponent } from './question-list.component';
 import { ReleasesComponent, } from './releases.component';
 import { ReviewQueueComponent, toQueue } from './review-queue.component';
+import { seedSession, routerHttpTestProviders } from '../test-support';
 
 function signInWith(caps: Capabilities) {
-  sessionStorage.setItem(STORAGE_KEY, JSON.stringify({ email: 'a@x.test', accessToken: 't', refreshToken: 'r', caps }));
-  TestBed.configureTestingModule({ providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()] });
+  seedSession(caps);
+  TestBed.configureTestingModule({ providers: routerHttpTestProviders() });
   return TestBed.inject(HttpTestingController);
 }
 const none: Capabilities = { write: false, review: false, publish: false, admin: false };

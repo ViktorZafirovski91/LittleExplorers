@@ -3,7 +3,7 @@ import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { catchError, forkJoin, of } from 'rxjs';
 import { ApiClient } from '../core/api-client';
-import { CONFLICT_MESSAGE, errorMessage, isConflict } from '../core/errors';
+import { conflictAwareMessage, errorMessage, isConflict } from '../core/errors';
 import { SessionService } from '../core/session.service';
 import { AGE_BANDS, AgeBand, Capabilities, Category, LOCALES, Locale, MediaAsset, Question, QuestionRequest } from '../models';
 import { MediaPickerComponent } from '../shared/media-picker.component';
@@ -248,7 +248,7 @@ export class QuestionEditorComponent implements OnInit {
 
   private fail(e: unknown, target: { set(v: string): void }): void {
     this.busy.set(false);
-    if (isConflict(e)) { this.conflict.set(true); target.set(`${CONFLICT_MESSAGE} (${errorMessage(e)})`); }
-    else target.set(errorMessage(e));
+    if (isConflict(e)) this.conflict.set(true);
+    target.set(conflictAwareMessage(e));
   }
 }

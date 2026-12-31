@@ -5,6 +5,7 @@ import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { ApiClient } from '../core/api-client';
 import { AsyncState } from '../core/async-state';
 import { errorMessage } from '../core/errors';
+import { createStatusMessage } from '../core/status-message';
 import { SessionService } from '../core/session.service';
 import { MediaAsset, MediaSourceType, MediaUploadRequest, UPLOAD_SOURCE_TYPES } from '../models';
 import { MediaInfoComponent } from '../shared/media-info.component';
@@ -91,8 +92,10 @@ export class MediaLibraryComponent implements OnInit {
   readonly caps = inject(SessionService).caps;
   readonly sourceTypes = UPLOAD_SOURCE_TYPES;
   readonly state = new AsyncState<MediaAsset[]>();
-  readonly message = signal('');
-  readonly messageIsError = signal(false);
+  private readonly status = createStatusMessage();
+  readonly message = this.status.message;
+  readonly messageIsError = this.status.messageIsError;
+  private readonly say = this.status.say;
   readonly busy = signal(false);
   file: File | null = null;
 
@@ -149,5 +152,4 @@ export class MediaLibraryComponent implements OnInit {
   private done(text: string): void { this.busy.set(false); this.say(text, false); this.reload(); }
   private failed(e: unknown): void { this.busy.set(false); this.say(errorMessage(e), true); }
   private reload(): void { this.state.run(this.api.mediaList()); }
-  private say(text: string, isError: boolean): void { this.message.set(text); this.messageIsError.set(isError); }
 }

@@ -5,6 +5,7 @@ import { Router } from '@angular/router';
 import { ProbeError } from './api-client';
 import { authInterceptor } from './auth.interceptor';
 import { CLAIM_TAB, ClaimTab, STORAGE_KEY, SessionService, TAB_KEY, capabilitiesOf } from './session.service';
+import { seedSession } from '../test-support';
 
 const caps = { write: false, review: false, publish: false, admin: false };
 
@@ -26,7 +27,7 @@ describe('authInterceptor + SessionService', () => {
   afterEach(() => { ctrl.verify(); sessionStorage.clear(); });
 
   function signIn(): SessionService {
-    sessionStorage.setItem(STORAGE_KEY, JSON.stringify({ email: 'a@x.test', accessToken: 'old', refreshToken: 'rt', caps }));
+    seedSession(caps, { accessToken: 'old', refreshToken: 'rt' });
     return TestBed.inject(SessionService);
   }
 
@@ -213,7 +214,7 @@ describe('SessionService tab ownership (duplicated tab)', () => {
   }
   beforeEach(() => {
     sessionStorage.clear();
-    sessionStorage.setItem(STORAGE_KEY, JSON.stringify({ email: 'a@x.test', accessToken: 'old', refreshToken: 'rt', caps }));
+    seedSession(caps, { accessToken: 'old', refreshToken: 'rt' });
     sessionStorage.setItem(TAB_KEY, 'tab-1');
   });
   afterEach(() => sessionStorage.clear());

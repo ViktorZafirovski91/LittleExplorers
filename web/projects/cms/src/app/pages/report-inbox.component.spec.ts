@@ -1,10 +1,8 @@
-import { provideHttpClient } from '@angular/common/http';
-import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { HttpTestingController } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
-import { STORAGE_KEY } from '../core/session.service';
 import { Capabilities, ReportDetail, ReportSummary } from '../models';
 import { ReportInboxComponent, canActOnReport } from './report-inbox.component';
+import { seedSession, routerHttpTestProviders } from '../test-support';
 
 const none: Capabilities = { write: false, review: false, publish: false, admin: false };
 const summary = (o: Partial<ReportSummary> = {}): ReportSummary => ({
@@ -22,8 +20,8 @@ describe('ReportInboxComponent', () => {
   afterEach(() => sessionStorage.clear());
 
   function open(caps: Capabilities, rows: ReportSummary[], d: ReportDetail): ComponentFixture<ReportInboxComponent> {
-    sessionStorage.setItem(STORAGE_KEY, JSON.stringify({ email: 'a@x.test', accessToken: 't', refreshToken: 'r', caps }));
-    TestBed.configureTestingModule({ providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()] });
+    seedSession(caps);
+    TestBed.configureTestingModule({ providers: routerHttpTestProviders() });
     http = TestBed.inject(HttpTestingController);
     const f = TestBed.createComponent(ReportInboxComponent);
     f.detectChanges();
@@ -44,8 +42,8 @@ describe('ReportInboxComponent', () => {
   };
 
   it('defaults to no status filter (server returns open + triaged) and sends filters when changed', () => {
-    sessionStorage.setItem(STORAGE_KEY, JSON.stringify({ email: 'a@x.test', accessToken: 't', refreshToken: 'r', caps: none }));
-    TestBed.configureTestingModule({ providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()] });
+    seedSession(none);
+    TestBed.configureTestingModule({ providers: routerHttpTestProviders() });
     http = TestBed.inject(HttpTestingController);
     const f = TestBed.createComponent(ReportInboxComponent);
     f.detectChanges();
@@ -155,8 +153,8 @@ describe('ReportInboxComponent', () => {
 
   /** Two rows (r1, r2); r1 is opened and loaded; returns the fixture with r2 still unopened. */
   function openTwo(caps: Capabilities): ComponentFixture<ReportInboxComponent> {
-    sessionStorage.setItem(STORAGE_KEY, JSON.stringify({ email: 'a@x.test', accessToken: 't', refreshToken: 'r', caps }));
-    TestBed.configureTestingModule({ providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()] });
+    seedSession(caps);
+    TestBed.configureTestingModule({ providers: routerHttpTestProviders() });
     http = TestBed.inject(HttpTestingController);
     const f = TestBed.createComponent(ReportInboxComponent);
     f.detectChanges();
