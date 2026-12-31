@@ -35,7 +35,7 @@ public static class MediaModule
         // Per-IP limit on the image bytes endpoint, in memory only (nothing stored about the child or profile). The number of
         // tracked addresses is bounded: later addresses share one overflow partition.
         var fetchLimit = Math.Max(1, config.GetValue<int?>("Media:FetchRequestsPerMinute") ?? new MediaOptions().FetchRequestsPerMinute);
-        var partitions = new FetchPartitionKeys();
+        var partitions = new RateLimitPartitionKeys();
         services.AddRateLimiter(o =>
         {
             o.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
@@ -70,21 +70,5 @@ public static class MediaModule
                 "The Media endpoints need a database: set ConnectionStrings:Media (or ConnectionStrings:Identity) before starting the API.");
         MediaEndpoints.Map(routes);
         return routes;
-    }
-}
-
-/// <summary>Bounds the number of per-IP limiter partitions so a flood of spoofed addresses cannot grow memory.</summary>
-internal sealed class FetchPartitionKeys(int max = FetchPartitionKeys.DefaultMax)
-{
-    public const int DefaultMax = 50_000;
-    public const string Overflow = "overflow";
-    private readonly System.Collections.Concurrent.ConcurrentDictionary<string, byte> _known = new();
-
-    public string Resolve(string ip)
-    {
-        if (_known.ContainsKey(ip)) return ip;
-        if (_known.Count >= max) return Overflow;
-        _known.TryAdd(ip, 0);
-        return ip;
     }
 }
