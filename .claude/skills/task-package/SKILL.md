@@ -16,6 +16,7 @@ OUT OF SCOPE: ...
 CONTEXT: links to briefs/ADRs (paths + the 3-5 facts that matter; no pasted docs)
 CONSTRAINTS: conventions, security/privacy, no-new-deps, etc.
 ACCEPTANCE CRITERIA: observable, testable list
+SHARED-CODE: yes/no (shared/high-risk per CODE_STANDARDS.md; yes → plan checkpoint, reviewer + security-reviewer, full suites)
 DEPENDENCIES / PRIOR RESULTS: compact summaries only
 KNOWN RISKS / OPEN QUESTIONS:
 EXPECTED OUTPUT: files and/or report
@@ -27,6 +28,8 @@ WORK COMPLETED:        FILES MODIFIED:
 FINDINGS (facts):      ASSUMPTIONS:      RECOMMENDATIONS:
 DECISIONS / DEVIATIONS: RISKS:
 TESTS: executed-passed / executed-failed / not executed (+ commands)
+NOT CHECKED: what you could not verify (runtime, device, other browsers, backend)
+MANUAL CHECK STEPS: 3-5 steps for Viktor to try, each with expected result (developer)
 DOCS UPDATED:          BLOCKERS:        NEXT STEP:
 ```
 **Rules** Separate fact / assumption / recommendation. Never include the full brief or reasoning narrative. Developer status is never "verified".

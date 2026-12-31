@@ -11,6 +11,7 @@ def front(text):
     return dict(l.split(":", 1) for l in m.group(1).splitlines() if ":" in l and not l.startswith(" "))
 
 KNOWN_TOOLS = {"Read","Grep","Glob","Write","Edit","Bash","WebFetch","WebSearch"}
+READ_ONLY = {"reviewer","security-reviewer","explorer"}
 agents = sorted(glob.glob(os.path.join(root, ".claude/agents/*.md")))
 skills = sorted(glob.glob(os.path.join(root, ".claude/skills/*/SKILL.md")))
 skill_names = set()
@@ -26,7 +27,9 @@ for a in agents:
     if tools - KNOWN_TOOLS: errs.append(f"{n}: unknown tools {tools-KNOWN_TOOLS}")
     for sec in ("ROLE","RESPONSIBILITIES","SCOPE","OUT OF SCOPE","INPUT","OUTPUT","PROCEDURE","ESCALATE","DONE WHEN"):
         if sec not in t: errs.append(f"{n}: missing section {sec}")
-    if n == "reviewer" and tools & {"Edit","Write"}: errs.append("reviewer must be read-only")
+    if n in READ_ONLY and tools & {"Edit","Write"}: errs.append(f"{n} must be read-only (no Edit/Write)")
+    for sk in (x.strip() for x in f.get("skills","").split(",") if x.strip()):
+        if not exists(f".claude/skills/{sk}/SKILL.md"): errs.append(f"{n}: frontmatter skills names missing skill '{sk}'")
     if n == "developer" and "qa" not in rd("CLAUDE.md"): errs.append("independent verification rule missing")
 
 for s in skills:
@@ -73,7 +76,11 @@ always = len(rd("CLAUDE.md"))
 for r in glob.glob(os.path.join(root, ".claude/rules/*.md")):
     t = open(r, encoding="utf-8").read()
     if "paths:" not in t: always += len(t)
-print(f"agents={len(agents)} skills={len(skills)} | always-loaded context ≈ {always//4} tokens (CLAUDE.md + unscoped rules)")
+hook_scripts = set()
+try:
+    hook_scripts = {m.group(0) for g in st.get("hooks", {}).values() for x in g for h in x["hooks"] for m in [re.search(r"\.claude/hooks/[\w\-]+\.py", h["command"])] if m}
+except Exception: pass
+print(f"agents={len(agents)} skills={len(skills)} hook_scripts={len(hook_scripts)} | always-loaded context ≈ {always//4} tokens (CLAUDE.md + unscoped rules)")
 if always // 4 > 2500: warns.append("always-loaded context > 2500 tokens; trim CLAUDE.md")
 for w in warns: print("WARN:", w)
 for e in errs: print("ERROR:", e)
