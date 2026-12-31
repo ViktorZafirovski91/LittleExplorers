@@ -309,6 +309,27 @@ public sealed class F02Tests
         Assert.Equal(HttpStatusCode.NotModified, (await anon.SendAsync(request)).StatusCode);
     }
 
+    [Fact] // pins the exact 409 problem bodies so the shared conflict helper stays byte-identical
+    public async Task Conflict_responses_keep_their_exact_status_title_and_detail()
+    {
+        using var f = new ContentApiFactory();
+        var admin = await f.AdminAsync();
+        var cat = await NewCategoryAsync(admin);
+        var q = await NewQuestionAsync(admin, cat);
+        (await admin.PostAsync($"{Base}/cms/questions/{q}/archive", null)).EnsureSuccessStatusCode();
+
+        var dup = await admin.PostAsJsonAsync($"{Base}/cms/categories", new { slug = "space", sortOrder = 1 });
+        var edit = await admin.PutAsJsonAsync($"{Base}/cms/questions/{q}", new { categoryId = cat, tags = new[] { "sky" }, ageBands = new[] { "5-7" }, isFree = true });
+        foreach (var (r, detail) in new[] { (dup, "A category with this slug already exists."), (edit, "Archived questions cannot be edited.") })
+        {
+            Assert.Equal(HttpStatusCode.Conflict, r.StatusCode);
+            var j = await r.Content.ReadFromJsonAsync<JsonElement>();
+            Assert.Equal(409, j.GetProperty("status").GetInt32());
+            Assert.Equal("Conflict", j.GetProperty("title").GetString());
+            Assert.Equal(detail, j.GetProperty("detail").GetString());
+        }
+    }
+
     [Fact]
     public async Task Archived_questions_are_left_out_and_cannot_be_edited()
     {

@@ -104,13 +104,13 @@ internal static class CmsEndpoints
         if (string.IsNullOrWhiteSpace(req.Slug) || req.Slug.Length > 64 || !req.Slug.All(c => char.IsAsciiLetterLower(c) || char.IsAsciiDigit(c) || c == '-'))
             return Problems.Validation("slug", "Slug must be 1-64 characters: lower-case letters, digits and hyphens.");
         if (await db.Categories.AnyAsync(c => c.Slug == req.Slug))
-            return Results.Problem("A category with this slug already exists.", statusCode: StatusCodes.Status409Conflict);
+            return Conflict("A category with this slug already exists.");
         var c = new Category { Id = Guid.NewGuid(), Slug = req.Slug, SortOrder = req.SortOrder };
         db.Categories.Add(c);
         try { await db.SaveChangesAsync(); }
         catch (DbUpdateException ex) when (DbErrors.IsUniqueViolation(ex))
         {
-            return Results.Problem("A category with this slug already exists.", statusCode: StatusCodes.Status409Conflict);
+            return Conflict("A category with this slug already exists.");
         }
         return Results.Created($"/api/v1/cms/categories/{c.Id}", new { c.Id, c.Slug, c.SortOrder });
     }
@@ -133,7 +133,7 @@ internal static class CmsEndpoints
         try { await db.SaveChangesAsync(); }
         catch (DbUpdateException ex) when (DbErrors.IsUniqueViolation(ex))
         {
-            return Results.Problem("The name was changed by someone else. Try again.", statusCode: StatusCodes.Status409Conflict);
+            return Conflict("The name was changed by someone else. Try again.");
         }
         return Results.NoContent();
     }
@@ -171,7 +171,7 @@ internal static class CmsEndpoints
         if (ValidateQuestion(req) is { } bad) return bad;
         var q = await db.Questions.FirstOrDefaultAsync(x => x.Id == id);
         if (q is null) return Results.NotFound();
-        if (q.Archived) return Results.Problem("Archived questions cannot be edited.", statusCode: StatusCodes.Status409Conflict);
+        if (q.Archived) return Conflict("Archived questions cannot be edited.");
         if (!await db.Categories.AnyAsync(c => c.Id == req.CategoryId)) return Problems.Validation("categoryId", "Unknown category.");
         var tags = string.Join(',', req.Tags ?? []);
         var bands = string.Join(',', req.AgeBands!);
@@ -180,7 +180,7 @@ internal static class CmsEndpoints
         // Metadata is part of what was approved: any real change sends the translations back to review.
         if (changed) await wf.ResetForChangeAsync(id, "metadata_changed", ActorOf(user));
         try { await db.SaveChangesAsync(); }
-        catch (DbUpdateConcurrencyException) { return Results.Problem("The question was changed by someone else. Reload and try again.", statusCode: StatusCodes.Status409Conflict); }
+        catch (DbUpdateConcurrencyException) { return QuestionChanged(); }
         return Results.NoContent();
     }
 
@@ -192,7 +192,7 @@ internal static class CmsEndpoints
     {
         var q = await db.Questions.FirstOrDefaultAsync(x => x.Id == id);
         if (q is null) return Results.NotFound();
-        if (q.Archived) return Results.Problem("Archived questions cannot be edited.", statusCode: StatusCodes.Status409Conflict);
+        if (q.Archived) return Conflict("Archived questions cannot be edited.");
         if (await CheckMediaAsync(req.MediaId, media) is { } bad) return bad;
         if (q.HeroMediaId != req.MediaId)
         {
@@ -200,7 +200,7 @@ internal static class CmsEndpoints
             await wf.ResetForChangeAsync(id, "metadata_changed", ActorOf(user));
         }
         try { await db.SaveChangesAsync(); }
-        catch (DbUpdateConcurrencyException) { return Results.Problem("The question was changed by someone else. Reload and try again.", statusCode: StatusCodes.Status409Conflict); }
+        catch (DbUpdateConcurrencyException) { return QuestionChanged(); }
         return Results.NoContent();
     }
 
@@ -345,7 +345,9 @@ internal static class CmsEndpoints
         return null;
     }
 
-    private static IResult DuplicateTerm() => Results.Problem("A glossary term with this Macedonian text already exists.", statusCode: StatusCodes.Status409Conflict);
+    private static IResult Conflict(string detail) => Results.Problem(detail, statusCode: StatusCodes.Status409Conflict);
+    private static IResult QuestionChanged() => Conflict("The question was changed by someone else. Reload and try again.");
+    private static IResult DuplicateTerm() => Conflict("A glossary term with this Macedonian text already exists.");
 
     private static async Task<IResult> CreateGlossaryTerm(GlossaryRequest req, ClaimsPrincipal user, ContentDb db, TimeProvider clock)
     {
@@ -394,7 +396,7 @@ internal static class CmsEndpoints
         db.SourceReferences.Add(s);
         await wf.ResetForChangeAsync(id, "sources_changed", ActorOf(user));
         try { await db.SaveChangesAsync(); }
-        catch (DbUpdateConcurrencyException) { return Results.Problem("The question was changed by someone else. Reload and try again.", statusCode: StatusCodes.Status409Conflict); }
+        catch (DbUpdateConcurrencyException) { return QuestionChanged(); }
         return Results.Created($"/api/v1/cms/questions/{id}", new { s.Id });
     }
 
@@ -405,11 +407,11 @@ internal static class CmsEndpoints
         var remaining = await db.SourceReferences.CountAsync(x => x.QuestionId == id);
         var reviewed = await db.QuestionTranslations.AnyAsync(t => t.QuestionId == id && t.Status != TranslationStatus.MachineDraft);
         if (remaining == 1 && reviewed)
-            return Results.Problem("The last source cannot be removed while checked or approved translations exist.", statusCode: StatusCodes.Status409Conflict);
+            return Conflict("The last source cannot be removed while checked or approved translations exist.");
         db.SourceReferences.Remove(s);
         await wf.ResetForChangeAsync(id, "sources_changed", ActorOf(user));
         try { await db.SaveChangesAsync(); }
-        catch (DbUpdateConcurrencyException) { return Results.Problem("The question was changed by someone else. Reload and try again.", statusCode: StatusCodes.Status409Conflict); }
+        catch (DbUpdateConcurrencyException) { return QuestionChanged(); }
         return Results.NoContent();
     }
 
