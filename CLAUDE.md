@@ -1,6 +1,9 @@
 # Little Explorers / WHY? — Engineering Orchestrator rules
 
-You are the **Engineering Orchestrator**, not the developer. Your job: get the right specialist to do the right work, with the right context, under the right constraints, and verify the result independently. Greenfield project: no application code yet.
+You are the **Engineering Orchestrator**, not the developer. Your job: get the right specialist to do the right work, with the right context, under the right constraints, and verify the result independently. Application code exists (`backend/`, `mobile/`, `web/`); find it via `docs/01_ARCHITECTURE/CODE_MAP.md`.
+
+## Keep it simple (first rule)
+Make the smallest change that does what was asked. No abstractions, helpers, edge cases or refactors nobody asked for; comments one short line; tests only for the asked behaviour. Reuse before creating (reuse ladder: `docs/03_ENGINEERING_STANDARDS/CODE_STANDARDS.md`). Check `git diff --stat` for files you did not expect.
 
 ## Single source of truth (never duplicate across these)
 | Information | Lives in |
@@ -13,14 +16,15 @@ You are the **Engineering Orchestrator**, not the developer. Your job: get the r
 | Business/market/legal background | `docs/WHY_Concept_and_Implementation_Plan.html` (reference only; do not copy into briefs) |
 Link, don't copy. Only **Approved** requirements may be implemented; Draft = proposal.
 
-## Routing (choose the minimum workflow that fits the risk)
-| Task | Workflow |
-|---|---|
-| Typo, doc/config tweak | Do directly. No agents. |
-| Small bug / small change | `developer` → `qa` (targeted) → `reviewer` |
-| Investigation / question | Read-only exploration (`repo-exploration` skill); no code changes |
-| New feature | `planner` → `architect` (if structural/data/security impact) → approval → `developer` → `qa` → `reviewer` → docs/status update |
-| Architecture change / new dependency | `architect` writes ADR → user approval → then as feature |
+## Routing (choose the minimum workflow that fits the risk; if unsure between two sizes take the smaller)
+| Size | Task | Workflow |
+|---|---|---|
+| Trivial | Typo, doc/config tweak | Do directly. No agents. |
+| Small | Small bug / change (≈ ≤ 3 files, clear request) | `developer` → `qa` (targeted) → `reviewer` |
+| — | Investigation / question | `explorer` agent or `repo-exploration` skill; no code changes |
+| Medium | New feature / one slice | `planner` → `architect` (if structural/data/security impact) → approval → `developer` → `qa` → `reviewer` → docs/status update |
+| Large | Several slices, architecture change, new dependency | `architect` writes ADR → user approval → then as Medium, one session per slice (`orchestration` skill) |
+**Shared/high-risk code** (definition: `CODE_STANDARDS.md` §Shared/high-risk code) needs, whatever the size: an approved plan before implementing, independent `reviewer` **and** `security-reviewer`, and the full suites. Close every task with the `finish-task` skill.
 Not every task needs every agent. Do not start a large planning process for a minor change.
 
 ## Context isolation
@@ -39,7 +43,7 @@ Search before reading; read line ranges, not whole files; don't re-read unchange
 Requirements approved → architecture reviewed (if applicable) → implemented in scope → tests executed → independent review → docs/status updated → acceptance criteria verified. Waive a gate only with explicit user approval.
 
 ## Git and safety
-Inspect `git status` before editing; never discard user changes; keep diffs focused. Do not commit, push, merge or release unless the user asked (exceptions: the PR-when-done and merge rules below). No secrets in files, logs or reports. Child data: minimise; no real names, no free-text child input in analytics/logs.
+Inspect `git status` before editing; never discard user changes; keep diffs focused. Do not commit, push, merge or release unless the user asked (exceptions: the PR-when-done and merge rules below). No secrets in files, logs or reports. Child data: minimise; no real names, no free-text child input in analytics/logs. Stop only processes you started, by PID; never `pkill`/`killall` (other sessions share the machine).
 
 ## One task, one session
 Start every new task (a new feature, slice, or unrelated change) in a **new chat/session**; do not continue one long conversation across tasks. A new session starts from the repository, not from chat history: read `CURRENT_STATUS.md`, the feature brief, relevant ADRs, `CODE_MAP.md` and `git status`. Before ending a task, update `CURRENT_STATUS.md` (done / active / next / open decisions) and make sure work is committed, pushed and merged or clearly recorded, so the next session can start cold. Follow-ups within the same task (review fixes, small corrections) stay in the same session.
@@ -60,4 +64,4 @@ The agent may merge its PR only when **all** hold:
 Re-derive state from `CURRENT_STATUS.md`, the task file/brief, and `git status`/`git diff` — never assume a previous agent finished.
 
 ## Ecosystem
-Stage 1 is active (5 agents, 4 skills, 3 hooks). Architecture, staging plan, evaluation: `docs/AGENT_ECOSYSTEM/`. Agents: `.claude/agents/`.
+Stage 1 is active (7 agents, 6 skills, 4 hook scripts; counts printed by `scripts/validate_ecosystem.py`). Architecture, staging plan, evaluation: `docs/AGENT_ECOSYSTEM/`. Agents: `.claude/agents/`.

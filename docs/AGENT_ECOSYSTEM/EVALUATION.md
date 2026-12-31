@@ -20,6 +20,7 @@ Acceptance criteria met (n/N) · defects found after "done" · wall time · toke
 | Date | Scenario | Run | Criteria | Defects later | Time | Tokens | Invocations | Rework | Notes |
 |---|---|---|---|---|---|---|---|---|---|
 | — | — | — | not measured | — | — | — | — | — | No baseline exists yet: repository has no application code. |
+| 2026-12-31 | Adoption of APS-review changes (keep-it-simple rule, size table, shared/high-risk gate, `explorer`, `security-reviewer`, `finish-task`, `orchestration`) | — | **not measured** | — | — | — | — | — | Changes made, effect on quality/tokens/rework not yet measured. To be evaluated with the `agent-evaluation` skill (scenarios S1-S4, baseline vs ecosystem). |
 
 ## Decision rule
 Keep a component only if quality is higher, or cost is lower with equal quality. Record keep/change/remove here with the date.
