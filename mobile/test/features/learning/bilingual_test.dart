@@ -3,11 +3,11 @@ import 'package:little_explorers/features/learning/activity_controller.dart';
 import 'package:little_explorers/features/learning/bilingual_scope.dart';
 import 'package:little_explorers/features/learning/library.dart';
 import 'package:little_explorers/features/learning/question_screen.dart';
-import 'package:little_explorers/l10n/app_localizations.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../support/content_fixtures.dart';
 import '../../support/fake_learning.dart';
+import '../../support/test_app.dart';
 
 // F03-R4 bilingual view and F03-R5 in-place language switch.
 const both = 'b0000000-0000-4000-8000-000000000001';
@@ -20,10 +20,7 @@ ContentLibrary buildLibrary({String requested = 'mk'}) => ContentLibrary(request
 
 Future<ActivityController> open(WidgetTester tester, ContentLibrary library, String id, {bool bilingual = true}) async {
   final activity = ActivityController(FakeLearningRepository());
-  await tester.pumpWidget(MaterialApp(
-    locale: const Locale('en'),
-    localizationsDelegates: [AppLocalizations.delegate, ...GlobalMaterialLocalizations.delegates],
-    supportedLocales: AppLocalizations.supportedLocales,
+  await tester.pumpWidget(testApp(
     builder: (context, child) => BilingualScope(enabled: bilingual, child: child!),
     home: QuestionScreen(library: library, item: library.byId(id)!, ageBand: '5-7', activity: activity),
   ));

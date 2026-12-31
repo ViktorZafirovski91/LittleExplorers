@@ -5,7 +5,7 @@ import '../../core/file_download.dart';
 import '../../l10n/app_localizations.dart';
 import 'models.dart';
 import 'session_controller.dart';
-import 'ui_helpers.dart';
+import '../../core/ui/notes.dart';
 
 /// Data export (F01-R6). Shows the family's data as readable text the parent can copy.
 /// Reached only through the parent gate (via Settings). The text is kept in memory only, never logged or stored.

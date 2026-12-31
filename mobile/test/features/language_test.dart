@@ -6,13 +6,13 @@ import 'package:little_explorers/features/accounts/models.dart';
 import 'package:little_explorers/features/accounts/session_controller.dart';
 import 'package:little_explorers/features/language/language_ui.dart';
 import 'package:little_explorers/features/language/locale_resolution.dart';
-import 'package:little_explorers/l10n/app_localizations.dart';
 import 'package:little_explorers/features/learning/learning_controller.dart';
 import 'package:little_explorers/main.dart';
 
 import '../support/content_fixtures.dart';
 import '../support/fake_repository.dart';
 import '../support/fake_learning.dart';
+import '../support/test_app.dart';
 
 Future<SessionController> launch(WidgetTester tester, {String? device, LocaleStore? store, FakeAccountsRepository? repo}) async {
   final controller = SessionController(repo ?? FakeAccountsRepository(), localeStore: store, deviceLocale: device);
@@ -143,10 +143,8 @@ void main() {
 
   testWidgets('the fallback label is localised (F03-R6)', (tester) async {
     for (final (code, text) in [('mk', 'Уште не е на твојот јазик'), ('en', 'Not in your language yet')]) {
-      await tester.pumpWidget(MaterialApp(
+      await tester.pumpWidget(testApp(
         locale: Locale(code),
-        localizationsDelegates: [AppLocalizations.delegate, ...GlobalMaterialLocalizations.delegates],
-        supportedLocales: AppLocalizations.supportedLocales,
         home: const Scaffold(body: NotInYourLanguageLabel()),
       ));
       await tester.pumpAndSettle();

@@ -12,6 +12,7 @@ import 'parent_gate.dart';
 import 'session_controller.dart';
 import 'settings_screen.dart';
 import 'ui_helpers.dart';
+import '../../core/ui/notes.dart';
 
 class ProfilesScreen extends StatelessWidget {
   const ProfilesScreen({super.key, required this.controller, this.dashboard, this.learning, this.reports, this.portal = false});
@@ -31,6 +32,39 @@ class ProfilesScreen extends StatelessWidget {
     if (!await requireParentGate(context, controller) || !context.mounted) return;
     await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => ProfileFormScreen(controller: controller, existing: p)));
   }
+
+  Widget _profilesBody(BuildContext context, AppLocalizations t) => controller.profiles.isEmpty
+        ? Center(child: Padding(padding: const EdgeInsets.all(Tokens.space4), child: Column(mainAxisSize: MainAxisSize.min, children: [
+            Text(t.noProfiles, textAlign: TextAlign.center),
+            if (portal) ...[const SizedBox(height: Tokens.space3), Text(t.portalChildNote, key: const Key('portal-child-note'), textAlign: TextAlign.center)],
+          ])))
+        : ListView(padding: const EdgeInsets.fromLTRB(Tokens.space4, Tokens.space4, Tokens.space4, 96), children: [
+            if (portal) Padding(padding: const EdgeInsets.only(bottom: Tokens.space3), child: Text(t.portalChildNote, key: const Key('portal-child-note'))),
+            for (final p in controller.profiles)
+              Padding(
+                padding: const EdgeInsets.only(bottom: Tokens.space3),
+                child: Card(
+                  clipBehavior: Clip.antiAlias,
+                  child: ListTile(
+                    key: Key('profile-${p.displayName}'),
+                    minTileHeight: Tokens.tapKidLarge + Tokens.space4,
+                    contentPadding: const EdgeInsetsDirectional.only(start: Tokens.space4, end: Tokens.space2),
+                    leading: AvatarView(avatar: p.avatar, size: 64),
+                    title: Text(p.displayName, style: Theme.of(context).textTheme.titleLarge),
+                    subtitle: Text('${p.ageBand} · ${languageName(t, p.learningLanguage)}'),
+                    onTap: portal ? () => _edit(context, p) : () async {
+                      // First time in this run: make sure a PIN exists (or is verified) so the child can't set one later.
+                      if (controller.pinEnsured || await showParentGate(context, controller)) controller.enterChildMode(p);
+                    },
+                    trailing: IconButton(
+                      tooltip: t.editProfile,
+                      icon: const Icon(Icons.edit),
+                      onPressed: () => _edit(context, p),
+                    ),
+                  ),
+                ),
+              ),
+          ]);
 
   @override
   Widget build(BuildContext context) {
@@ -64,38 +98,7 @@ class ProfilesScreen extends StatelessWidget {
       ]),
       body: ListenableBuilder(
         listenable: controller,
-        builder: (context, _) => controller.profiles.isEmpty
-            ? Center(child: Padding(padding: const EdgeInsets.all(Tokens.space4), child: Column(mainAxisSize: MainAxisSize.min, children: [
-                Text(t.noProfiles, textAlign: TextAlign.center),
-                if (portal) ...[const SizedBox(height: Tokens.space3), Text(t.portalChildNote, key: const Key('portal-child-note'), textAlign: TextAlign.center)],
-              ])))
-            : ListView(padding: const EdgeInsets.fromLTRB(Tokens.space4, Tokens.space4, Tokens.space4, 96), children: [
-                if (portal) Padding(padding: const EdgeInsets.only(bottom: Tokens.space3), child: Text(t.portalChildNote, key: const Key('portal-child-note'))),
-                for (final p in controller.profiles)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: Tokens.space3),
-                    child: Card(
-                      clipBehavior: Clip.antiAlias,
-                      child: ListTile(
-                        key: Key('profile-${p.displayName}'),
-                        minTileHeight: Tokens.tapKidLarge + Tokens.space4,
-                        contentPadding: const EdgeInsetsDirectional.only(start: Tokens.space4, end: Tokens.space2),
-                        leading: AvatarView(avatar: p.avatar, size: 64),
-                        title: Text(p.displayName, style: Theme.of(context).textTheme.titleLarge),
-                        subtitle: Text('${p.ageBand} · ${languageName(t, p.learningLanguage)}'),
-                        onTap: portal ? () => _edit(context, p) : () async {
-                          // First time in this run: make sure a PIN exists (or is verified) so the child can't set one later.
-                          if (controller.pinEnsured || await showParentGate(context, controller)) controller.enterChildMode(p);
-                        },
-                        trailing: IconButton(
-                          tooltip: t.editProfile,
-                          icon: const Icon(Icons.edit),
-                          onPressed: () => _edit(context, p),
-                        ),
-                      ),
-                    ),
-                  ),
-              ]),
+        builder: (context, _) => _profilesBody(context, t),
       ),
       floatingActionButton: FloatingActionButton.extended(
         key: const Key('add-profile'),
