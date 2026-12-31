@@ -645,4 +645,13 @@ class AppLocalizationsMk extends AppLocalizations {
   @override
   String get portalChildNote =>
       'Учењето за децата е во мобилната апликација. Тука ја управуваш сметката и детските профили.';
+
+  @override
+  String get portalManageProfiles => 'Детски профили';
+
+  @override
+  String get dashboardPeriodGroup => 'Прикажи активност за';
+
+  @override
+  String get dashboardLoading => 'Се вчитува активноста';
 }

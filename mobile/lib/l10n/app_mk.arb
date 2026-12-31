@@ -212,5 +212,8 @@
   "resetLinkIntro": "Избери нова лозинка за {email}.",
   "exportDataDownload": "Преземи датотека",
   "exportDataDownloaded": "Преземањето започна.",
-  "portalChildNote": "Учењето за децата е во мобилната апликација. Тука ја управуваш сметката и детските профили."
+  "portalChildNote": "Учењето за децата е во мобилната апликација. Тука ја управуваш сметката и детските профили.",
+  "portalManageProfiles": "Детски профили",
+  "dashboardPeriodGroup": "Прикажи активност за",
+  "dashboardLoading": "Се вчитува активноста"
 }

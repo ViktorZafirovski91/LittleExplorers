@@ -644,4 +644,13 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get portalChildNote =>
       'Learning for children happens in the mobile app. Here you manage the account and the child profiles.';
+
+  @override
+  String get portalManageProfiles => 'Child profiles';
+
+  @override
+  String get dashboardPeriodGroup => 'Show activity for';
+
+  @override
+  String get dashboardLoading => 'Loading activity';
 }

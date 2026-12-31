@@ -1228,6 +1228,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Learning for children happens in the mobile app. Here you manage the account and the child profiles.'**
   String get portalChildNote;
+
+  /// No description provided for @portalManageProfiles.
+  ///
+  /// In en, this message translates to:
+  /// **'Child profiles'**
+  String get portalManageProfiles;
+
+  /// No description provided for @dashboardPeriodGroup.
+  ///
+  /// In en, this message translates to:
+  /// **'Show activity for'**
+  String get dashboardPeriodGroup;
+
+  /// No description provided for @dashboardLoading.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading activity'**
+  String get dashboardLoading;
 }
 
 class _AppLocalizationsDelegate

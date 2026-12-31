@@ -37,7 +37,7 @@ class ProfilesScreen extends StatelessWidget {
     final t = AppLocalizations.of(context)!;
     return Scaffold(
       appBar: AppBar(title: Text(t.profilesTitle), actions: [
-        if (dashboard != null && learning != null)
+        if (dashboard != null && learning != null && !portal)
           IconButton(
             key: const Key('open-dashboard'),
             tooltip: t.dashboardTitle,

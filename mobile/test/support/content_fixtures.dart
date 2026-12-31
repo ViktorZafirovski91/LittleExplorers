@@ -66,11 +66,14 @@ class FakeContentRepository implements ContentRepository {
   final Map<String, Release> releases;
   final ContentFailure failure;
   final loads = <String>[];
+  /// The `signedIn` argument of every load (the portal must only ever ask for the public catalog).
+  final signedInRequests = <bool>[];
   int clearCount = 0;
 
   @override
   Future<LoadedRelease> loadRelease(String language, {required bool signedIn, bool refresh = false}) async {
     loads.add('$language${refresh ? ' refresh' : ''}');
+    signedInRequests.add(signedIn);
     final release = releases[language];
     if (release == null) throw ContentException(failure);
     return LoadedRelease(release, ReleaseTier.catalog);

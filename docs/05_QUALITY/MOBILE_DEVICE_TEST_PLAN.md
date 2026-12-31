@@ -105,6 +105,7 @@ Format: steps, then expected. "MK/EN" means check once in each app language.
 | TC-F04-28 | Privacy: with a proxy or `adb` network capture while searching, quizzing, reading. | No search text, no child name, no free text, no location in any request; events carry only ids and closed fields (see `CHILD_PRIVACY_CHECKLIST.md`). Mark Not executed if no capture tool. |
 
 ### 4.6 F05 parent dashboard and report picker (M1, M2)
+The web portal dashboard is not a device test: it is covered by `mobile/test/portal/portal_dashboard_test.dart` and `scripts/web_portal_e2e.js` (see ADR-0014 notes); browsers other than Chromium are not yet checked.
 | ID | Steps | Expected |
 |---|---|---|
 | TC-F05-01 | From the profile list tap the dashboard icon; enter the PIN. | Parent gate first; wrong PIN blocks; the dashboard "Family dashboard" opens only after a correct PIN. A child cannot reach it without the PIN. |
