@@ -26,15 +26,44 @@ public sealed class CapturingEmailSender : IEmailSender
     }
 }
 
+internal sealed class FakeQuestionAccess(System.Collections.Concurrent.ConcurrentDictionary<Guid, bool> premium) : LittleExplorers.SharedKernel.IQuestionAccessReader
+{
+    public Task<bool> IsPremiumOnlyAsync(Guid questionId, CancellationToken ct = default) => Task.FromResult(premium.ContainsKey(questionId));
+}
+
+internal sealed class FakeEntitlements(System.Collections.Concurrent.ConcurrentDictionary<Guid, bool> families) : LittleExplorers.SharedKernel.IEntitlementReader
+{
+    public Task<bool> HasPremiumAsync(Guid familyId, CancellationToken ct = default) => Task.FromResult(families.ContainsKey(familyId));
+
+    public async Task<LittleExplorers.SharedKernel.EffectiveEntitlement> GetAsync(Guid familyId, CancellationToken ct = default) =>
+        await HasPremiumAsync(familyId, ct)
+            ? new(LittleExplorers.SharedKernel.EntitlementPlan.Premium, "active", null, null, false)
+            : LittleExplorers.SharedKernel.EffectiveEntitlement.Free;
+}
+
+/// <summary>Same host with a tiny request budget, for the 429 test.</summary>
+public sealed class LimitedLearningApiFactory : LearningApiFactory
+{
+    protected override int RequestsPerMinute => 5;
+}
+
 public sealed record TokenResponse(string AccessToken, string RefreshToken);
 
 public sealed record ProfileDto(Guid Id);
 
 /// <summary>Hosts the API with Identity and Learning on one in-memory SQLite database.</summary>
-public sealed class LearningApiFactory : WebApplicationFactory<Program>
+public class LearningApiFactory : WebApplicationFactory<Program>
 {
     public const string Password = "Correct-Horse-Battery9";
     public const int FavoriteLimit = 3;
+
+    /// <summary>Requests per minute for the learning endpoints; high so the shared test address never trips it, the 429 test lowers it.</summary>
+    protected virtual int RequestsPerMinute => 100000;
+
+    /// <summary>Question ids that count as premium-only (stands in for the Content module).</summary>
+    public System.Collections.Concurrent.ConcurrentDictionary<Guid, bool> PremiumQuestions { get; } = new();
+    /// <summary>Family ids with a premium entitlement (stands in for Billing).</summary>
+    public System.Collections.Concurrent.ConcurrentDictionary<Guid, bool> PremiumFamilies { get; } = new();
 
     private readonly SqliteConnection _connection = new("DataSource=:memory:");
     public CapturingEmailSender Emails { get; } = new();
@@ -46,6 +75,7 @@ public sealed class LearningApiFactory : WebApplicationFactory<Program>
         builder.UseSetting("ConnectionStrings:Identity", "Host=unused");
         builder.UseSetting("Identity:DefaultProfileLimit", "3");
         builder.UseSetting("Identity:AuthRequestsPerMinute", "100000");
+        builder.UseSetting("Learning:RequestsPerMinute", RequestsPerMinute.ToString(System.Globalization.CultureInfo.InvariantCulture));
         builder.UseSetting("Learning:MaxFavoritesPerProfile", FavoriteLimit.ToString(System.Globalization.CultureInfo.InvariantCulture));
         builder.ConfigureServices(services =>
         {
@@ -57,6 +87,10 @@ public sealed class LearningApiFactory : WebApplicationFactory<Program>
             services.AddDbContext<LearningDb>(o => o.UseSqlite(_connection));
             // These suites test the configured profile limit; Billing's plan-based limit has its own suite and no Billing database here.
             services.Replace(ServiceDescriptor.Scoped<LittleExplorers.SharedKernel.IProfileLimitProvider, LittleExplorers.Modules.Identity.Services.ConfiguredProfileLimitProvider>());
+            services.RemoveAll<LittleExplorers.SharedKernel.IQuestionAccessReader>();
+            services.AddSingleton<LittleExplorers.SharedKernel.IQuestionAccessReader>(new FakeQuestionAccess(PremiumQuestions));
+            services.RemoveAll<LittleExplorers.SharedKernel.IEntitlementReader>();
+            services.AddSingleton<LittleExplorers.SharedKernel.IEntitlementReader>(new FakeEntitlements(PremiumFamilies));
             services.RemoveAll<IEmailSender>();
             services.RemoveAll<Microsoft.Extensions.Hosting.IHostedService>(); // no background purges against the shared test connection
             services.AddSingleton<IEmailSender>(Emails);

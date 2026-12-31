@@ -4,6 +4,8 @@ using LittleExplorers.SharedKernel;
 using LittleExplorers.Modules.Identity.Data;
 using LittleExplorers.Modules.Identity.Domain;
 using LittleExplorers.Modules.Identity.Email;
+using LittleExplorers.Modules.Identity.Services;
+using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.BearerToken;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
@@ -18,10 +20,13 @@ namespace LittleExplorers.Modules.Identity.Endpoints;
 internal static class AuthEndpoints
 {
     private const string ConsentType = "terms_privacy";
+    // Column sizes (family_account.Email, consent_record.PolicyVersion): longer values would be a 500 and, for the version, an account without a consent record.
+    private const int MaxEmailLength = 256;
+    private const int MaxPolicyVersionLength = 32;
 
     public static void Map(IEndpointRouteBuilder routes)
     {
-        var g = routes.MapGroup("/auth").RequireRateLimiting(IdentityModule.AuthRateLimitPolicy);
+        var g = routes.MapGroup("/auth").RequireRateLimiting(IdentityModule.AuthRateLimitPolicy).WithAccountBodyLimit();
         g.MapPost("/register", Register);
         g.MapPost("/confirm-email", ConfirmEmail);
         g.MapPost("/login", Login);
@@ -42,13 +47,15 @@ internal static class AuthEndpoints
 
     // Same 202 response whether or not the email is already registered (no account enumeration).
     private static async Task<IResult> Register(
-        RegisterRequest req, UserManager<FamilyAccount> users, IdentityDb db, IEmailSender email, TimeProvider clock, CancellationToken ct)
+        RegisterRequest req, UserManager<FamilyAccount> users, IdentityDb db, IEmailSender email, IOptions<EmailOptions> emailOptions, IPasswordTimingEqualizer timing, TimeProvider clock, CancellationToken ct)
     {
         if (Problems.AnyBlank(req.Password))
             return Problems.Validation("password", "Password is required.");
         if (string.IsNullOrWhiteSpace(req.Email) || !req.Email.Contains('@', StringComparison.Ordinal))
             return Problems.Validation("email", "A valid email is required.");
-        if (!req.AcceptTerms || string.IsNullOrWhiteSpace(req.PolicyVersion))
+        if (req.Email.Length > MaxEmailLength)
+            return Problems.Validation("email", "A valid email is required.");
+        if (!req.AcceptTerms || string.IsNullOrWhiteSpace(req.PolicyVersion) || req.PolicyVersion.Length > MaxPolicyVersionLength)
             return Problems.Validation("acceptTerms", "Terms and privacy policy must be accepted.");
 
         var candidate = new FamilyAccount { UserName = req.Email, Email = req.Email };
@@ -64,8 +71,9 @@ internal static class AuthEndpoints
         var existing = await users.FindByEmailAsync(req.Email);
         if (existing is not null)
         {
+            timing.Spend(req.Password); // the new-account path hashes the password; do the same work here (QA D4)
             if (!existing.EmailConfirmed)
-                await SendConfirmation(existing, users, email, ct);
+                await SendConfirmation(existing, users, email, emailOptions.Value, ct);
             else
                 await email.SendAsync(req.Email, "WHY? sign-up attempt",
                     "Someone tried to register with this email, but an account already exists. If this was you, sign in or reset your password.", ct);
@@ -83,15 +91,18 @@ internal static class AuthEndpoints
             Id = Guid.NewGuid(), FamilyId = user.Id, Type = ConsentType, PolicyVersion = req.PolicyVersion, AgreedAt = now,
         });
         await db.SaveChangesAsync(ct);
-        await SendConfirmation(user, users, email, ct);
+        await SendConfirmation(user, users, email, emailOptions.Value, ct);
         return Results.Accepted();
     }
 
-    private static async Task SendConfirmation(FamilyAccount user, UserManager<FamilyAccount> users, IEmailSender email, CancellationToken ct)
+    private static async Task SendConfirmation(FamilyAccount user, UserManager<FamilyAccount> users, IEmailSender email, EmailOptions options, CancellationToken ct)
     {
         var token = await users.GenerateEmailConfirmationTokenAsync(user);
-        await email.SendAsync(user.Email!, "Confirm your WHY? account",
-            $"userId: {user.Id}\ncode: {Encode(token)}", ct);
+        var code = Encode(token);
+        // The web link comes first (ADR-0014); userId/code stay in the text for the mobile app.
+        var link = EmailLinks.Confirm(options, user.Id, code);
+        var intro = link is null ? "" : $"Confirm your account in the browser: {link}\n\nOr enter these in the app:\n";
+        await email.SendAsync(user.Email!, "Confirm your WHY? account", $"{intro}userId: {user.Id}\ncode: {code}", ct);
     }
 
     private static async Task<IResult> ConfirmEmail(ConfirmEmailRequest req, UserManager<FamilyAccount> users)
@@ -104,48 +115,73 @@ internal static class AuthEndpoints
         return result.Succeeded ? Results.NoContent() : Results.BadRequest();
     }
 
-    private static async Task<IResult> Login(LoginRequest req, SignInManager<FamilyAccount> signIn)
+    private static async Task<IResult> Login(
+        LoginRequest req, UserManager<FamilyAccount> users, SignInManager<FamilyAccount> signIn, RefreshTokenService refresh,
+        IOptionsMonitor<BearerTokenOptions> bearer, IPasswordTimingEqualizer timing, TimeProvider clock, CancellationToken ct)
     {
-        if (Problems.AnyBlank(req.Email, req.Password)) return Results.Problem("Sign-in failed.", statusCode: StatusCodes.Status401Unauthorized);
-        signIn.AuthenticationScheme = IdentityConstants.BearerScheme;
-        var result = await signIn.PasswordSignInAsync(req.Email, req.Password, isPersistent: false, lockoutOnFailure: true);
         // One generic failure for wrong password, unknown email, unconfirmed email and lockout.
-        return result.Succeeded ? TypedResults.Empty : Results.Problem("Sign-in failed.", statusCode: StatusCodes.Status401Unauthorized);
+        var failed = Results.Problem("Sign-in failed.", statusCode: StatusCodes.Status401Unauthorized);
+        if (Problems.AnyBlank(req.Email, req.Password)) return failed;
+        var user = await users.FindByNameAsync(req.Email);
+        if (user is null) { timing.Spend(req.Password); return failed; } // same work as a real check (QA D4)
+        var check = await signIn.CheckPasswordSignInAsync(user, req.Password, lockoutOnFailure: true);
+        if (check.IsNotAllowed || check.IsLockedOut) timing.Spend(req.Password); // Identity skips the hash for these
+        if (!check.Succeeded) return failed;
+        return await TokenResponse(user, await refresh.StartFamilyAsync(user, ct), signIn, bearer, clock);
     }
 
     private static async Task<IResult> Refresh(
-        RefreshRequest req, SignInManager<FamilyAccount> signIn, IOptionsMonitor<BearerTokenOptions> bearer, TimeProvider clock)
+        RefreshRequest req, SignInManager<FamilyAccount> signIn, RefreshTokenService refresh,
+        IOptionsMonitor<BearerTokenOptions> bearer, TimeProvider clock, CancellationToken ct)
     {
-        if (Problems.AnyBlank(req.RefreshToken)) return Results.Challenge(authenticationSchemes: [IdentityConstants.BearerScheme]);
-        var ticket = bearer.Get(IdentityConstants.BearerScheme).RefreshTokenProtector.Unprotect(req.RefreshToken);
-        if (ticket?.Properties.ExpiresUtc is not { } expires || clock.GetUtcNow() >= expires
-            || await signIn.ValidateSecurityStampAsync(ticket.Principal) is not { } user)
+        if (Problems.AnyBlank(req.RefreshToken)
+            || await refresh.RotateAsync(req.RefreshToken, ct) is not { } outcome)
             return Results.Challenge(authenticationSchemes: [IdentityConstants.BearerScheme]);
-        return Results.SignIn(await signIn.CreateUserPrincipalAsync(user), authenticationScheme: IdentityConstants.BearerScheme);
+        return await TokenResponse(outcome.User, outcome.RefreshToken, signIn, bearer, clock);
     }
 
-    private static async Task<IResult> ForgotPassword(ForgotPasswordRequest req, UserManager<FamilyAccount> users, IEmailSender email, CancellationToken ct)
+    // Same body the bearer handler wrote before ADR-0010: {tokenType, accessToken, expiresIn, refreshToken}; only the refresh token is now ours.
+    private static async Task<IResult> TokenResponse(
+        FamilyAccount user, string refreshToken, SignInManager<FamilyAccount> signIn, IOptionsMonitor<BearerTokenOptions> bearer, TimeProvider clock)
+    {
+        var options = bearer.Get(IdentityConstants.BearerScheme);
+        var properties = new AuthenticationProperties { ExpiresUtc = clock.GetUtcNow() + options.BearerTokenExpiration };
+        var ticket = new AuthenticationTicket(await signIn.CreateUserPrincipalAsync(user), properties, IdentityConstants.BearerScheme);
+        return TypedResults.Json(new AccessTokenResponse
+        {
+            AccessToken = options.BearerTokenProtector.Protect(ticket),
+            ExpiresIn = (long)options.BearerTokenExpiration.TotalSeconds,
+            RefreshToken = refreshToken,
+        });
+    }
+
+    private static async Task<IResult> ForgotPassword(ForgotPasswordRequest req, UserManager<FamilyAccount> users, IEmailSender email, IOptions<EmailOptions> emailOptions, CancellationToken ct)
     {
         if (Problems.AnyBlank(req.Email)) return Results.Accepted();
         var user = await users.FindByEmailAsync(req.Email);
         if (user is { EmailConfirmed: true })
         {
             var token = await users.GeneratePasswordResetTokenAsync(user);
-            await email.SendAsync(user.Email!, "Reset your WHY? password", $"code: {Encode(token)}", ct);
+            var code = Encode(token);
+            var link = EmailLinks.ResetPassword(emailOptions.Value, user.Email!, code);
+            var intro = link is null ? "" : $"Choose a new password in the browser: {link}\n\nOr enter this code in the app:\n";
+            await email.SendAsync(user.Email!, "Reset your WHY? password", $"{intro}code: {code}", ct);
         }
         return Results.Accepted(); // identical response either way
     }
 
-    private static async Task<IResult> ResetPassword(ResetPasswordRequest req, UserManager<FamilyAccount> users)
+    private static async Task<IResult> ResetPassword(ResetPasswordRequest req, UserManager<FamilyAccount> users, RefreshTokenService refresh, CancellationToken ct)
     {
         if (Problems.AnyBlank(req.Email, req.Code, req.NewPassword)) return Results.BadRequest();
         var user = await users.FindByEmailAsync(req.Email);
         var token = Decode(req.Code);
-        if (user is null || token is null) return Results.BadRequest();
+        // An unknown email answers exactly like a known email with a wrong code, so the endpoint cannot be used to find accounts.
+        if (user is null || token is null) return Problems.Validation("password", "Invalid token.");
         var result = await users.ResetPasswordAsync(user, token, req.NewPassword);
         if (!result.Succeeded)
             return Problems.Validation("password", [.. result.Errors.Select(e => e.Description)]);
         await users.UpdateSecurityStampAsync(user); // revokes refresh tokens
+        await refresh.RevokeAllAsync(user.Id, ct);
         return Results.NoContent();
     }
 
@@ -157,10 +193,14 @@ internal static class AuthEndpoints
         roles = principal.FindAll(ClaimTypes.Role).Select(c => c.Value).Where(r => StaffRoles.All.Contains(r)).Distinct().Order().ToArray(),
     });
 
-    private static async Task<IResult> Logout(ClaimsPrincipal principal, UserManager<FamilyAccount> users)
+    private static async Task<IResult> Logout(ClaimsPrincipal principal, UserManager<FamilyAccount> users, RefreshTokenService refresh, CancellationToken ct)
     {
         var user = await users.GetUserAsync(principal);
-        if (user is not null) await users.UpdateSecurityStampAsync(user); // revokes refresh tokens
+        if (user is not null)
+        {
+            await users.UpdateSecurityStampAsync(user); // revokes refresh tokens
+            await refresh.RevokeAllAsync(user.Id, ct);  // every family of the account, as the stamp already does for sign-in
+        }
         return Results.NoContent();
     }
 }

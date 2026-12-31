@@ -25,7 +25,7 @@ class AppLocalizationsMk extends AppLocalizations {
   String get signIn => 'Најави се';
 
   @override
-  String get createAccount => 'Создај профил';
+  String get createAccount => 'Создај сметка';
 
   @override
   String get signOut => 'Одјави се';
@@ -53,7 +53,7 @@ class AppLocalizationsMk extends AppLocalizations {
 
   @override
   String get registerDone =>
-      'Скоро готово! Испративме е-порака. Внеси ги податоците од неа подолу за да го потврдиш профилот.';
+      'Скоро готово! Испративме е-порака. Отвори ја врската во неа за да го потврдиш профилот или внеси ги податоците од неа подолу.';
 
   @override
   String get accountId => 'ID на профилот (од е-пораката)';
@@ -264,7 +264,7 @@ class AppLocalizationsMk extends AppLocalizations {
 
   @override
   String get exportDataHelp =>
-      'Добиј читлива копија од профилот, детските профили и согласностите.';
+      'Добиј читлива копија од профилот, детските профили, согласностите и податоците за учење (напредок, омилени прашања и настани при учење).';
 
   @override
   String get exportDataPrepare => 'Подготви извоз';
@@ -288,6 +288,14 @@ class AppLocalizationsMk extends AppLocalizations {
   @override
   String get cancelDeletionDone =>
       'Готово. Ако имаше побарано бришење, тоа е откажано и профилот останува.';
+
+  @override
+  String cancelDeletionScheduled(DateTime date) {
+    final intl.DateFormat dateDateFormat = intl.DateFormat.yMMMd(localeName);
+    final String dateString = dateDateFormat.format(date);
+
+    return 'Профилот е закажан за бришење на $dateString. Допри за да го задржиш.';
+  }
 
   @override
   String get exploreTitle => 'Што сакаш да истражуваш?';
@@ -612,4 +620,29 @@ class AppLocalizationsMk extends AppLocalizations {
 
   @override
   String get dashboardAccountSettings => 'Поставки на сметката и бришење';
+
+  @override
+  String get confirmingEmail => 'Ја потврдуваме твојата е-пошта…';
+
+  @override
+  String get goToSignIn => 'Оди на најава';
+
+  @override
+  String get linkIncomplete =>
+      'Оваа врска е нецелосна. Отвори ја врската од е-поштата повторно или побарај нова.';
+
+  @override
+  String resetLinkIntro(String email) {
+    return 'Избери нова лозинка за $email.';
+  }
+
+  @override
+  String get exportDataDownload => 'Преземи датотека';
+
+  @override
+  String get exportDataDownloaded => 'Преземањето започна.';
+
+  @override
+  String get portalChildNote =>
+      'Учењето за децата е во мобилната апликација. Тука ја управуваш сметката и детските профили.';
 }

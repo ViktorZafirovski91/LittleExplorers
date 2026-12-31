@@ -61,7 +61,7 @@ Format: steps, then expected. "MK/EN" means check once in each app language.
 | TC-F01-13 | Tap "Copy to clipboard"; paste into a notes app. | "Copied."; pasted text matches the screen; no real child name present beyond the nickname. |
 | TC-F01-14 | Export with network off. | Error with "Try again"; Try again works when the network returns. |
 | TC-F01-15 | Settings -> "Delete account": wrong password, then correct password. | "Incorrect password." then deletion-requested message; signed out or kept per behaviour; message mentions 30 days. |
-| TC-F01-16 | Sign in again, Settings -> "Cancel account deletion". | "Done. If a deletion was pending, it is cancelled and your account stays." Account still works after restart. Note: the button is always shown today (known open decision: account-status endpoint); record that as expected, not a Fail. |
+| TC-F01-16 | Sign in again, Settings -> "Cancel account deletion". | "Done. If a deletion was pending, it is cancelled and your account stays." Account still works after restart. The button is shown only while a deletion is pending (with the scheduled date); after cancelling it disappears. If it is missing right after a request, check the server is reachable (it is hidden when the status call fails). |
 | TC-F01-17 | With no deletion pending, tap "Cancel account deletion". | Same neutral message, no error, no state change. |
 
 ### 4.3 F04 browse, read, levels, locks (S1, S2)

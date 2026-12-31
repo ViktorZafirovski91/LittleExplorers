@@ -1,6 +1,7 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 import { STORAGE_KEY } from '../core/session.service';
 import { Capabilities, MediaAsset } from '../models';
 import { MediaLibraryComponent } from './media-library.component';
@@ -15,7 +16,7 @@ const none: Capabilities = { write: false, review: false, publish: false, admin:
 
 function setup(caps: Capabilities, rows: MediaAsset[] = [asset()]) {
   sessionStorage.setItem(STORAGE_KEY, JSON.stringify({ email: 'a@x.test', accessToken: 't', refreshToken: 'r', caps }));
-  TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting()] });
+  TestBed.configureTestingModule({ providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()] });
   const http = TestBed.inject(HttpTestingController);
   const f = TestBed.createComponent(MediaLibraryComponent);
   f.detectChanges();

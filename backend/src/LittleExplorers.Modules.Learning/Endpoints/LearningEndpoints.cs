@@ -21,7 +21,7 @@ internal static class LearningEndpoints
 {
     public static void Map(IEndpointRouteBuilder routes)
     {
-        var g = routes.MapGroup("/learning/profiles/{profileId:guid}").RequireAuthorization();
+        var g = routes.MapGroup("/learning/profiles/{profileId:guid}").RequireAuthorization().RequireRateLimiting(LearningModule.RateLimitPolicy);
         g.MapPost("/events", PostEvents);
         g.MapGet("/favorites", ListFavorites);
         g.MapPut("/favorites/{questionId:guid}", AddFavorite);
@@ -37,14 +37,23 @@ internal static class LearningEndpoints
 
     private static async Task<IResult> PostEvents(
         Guid profileId, EventBatchRequest body, ClaimsPrincipal principal, IProfileDirectory profiles,
-        [FromServices] ProgressRecorder recorder, TimeProvider clock, CancellationToken ct)
+        [FromServices] ProgressRecorder recorder, TimeProvider clock, HttpContext http, CancellationToken ct)
     {
         if (!await OwnsProfileAsync(profileId, principal, profiles, ct)) return Results.NotFound();
         var receivedAt = clock.GetUtcNow().UtcDateTime;
         var (events, errors) = EventValidator.Validate(body.Events, receivedAt);
         if (errors is not null) return Results.ValidationProblem(errors);
-        var (accepted, duplicates) = await recorder.RecordAsync(profileId, events!, receivedAt, ct);
-        return Results.Ok(new EventBatchResponse(accepted, duplicates));
+        try
+        {
+            var (accepted, duplicates) = await recorder.RecordAsync(profileId, events!, receivedAt, ct);
+            return Results.Ok(new EventBatchResponse(accepted, duplicates));
+        }
+        catch (IngestionConflictException)
+        {
+            // Nothing from this batch was stored; resending the same event ids is safe.
+            http.Response.Headers.RetryAfter = "1";
+            return Results.Problem("Another update of this profile is in progress. Send the same batch again.", statusCode: StatusCodes.Status409Conflict);
+        }
     }
 
     private static async Task<IResult> ListFavorites(
@@ -58,10 +67,14 @@ internal static class LearningEndpoints
 
     private static async Task<IResult> AddFavorite(
         Guid profileId, Guid questionId, ClaimsPrincipal principal, IProfileDirectory profiles, [FromServices] LearningDb db,
-        IOptions<LearningOptions> options, TimeProvider clock, CancellationToken ct)
+        IOptions<LearningOptions> options, TimeProvider clock, IQuestionAccessReader questions, IEntitlementReader entitlements, CancellationToken ct)
     {
         if (!await OwnsProfileAsync(profileId, principal, profiles, ct)) return Results.NotFound();
         if (questionId == Guid.Empty) return Problems.Validation("questionId", "questionId must be a GUID.");
+        // A family without premium cannot favourite a locked question (same 403 as the full release; ADR-0007 notes, QA D3).
+        if (await questions.IsPremiumOnlyAsync(questionId, ct)
+            && !(Guid.TryParse(principal.FindFirstValue(ClaimTypes.NameIdentifier), out var familyId) && await entitlements.HasPremiumAsync(familyId, ct)))
+            return Results.Problem(statusCode: StatusCodes.Status403Forbidden, title: "Premium content needs an active subscription.");
         if (await db.Favorites.AnyAsync(f => f.ProfileId == profileId && f.QuestionId == questionId, ct)) return Results.NoContent();
         if (await db.Favorites.CountAsync(f => f.ProfileId == profileId, ct) >= options.Value.MaxFavoritesPerProfile)
             return Results.Problem("This profile has reached the favourites limit.", statusCode: StatusCodes.Status409Conflict);

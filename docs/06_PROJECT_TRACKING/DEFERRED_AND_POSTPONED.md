@@ -27,7 +27,6 @@ Option papers with recommendations for portal stack, offline, hosting/API addres
 | Illustration approach, media storage and CDN, licensing | F02-R6 media and rights register, F04 illustrations | F02 brief |
 | Store accounts, CI/CD deployment (hosting itself is deferred, see section 1) | Any deployment or launch (nothing deploys automatically) | CURRENT_STATUS |
 | First subject reviewers and Macedonian language reviewers | B5 content authoring (150-200 questions) | ADR-0002, CURRENT_STATUS |
-| Account-status endpoint (so "Cancel deletion" only shows when pending) | F01-R6 mobile polish | PR #32 |
 | Export file save/share (package choice; today copy as text) | F01-R6 mobile | PR #32 |
 | Staff note retention policy (reader notes purge at 12 months) | F02-R8 policy wording | ADR-0005 |
 | Legal: consent method per market, privacy policy with retention periods, trademark "WHY?", legal entity, third language | Public launch, expansion | Master Brief |
@@ -42,7 +41,7 @@ Option papers with recommendations for portal stack, offline, hosting/API addres
 | F02-R4 time-unit check gap | Known gap, follow-up | Developer task, unblocked |
 | F06 follow-ups: atomic profile-limit check, family-existence check on grants, expiry cap, startup guard without Billing DB, audit retention | Left from PRs #55-#57; audit retention needs legal | Mostly unblocked |
 | Per-profile bilingual setting | Device-wide by assumption; per-profile needs a backend field | Product call |
-| Known trade-offs: CMS tokens in sessionStorage, refresh tokens not rotated (ADR-0010 Proposed), checksum not tamper-proof, IP rate limit behind proxy needs per-environment `ForwardedHeaders` values (config mechanism implemented; values wait for hosting) | Accepted for now | Hardening before launch |
+| Known trade-offs: CMS tokens in sessionStorage, refresh-token rotation S1 backend implemented (ADR-0010; client slice S2 and turning off `Identity:LegacyRefreshTickets` ~30 days after deploy pending), checksum not tamper-proof, IP rate limit behind proxy needs per-environment `ForwardedHeaders` values (config mechanism implemented; values wait for hosting) | Accepted for now | Hardening before launch |
 | ~~Security checklist and quality docs (`docs/05_QUALITY`)~~ | Written 2026-12-15 (`docs/05_QUALITY/`) | none |
 | Agent ecosystem evaluation (Stage 2) | EVALUATION log empty | After code exists |
 | Beta with real families, pricing validation | After child and parent basics | Payments deferred, so pricing tests wait too |

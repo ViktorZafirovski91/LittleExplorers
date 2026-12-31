@@ -1,10 +1,33 @@
-import { Injectable, computed, inject, signal } from '@angular/core';
+import { Injectable, InjectionToken, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
-import { Observable, finalize, map, shareReplay, switchMap, tap, throwError, catchError, of } from 'rxjs';
+import { Observable, finalize, from, map, shareReplay, switchMap, tap, throwError, catchError, of } from 'rxjs';
 import { Capabilities, TokenResponse } from '../models';
 import { ApiClient } from './api-client';
 
 export const STORAGE_KEY = 'cms.session';
+export const TAB_KEY = 'cms.tab';
+
+/**
+ * Tab ownership (ADR-0010 S2). sessionStorage is COPIED when a tab is duplicated, so the copy would hold the same
+ * single-use refresh token and the second refresh would look like token theft (family revoked, both tabs signed out).
+ * Each tab holds a lifetime Web Lock named after its tab id; a starting tab whose stored id is already locked by a
+ * live tab is a duplicate and starts signed out. Resolves true when this tab owns the stored session.
+ */
+export type ClaimTab = (name: string) => boolean | Promise<boolean>;
+export const CLAIM_TAB = new InjectionToken<ClaimTab>('CLAIM_TAB', {
+  providedIn: 'root',
+  factory: () => (name: string) => {
+    const locks = (navigator as Navigator & { locks?: LockManager }).locks;
+    if (!locks) return Promise.resolve(true); // old browser: no coordination possible
+    return new Promise<boolean>((resolve) => {
+      void locks.request(`cms-tab-${name}`, { ifAvailable: true }, (lock) => {
+        resolve(lock !== null);
+        return lock ? new Promise<void>(() => undefined) : undefined; // held until the tab closes
+      }).catch(() => resolve(true));
+    });
+  },
+});
+const newTabId = () => (crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random()}`);
 export function capabilitiesOf(roles: readonly string[]): Capabilities {
   const has = (...names: string[]) => names.some((n) => roles.includes(n));
   return {
@@ -44,7 +67,10 @@ export class SessionService {
   private readonly api = inject(ApiClient);
   private readonly router = inject(Router);
   private readonly state = signal<Stored | null>(this.restore());
+  private readonly claimTab = inject(CLAIM_TAB);
   private refreshing$: Observable<string> | null = null;
+  /** Resolves once we know whether this tab owns the restored session; refreshes wait for it. */
+  private ownership: Promise<void> | null = this.checkOwnership();
 
   readonly signedIn = computed(() => this.state() !== null);
   readonly email = computed(() => this.state()?.email ?? '');
@@ -69,11 +95,22 @@ export class SessionService {
     );
   }
 
-  /** Shared by concurrent 401s: only one refresh request is in flight. */
-  refresh(): Observable<string> {
-    const refreshToken = this.state()?.refreshToken;
-    if (!refreshToken) return throwError(() => new Error('No refresh token'));
-    this.refreshing$ ??= this.api.refresh(refreshToken).pipe(
+  /**
+   * Shared by concurrent 401s: only one refresh request is in flight. [usedAccessToken] is the token the failed
+   * request carried; if the session already holds a newer one (another request refreshed meanwhile) no second
+   * refresh is made, because refresh tokens are single use. The rotated pair is stored before this emits, i.e.
+   * before any request is retried.
+   */
+  refresh(usedAccessToken?: string | null): Observable<string> {
+    const cur = this.state();
+    if (!cur?.refreshToken) return throwError(() => new Error('No refresh token'));
+    if (!this.refreshing$ && usedAccessToken && cur.accessToken !== usedAccessToken) return of(cur.accessToken);
+    this.refreshing$ ??= (this.ownership ? from(this.ownership) : of(undefined)).pipe(
+      // A duplicated tab was signed out by the ownership check: never send the inherited token.
+      switchMap(() => {
+        const live = this.state();
+        return live ? this.api.refresh(live.refreshToken) : throwError(() => new Error('No refresh token'));
+      }),
       tap((t: TokenResponse) => this.patch({ accessToken: t.accessToken, refreshToken: t.refreshToken })),
       map((t) => t.accessToken),
       finalize(() => (this.refreshing$ = null)),
@@ -100,6 +137,30 @@ export class SessionService {
   /** Mirrors the API policies: write = Author/Reviewer/Admin, review = Reviewer/Admin, publish = Publisher/Admin, admin = Admin. */
   private discoverCapabilities(): Observable<Capabilities> {
     return this.api.me().pipe(map(({ roles }) => capabilitiesOf(roles)));
+  }
+
+  /** Synchronous when the claim is (tests); otherwise a promise that refreshes wait for. */
+  private checkOwnership(): Promise<void> | null {
+    const id = sessionStorage.getItem(TAB_KEY);
+    const inherited = this.state() !== null;
+    const claimed = id ? this.claimTab(id) : false;
+    if (typeof claimed === 'boolean') {
+      this.afterClaim(id, inherited, claimed);
+      return null;
+    }
+    return claimed.then(async (ok) => { await this.afterClaim(id, inherited, ok); }).finally(() => (this.ownership = null));
+  }
+
+  private afterClaim(id: string | null, inherited: boolean, owned: boolean): void | Promise<void> {
+    if (owned) return;
+    // No id (fresh tab, or a session from before this change) or the id belongs to another live tab.
+    const duplicate = !!id && inherited;
+    const fresh = newTabId();
+    sessionStorage.setItem(TAB_KEY, fresh);
+    const claim = this.claimTab(fresh);
+    const finish = () => { if (duplicate) this.expire(false); }; // drop the inherited tokens and show sign-in
+    if (typeof claim === 'boolean') { finish(); return; }
+    return claim.then(finish);
   }
 
   private set(s: Stored): void {

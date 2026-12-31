@@ -11,7 +11,7 @@ enum SessionMode { loading, chooseLanguage, signedOut, parent, child }
 
 /// App-level state for F01: who is signed in and whether the device is in parent or child mode.
 class SessionController extends ChangeNotifier {
-  SessionController(this.repository, {ModeStore? modeStore, LocaleStore? localeStore, BilingualStore? bilingualStore, String? deviceLocale})
+  SessionController(this.repository, {ModeStore? modeStore, LocaleStore? localeStore, BilingualStore? bilingualStore, String? deviceLocale, this.skipLanguagePicker = false})
       : _modeStore = modeStore ?? MemoryModeStore(),
         _localeStore = localeStore ?? MemoryLocaleStore(),
         _bilingualStore = bilingualStore ?? MemoryBilingualStore(),
@@ -21,6 +21,9 @@ class SessionController extends ChangeNotifier {
   final ModeStore _modeStore;
   final LocaleStore _localeStore;
   final BilingualStore _bilingualStore;
+
+  /// Web portal: no first-launch language picker; the browser language is the default and the sign-in screen has a switch.
+  final bool skipLanguagePicker;
 
   /// Parent setting for the bilingual "Both" view on the question screen (F03-R4). On unless a parent turned it off.
   bool bilingualEnabled = true;
@@ -67,7 +70,7 @@ class SessionController extends ChangeNotifier {
   Future<void> start() async {
     appLanguageChoice ??= matchSupportedLanguage(await _localeStore.read());
     bilingualEnabled = await _bilingualStore.read() ?? true;
-    if (appLanguageChoice == null) {
+    if (appLanguageChoice == null && !skipLanguagePicker) {
       mode = SessionMode.chooseLanguage;
       notifyListeners();
       return;
@@ -178,6 +181,8 @@ class SessionController extends ChangeNotifier {
 
   /// Undo a pending deletion request (the server keeps the account for the 30-day grace period).
   Future<void> cancelAccountDeletion() => repository.cancelAccountDeletion();
+
+  Future<AccountStatus> accountStatus() => repository.accountStatus();
 
   Future<String> exportFamilyData() => repository.exportFamilyData();
 }

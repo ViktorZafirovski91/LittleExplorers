@@ -1,3 +1,4 @@
+using LittleExplorers.SharedKernel;
 using System.Net;
 using System.Net.Http.Json;
 using System.Text;
@@ -331,11 +332,11 @@ public sealed class ReportTests
     [Fact]
     public void Rate_limit_partitions_are_capped_and_overflow_shares_one_partition()
     {
-        var keys = new ReportPartitionKeys(2);
+        var keys = new RateLimitPartitionKeys(2);
         Assert.Equal("1.1.1.1", keys.Resolve("1.1.1.1"));
         Assert.Equal("2.2.2.2", keys.Resolve("2.2.2.2"));
-        Assert.Equal(ReportPartitionKeys.Overflow, keys.Resolve("3.3.3.3"));
-        Assert.Equal(ReportPartitionKeys.Overflow, keys.Resolve("4.4.4.4"));
+        Assert.Equal(RateLimitPartitionKeys.Overflow, keys.Resolve("3.3.3.3"));
+        Assert.Equal(RateLimitPartitionKeys.Overflow, keys.Resolve("4.4.4.4"));
         Assert.Equal("1.1.1.1", keys.Resolve("1.1.1.1"));
     }
 

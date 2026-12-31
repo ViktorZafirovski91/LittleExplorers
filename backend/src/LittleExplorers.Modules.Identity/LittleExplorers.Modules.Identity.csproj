@@ -4,8 +4,9 @@
     <ProjectReference Include="..\LittleExplorers.SharedKernel\LittleExplorers.SharedKernel.csproj" />
   </ItemGroup>
 
-  <PropertyGroup>
-  </PropertyGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="LittleExplorers.Identity.Tests" />
+  </ItemGroup>
 
   <ItemGroup>
     <FrameworkReference Include="Microsoft.AspNetCore.App" />

@@ -4,6 +4,7 @@ import '../../core/theme/characters.dart';
 import '../../l10n/app_localizations.dart';
 import '../accounts/export_screen.dart';
 import '../accounts/models.dart';
+import '../accounts/parent_gate.dart';
 import '../accounts/profile_screens.dart';
 import '../accounts/session_controller.dart';
 import '../accounts/settings_screen.dart';
@@ -50,6 +51,12 @@ class _DashboardScreenState extends State<DashboardScreen> {
     if (mounted) await _reload(); // a profile may have been edited or deleted
   }
 
+  /// Editing a profile (name, age band, delete) needs the parent PIN like on the profiles screen (D7).
+  Future<void> _editProfile(ChildProfile p) async {
+    if (!await requireParentGate(context, widget.session) || !mounted) return;
+    await _push(ProfileFormScreen(controller: widget.session, existing: p));
+  }
+
   /// Opens the question picker for [p]; null (button hidden) until that child's progress is loaded or when reports are off.
   VoidCallback? _reportPicker(ChildProfile p) {
     final reports = widget.reports;
@@ -83,7 +90,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 ),
             ]),
             if (widget.session.profiles.isEmpty) Padding(padding: const EdgeInsets.all(24), child: Text(t.noProfiles)),
-            for (final p in widget.session.profiles) _ChildCard(profile: p, screen: widget, onRetry: _reload, onEdit: () => _push(ProfileFormScreen(controller: widget.session, existing: p)), onReport: _reportPicker(p)),
+            for (final p in widget.session.profiles) _ChildCard(profile: p, screen: widget, onRetry: _reload, onEdit: () => _editProfile(p), onReport: _reportPicker(p)),
             const SizedBox(height: 24),
             Text(t.dashboardAccountSection, style: Theme.of(context).textTheme.titleMedium),
             ListTile(

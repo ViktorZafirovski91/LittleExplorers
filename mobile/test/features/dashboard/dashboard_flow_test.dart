@@ -198,6 +198,30 @@ void main() {
     expect(stat('dash-explored-p1', '1'), findsOneWidget);
   });
 
+  // D7: the pencil on a dashboard card is the only other route to ProfileFormScreen (besides the profiles screen, tested in
+  // accounts_flow_test); it must ask for the PIN when none was verified in this session.
+  testWidgets('D7: the dashboard pencil asks for the PIN: wrong PIN and cancel block, the correct PIN opens the form', (tester) async {
+    final session = await openProfiles(tester, seededApi());
+    await openDashboard(tester);
+    session.pinEnsured = false; // e.g. a new session without a verified PIN
+
+    await tapKey(tester, 'dash-edit-p1');
+    expect(find.byKey(const Key('pin-field')), findsOneWidget);
+    await tester.enterText(find.byKey(const Key('pin-field')), '0000');
+    await tester.tap(find.byKey(const Key('pin-submit')));
+    await tester.pumpAndSettle();
+    expect(find.text('Wrong PIN.'), findsOneWidget);
+    expect(find.byKey(const Key('profile-name')), findsNothing);
+    await tapKey(tester, 'pin-cancel');
+    expect(find.byKey(const Key('profile-name')), findsNothing);
+
+    await tapKey(tester, 'dash-edit-p1');
+    await tester.enterText(find.byKey(const Key('pin-field')), '4821');
+    await tester.tap(find.byKey(const Key('pin-submit')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('profile-name')), findsOneWidget);
+  });
+
   testWidgets('edit profile, export and account deletion are reachable within three taps (R3, R6, AC5)', (tester) async {
     await openProfiles(tester, seededApi());
     await openDashboard(tester); // tap 1 (+ PIN)

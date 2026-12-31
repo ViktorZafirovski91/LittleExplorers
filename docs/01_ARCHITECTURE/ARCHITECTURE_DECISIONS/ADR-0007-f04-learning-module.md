@@ -150,10 +150,18 @@ Review of F04 end to end against the brief's seven acceptance criteria. Neither 
 3. *Release signature verification in the app*: not added, by instruction (founder decision, section 2 above).
 4. *Font choice* for Cyrillic and Latin glyphs: not picked, by instruction (founder decision).
 5. *Offline*: the cached release, daily question and search work without a network (covered); favourites and progress need a connection by design (no offline queue for favourites, S4). Sign-out leaves queued events of the signed-out family on the device; they hold ids only and are dropped by the server's 404 if another family signs in. Deleted profiles and accounts are now purged (above).
-6. *Premium entitlement* is the stub; F06 replaces it. The gate is tested against the stub only.
-7. *Backend tests* have never run locally in the F04 slices (no SDK); CI results are the only evidence.
+6. *Premium entitlement:* corrected 2026-12-30. F06 Billing is wired in (`EntitlementService` replaces the stub whenever a database is configured; the stub only remains in a host without a database). The gate was verified against the real Billing reader in the QA run (see the QA 2026-12-30 notes below). `PremiumGateTests` themselves still use the stub.
+7. *Backend tests:* corrected 2026-12-30. They were run locally in the QA pass (SQLite suites, plus the PostgreSQL-gated ones with `LE_TEST_PG`); see the QA notes below.
 8. *Server-side event storage while the account is only "pending deletion"* (30-day grace) is kept on purpose so Cancel restores everything; the device queue of a pending-deletion account is dropped (analytics only, no user-visible loss).
 9. Still open from the slice list: in-place language switch on a question (F03-R5) and the reader report button (F02-R8 follow-up). The nine open founder questions at the top of this ADR are unchanged.
+
+## QA 2026-12-30 (independent QA, fixes in branch `feature/f04-s6-qa-fixes`)
+Report: `../../02_FUNCTIONALITY/F04_DISCOVERY_LEARNING/QA_REPORT_F04.md`. Not independently verified on a device; the verdicts above stay "covered / executed on the API", never "device-verified".
+- **D1 concurrent ingestion.** `ProgressRecorder` now retries up to 12 times with a short random back-off (it was 3 immediate retries, so 17 of 40 parallel posts to one question ended 500 on PostgreSQL). When the retries run out the endpoint answers **409 with `Retry-After: 1`**, never 500; nothing of that batch is stored and the same event ids can be resent (idempotent). Tests: parallel recorders on a SQLite file DB, and a `LE_TEST_PG`-gated 40-parallel test on PostgreSQL.
+- **D2 rate limit.** The learning endpoints use a fixed-window limit per client address, `Learning:RequestsPerMinute` (default 300, raised from 120 after review: a school or mobile carrier can put many families behind one address), answering 429. In memory only; per-address partitions are capped at 50,000 with one shared overflow partition (shared helper `RateLimitPartitionKeys`, also used by Content reports); the key is the address because the limiter runs before authentication.
+- **D3 premium favourites.** `PUT .../favorites/{questionId}` for a premium-only question answers **403** (title "Premium content needs an active subscription.", the same as `/full` for a free parent) when the family has no entitlement. A question id Content does not know stays accepted (204), as before. The lookup is the new `IQuestionAccessReader` port in SharedKernel, implemented by Content from the question row (`IsFree`).
+- **D6 Development.** Minimal-API binding errors (400) no longer throw into the developer exception page in Development (`RouteHandlerOptions.ThrowOnBadRequest = false`), so the request's `Authorization` header is not echoed. Unhandled server errors in Development still use the developer page; do not run Development publicly.
+- Still open from the report: D5 (free items are not marked, only locked ones; intent to confirm) and everything that needs a device.
 
 ## Related
 F04 brief · F02 brief, ADR-0004 (amended by section 2 once accepted) · F03 brief · ADR-0003 (profiles, purge) · ADR-0001 · F05, F06, F07 briefs

@@ -1,6 +1,7 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/file_download.dart';
 import '../../l10n/app_localizations.dart';
 import 'models.dart';
 import 'session_controller.dart';
@@ -40,7 +41,13 @@ class _ExportScreenState extends State<ExportScreen> {
     final t = AppLocalizations.of(context)!;
     final messenger = ScaffoldMessenger.of(context);
     await Clipboard.setData(ClipboardData(text: _data!));
-    messenger.showSnackBar(SnackBar(content: Text(t.exportDataCopied)));
+    showNote(messenger, t.exportDataCopied);
+  }
+
+  void _download() {
+    final t = AppLocalizations.of(context)!;
+    final ok = downloadTextFile('little-explorers-family-data.json', _data!);
+    showNote(ScaffoldMessenger.of(context), ok ? t.exportDataDownloaded : t.genericError);
   }
 
   @override
@@ -52,7 +59,7 @@ class _ExportScreenState extends State<ExportScreen> {
         Text(t.exportDataHelp),
         const SizedBox(height: 16),
         if (_error != null) ...[
-          Text(errorText(t, _error!), key: const Key('export-error'), style: TextStyle(color: Theme.of(context).colorScheme.error)),
+          LiveError(errorText(t, _error!), key: const Key('export-error')),
           const SizedBox(height: 8),
         ],
         if (_data == null)
@@ -64,6 +71,10 @@ class _ExportScreenState extends State<ExportScreen> {
                 : Text(_error == null ? t.exportDataPrepare : t.exportDataRetry),
           )
         else ...[
+          if (canDownloadFiles) ...[
+            FilledButton.icon(key: const Key('export-download'), onPressed: _download, icon: const Icon(Icons.download), label: Text(t.exportDataDownload)),
+            const SizedBox(height: 8),
+          ],
           FilledButton.icon(key: const Key('export-copy'), onPressed: _copy, icon: const Icon(Icons.copy), label: Text(t.exportDataCopy)),
           const SizedBox(height: 16),
           SelectableText(_data!, key: const Key('export-text'), style: const TextStyle(fontFamily: 'monospace')),

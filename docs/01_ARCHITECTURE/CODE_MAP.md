@@ -12,6 +12,8 @@ Hand-maintained index of reusable code. **Check it before creating anything new;
 | `IProfileLimitProvider` | `LittleExplorers.SharedKernel/Profiles.cs` | Profile limit port used by profile create. Identity's `ConfiguredProfileLimitProvider` (`Services/Policies.cs`) is the fallback (TryAdd); Billing replaces it |
 | `ReportNotePurger` / `ReportNotePurgeService` | `LittleExplorers.Modules.Content/Services/ReportNotePurger.cs` | Hourly: clears reader notes of resolved/rejected reports 12 months after closing (`Content:Reports:NoteRetentionMonths`) |
 | `AccountPurger` | `LittleExplorers.Modules.Identity/Services/AccountPurger.cs` | Hard-deletes accounts after the 30-day grace |
+| `RefreshTokenService`, `RefreshToken`, `RefreshTokenOptions` | `LittleExplorers.Modules.Identity/Services/RefreshTokens.cs`, `Domain/Entities.cs` | Stored opaque refresh tokens (SHA-256 only): single-use rotation, 20 s grace sibling, family revocation on reuse, legacy-ticket exchange (`Identity:LegacyRefreshTickets`), hourly purge (ADR-0010 S1) |
+| `FamilyEndpoints.Status`, `AccountStatusResponse` | `LittleExplorers.Modules.Identity/Endpoints/FamilyEndpoints.cs`, `Contracts.cs` | `GET /api/v1/account/status` (bearer, auth rate-limit policy, 401 otherwise): `{emailConfirmed, deletionPending, deletionScheduledFor (UTC or null), pinSet}`; own family from the token only, no email or ids; scheduled = request + `Family:DeletionGraceDays` |
 | `StaffRoles`, `IStaffDirectory` | `LittleExplorers.SharedKernel/Staff.cs` | Role names shared by Identity (issues) and Content (authorises); reviewer lookup port |
 | `StaffBootstrapper`, `AdminEndpoints` | `LittleExplorers.Modules.Identity/Services/Staff.cs`, `Endpoints/AdminEndpoints.cs` | First Admin from config; Admin creates staff accounts |
 | `ContentDb` | `LittleExplorers.Modules.Content/Data/ContentDb.cs` | Content tables + migrations (`Data/Migrations`) |
@@ -24,6 +26,7 @@ Hand-maintained index of reusable code. **Check it before creating anything new;
 | `MediaDb`, `MediaAsset` | `LittleExplorers.Modules.Media/Data/MediaDb.cs`, `Domain/MediaAsset.cs` | Media register (schema `media`, ADR-0012 I2) + migration; referenced by other modules by id only |
 | `ImageSanitizer`, `PlaceholderImage` | `LittleExplorers.Modules.Media/Services/` | Dependency-free PNG/JPEG/WebP check and metadata removal (rebuilds the container from an allow-list); deterministic placeholder PNG generator (placeholder art only) |
 | `MediaUploads`, `IMediaStorage`, `LocalDiskMediaStorage`, `MediaEndpoints` | `LittleExplorers.Modules.Media/Services/`, `Endpoints/MediaEndpoints.cs` | Upload (JSON, Base64) and placeholder endpoints (`/cms/media`), local-disk store (storage/CDN is I5), image fetch by hash `/media/images/{hash}` (local testing only) |
+| `RightsReview`, `/cms/media/rights-review` | `LittleExplorers.Modules.Media/Services/RightsReview.cs`, `Endpoints/MediaEndpoints.cs`; CMS `web/projects/cms/src/app/pages/rights-review.component.ts` | Read-only rights/expiry review (expired, expiring soon, incomplete rights); Withdraw reuses `/cms/media/{id}/withdraw` |
 | `IMediaAssetCatalog`, `IMediaUsageReader`, `MediaAssetInfo`, `MediaVisibility` | `LittleExplorers.SharedKernel/Media.cs` | Ports between Content and Media: release asks the catalog for hash/size; fetch asks usage (public / premium-only / unused) from the latest published release per language, not the draft. `MediaUsageReader` (Content) implements the latter |
 | `BillingDb`, `Entitlement`, `EntitlementAudit` | `LittleExplorers.Modules.Billing/Data/BillingDb.cs`, `Domain/Entities.cs` | Billing tables (schema `billing`, ADR-0009) + migrations (`Data/Migrations`; PostgreSQL trigger makes the audit table append-only); no cross-module FKs |
 | `EntitlementResolver` | `LittleExplorers.Modules.Billing/Services/EntitlementResolver.cs` | Pure precedence rule (effective rows, highest plan, tie-breaks); the only place that decides which row wins |
@@ -33,7 +36,7 @@ Hand-maintained index of reusable code. **Check it before creating anything new;
 | `EntitlementEndpoints`, `EntitlementResponse` | `LittleExplorers.Modules.Billing/Endpoints/EntitlementEndpoints.cs` | `GET /api/v1/billing/entitlement`: own family from the token, plan/status/source/expiry/maxProfiles, no provider reference |
 | `GrantEndpoints`, `BillingModule.AdminPolicy` | `LittleExplorers.Modules.Billing/Endpoints/GrantEndpoints.cs`, `BillingModule.cs` | Admin-only staff grant/revoke/expiry under `/api/v1/billing/admin` (reason required, expiry required and future, 400/403/404/409); validates then calls `EntitlementChanges`; role name from `StaffRoles`, no Identity reference |
 | `ReportService`, `ReportEndpoints`, `ReportRateLimiter` | `LittleExplorers.Modules.Content/Services/ReportService.cs`, `Endpoints/ReportEndpoints.cs`, `Services/ReportRateLimit.cs` | F02-R8 error reports: public intake (`content-report` limiter, optional bearer), staff inbox/triage (`/cms/reports`) |
-| `IProfileDirectory`, `IProfileDataEraser`, `ProfileInfo` | `LittleExplorers.SharedKernel/Profiles.cs` | Ports: does this profile belong to this family (implemented by Identity `ProfileDirectory`); erase a module's data for deleted profiles (called by `AccountPurger` and profile delete; Learning implements) |
+| `IProfileDirectory`, `IProfileDataEraser`, `IProfileDataExporter` (+ `ProfileLearningExport`, `ExportedProgress/Favorite/Event`), `ProfileInfo` | `LittleExplorers.SharedKernel/Profiles.cs` | Ports: does this profile belong to this family (implemented by Identity `ProfileDirectory`); erase a module's data for deleted profiles (called by `AccountPurger` and profile delete; Learning implements); export a module's per-profile data for `GET /family/export` (`IProfileDataExporter`, Learning implements: `LearningDataExporter`, capped by `Learning:ExportMaxRowsPerList`) |
 | `IFamilyDirectory` | `LittleExplorers.SharedKernel/Families.cs` | Port: does this family exist (implemented by Identity `FamilyDirectory`); used by Billing grants |
 | `LearningDb`, `ProgressEvent`, `QuestionProgress`, `Favorite` | `LittleExplorers.Modules.Learning/Data/LearningDb.cs`, `Domain/Entities.cs` | Learning tables (schema `learning`) + migrations (`Data/Migrations`); keyed by pseudonymous profile id |
 | `EventValidator`, `ProgressRecorder` | `LittleExplorers.Modules.Learning/Services/` | Closed event schema (F04-R10) and idempotent event + aggregate recording |
@@ -43,13 +46,12 @@ Hand-maintained index of reusable code. **Check it before creating anything new;
 | `ContentApiFactory` | `backend/tests/LittleExplorers.Content.Tests/` | Test host with bootstrapped Admin and staff helpers |
 | `Problems` | `LittleExplorers.SharedKernel/Problems.cs` | Validation-problem helper shared by all modules |
 | `DbErrors` | `LittleExplorers.Modules.Content/Data/DbErrors.cs` | Detects unique-constraint violations (Postgres/SQLite) |
-| `IdentityApiFactory` | `backend/tests/LittleExplorers.Identity.Tests/` | Test host (SQLite in memory, capturing email) |
+| `IdentityApiFactory` | `backend/tests/LittleExplorers.Identity.Tests/` | Test host (SQLite in memory, capturing email). `RotationHost` (same folder): SQLite file/WAL or scratch PostgreSQL (`LE_TEST_PG`) with an adjustable clock, for rotation/concurrency tests |
 | `Program` | `LittleExplorers.Api/Program.cs` | Host: Swagger, `/health`, `/api/v1` group, wires modules |
 
 ## Web (`web/`)
 | Name | Path | Purpose |
 |---|---|---|
-| `AppComponent` (portal) | `src/app/` | Placeholder shell |
 | `AppComponent` (cms) | `projects/cms/src/app/` | CMS shell: nav by capability, signed-in user, sign out |
 | CMS API types | `projects/cms/src/app/models.ts` | Single file of API request/response types (until generated from OpenAPI) |
 | `ApiClient` (cms) | `projects/cms/src/app/core/api-client.ts` | The only place with API URLs; includes `me` (roles from `GET /auth/me`, mapped to capabilities in `SessionService`) |
@@ -69,14 +71,19 @@ Hand-maintained index of reusable code. **Check it before creating anything new;
 | `AvatarView`, `AvatarChoice`, `MascotPair`, `MascotEmptyState`, `drawableAvatar`, `drawnAvatars` | `core/theme/characters.dart` | Placeholder character art drawn in code (8 avatars, fallback explorer for unknown keys, fox-and-owl mascot, kids' empty state); the commissioned cast (DP 05) replaces only this file |
 | `registerFontLicences` | `core/theme/font_licence.dart` | Shows the bundled Nunito OFL text on Flutter's licences page; font files in `mobile/assets/fonts/` |
 | `TokenStore` (`SecureTokenStore`, `MemoryTokenStore`) | `core/token_store.dart` | Session token storage (platform keystore in production) |
+| `AccountStatus`, `AccountsRepository.accountStatus()`, `showNote` | `features/accounts/models.dart`, `accounts_repository.dart`, `ui_helpers.dart` | `GET /account/status` client; Settings shows Cancel deletion only when pending (hidden on failure). `showNote` replaces the visible snackbar before showing the next (snackbars otherwise queue) |
 | `AccountsRepository` / `ApiAccountsRepository` | `features/accounts/accounts_repository.dart` | F01 backend calls behind an interface (faked in tests) |
 | `SessionController` | `features/accounts/session_controller.dart` | Sign-in state, profiles, parent/child mode |
-| `showParentGate` | `features/accounts/parent_gate.dart` | PIN gate dialog (F01-R5); use it before any settings/purchase screen |
+| `showParentGate`, `requireParentGate` | `features/accounts/parent_gate.dart` | PIN gate dialog (F01-R5); use `showParentGate` before any settings/purchase screen; `requireParentGate` before profile add/edit/delete (D7: skips if `pinEnsured` or no PIN set yet) |
 | `ExportScreen` | `features/accounts/export_screen.dart` | Family data export as copyable text (F01-R6); reached from Settings |
 | Account screens | `features/accounts/*_screen(s).dart` | Login, register+confirm, profiles, profile form, settings, child home |
 | `LocaleStore` (`SecureLocaleStore`, `MemoryLocaleStore`) | `core/locale_store.dart` | Remembers the first-launch language (F03-R1) |
 | `BilingualStore` (`SecureBilingualStore`, `MemoryBilingualStore`) | `core/bilingual_store.dart` | Device-only parent on/off for the bilingual view (F03-R4) |
 | `AppStorage`, `openStorage()` | `core/storage_factory.dart` (+ `_io`, `_web`) | Platform storage chosen by conditional import: Android/iOS file stores (path_provider), web memory stores (local test target only) |
+| `WebTokenStore`, `WebLocaleStore`, `KeyValueStore`, `openSessionStorage()` | `core/web_token_store.dart`, `core/key_value_store.dart`, `core/web_storage.dart` (+ `_web`, `_stub`) | Web portal tokens (ADR-0014): access token in memory, refresh token in sessionStorage (`le_refresh`), cleared on sign-out; browser storage via `dart:js_interop`, no package. `flutter_secure_storage` is not used on web |
+| `downloadTextFile`, `canDownloadFiles` | `core/file_download.dart` (+ `_web`, `_stub`) | Browser file download (Blob + anchor) used by the export screen; false off the browser |
+| `PortalFrame`, `PortalRoutes`, `ConfirmEmailLandingScreen`, `ResetPasswordLandingScreen` | `portal/portal_frame.dart`, `portal/portal_routes.dart`, `portal/landing_screens.dart` | Web parent portal: centred responsive column, hash-URL landing routes for the email links, no child mode (`WhyApp(portal: true)`, `isPortal` in `main.dart`; `--dart-define=PORTAL=false` restores the learning preview) |
+| `EmailLinks`, `EmailOptions.WebBaseUrl` | `LittleExplorers.Modules.Identity/Email/EmailSender.cs` | Builds the web-portal links in confirmation/reset emails (`{WebBaseUrl}/#/confirm-email?userId=&token=`, `/#/reset-password?email=&token=`); config `Identity:Email:WebBaseUrl` |
 | `BilingualScope` | `features/learning/bilingual_scope.dart` | Carries the setting to the question screen (default on without a scope) |
 | `resolveLanguage`, `chooseContentLanguage`, `matchSupportedLanguage` | `features/language/locale_resolution.dart` | F03-R3 resolution order; F03-R6 fallback choice (use these, never re-implement) |
 | `LanguagePickerScreen`, `showLanguageDialog`, `NotInYourLanguageLabel` | `features/language/language_ui.dart` | First-launch picker, later language change, fallback label |

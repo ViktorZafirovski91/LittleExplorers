@@ -55,6 +55,21 @@ class ProfileDraft {
       };
 }
 
+/// Non-sensitive account state from `GET /account/status`; clients use it to decide what to offer.
+class AccountStatus {
+  const AccountStatus({required this.deletionPending, this.deletionScheduledFor, this.pinSet = true});
+  factory AccountStatus.fromJson(Map<String, dynamic> j) => AccountStatus(
+        deletionPending: j['deletionPending'] == true,
+        pinSet: j['pinSet'] != false, // unknown counts as set: the gate then asks
+        deletionScheduledFor: j['deletionScheduledFor'] is String ? DateTime.tryParse(j['deletionScheduledFor'] as String)?.toLocal() : null,
+      );
+  final bool deletionPending;
+  final DateTime? deletionScheduledFor;
+
+  /// Whether the family has a parent PIN. False only when the server says so.
+  final bool pinSet;
+}
+
 enum PinResult { ok, wrong, locked, notSet }
 
 enum ApiFailure { validation, limitReached, unauthorized, forbidden, rateLimited, network, unknown }

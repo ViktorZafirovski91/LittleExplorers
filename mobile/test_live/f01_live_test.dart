@@ -1,6 +1,6 @@
 // Live end-to-end check of the app's real networking code against a running backend.
 // Not part of `flutter test` (different folder). Run with a backend started with
-// Identity__Email__OutboxPath=<dir> and Identity__DefaultProfileLimit=2:
+// Identity__Email__OutboxPath=<dir> (the profile limit comes from Billing's plan; the test adapts to any limit):
 //   LIVE_API=http://localhost:5000 LIVE_OUTBOX=<dir> flutter test test_live
 import 'dart:io';
 
@@ -58,18 +58,27 @@ void main() {
     await expectLater(session.setPin('1111'), throwsA(isA<ApiException>().having((e) => e.failure, 'f', ApiFailure.forbidden)));
     await session.setPin('2222', currentPin: '4821');
 
-    // profiles: create, plan limit (2), update, delete, then a slot is free again
+    // profiles: fill the plan limit (Billing decides: Free = 1; Identity__DefaultProfileLimit only applies without Billing),
+    // then update, delete, and a slot is free again. Works for any limit from 1 to 8.
     ProfileDraft draft(String n) => ProfileDraft(displayName: n, avatar: 'fox', ageBand: '5-7', appLanguage: 'mk', learningLanguage: 'en');
-    await session.saveProfile(draft('Sunny'));
-    await session.saveProfile(draft('Moon'));
-    await expectLater(session.saveProfile(draft('Star')),
-        throwsA(isA<ApiException>().having((e) => e.failure, 'f', ApiFailure.limitReached)));
-    final sunny = session.profiles.firstWhere((p) => p.displayName == 'Sunny');
-    await session.saveProfile(draft('Sunny2'), id: sunny.id);
-    expect(session.profiles.map((p) => p.displayName), containsAll(['Sunny2', 'Moon']));
-    await session.deleteProfile(sunny.id);
-    await session.saveProfile(draft('Star'));
-    expect(session.profiles, hasLength(2));
+    var limit = 0;
+    while (true) {
+      try {
+        await session.saveProfile(draft('Kid${limit + 1}'));
+        limit++;
+        expect(limit, lessThan(9), reason: 'no limit reached');
+      } on ApiException catch (e) {
+        expect(e.failure, ApiFailure.limitReached);
+        break;
+      }
+    }
+    expect(limit, greaterThanOrEqualTo(1));
+    final first = session.profiles.first;
+    await session.saveProfile(draft('Renamed'), id: first.id);
+    expect(session.profiles.map((p) => p.displayName), contains('Renamed'));
+    await session.deleteProfile(first.id);
+    await session.saveProfile(draft('Again'));
+    expect(session.profiles, hasLength(limit));
 
     // child mode + gate against the real server
     session.pinEnsured = true;

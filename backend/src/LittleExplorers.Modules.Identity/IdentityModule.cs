@@ -1,3 +1,4 @@
+using System.Security.Claims;
 using System.Threading.RateLimiting;
 using LittleExplorers.Modules.Identity.Data;
 using LittleExplorers.Modules.Identity.Domain;
@@ -24,6 +25,7 @@ public static class IdentityModule
 {
     public const string Name = "Identity";
     internal const string AuthRateLimitPolicy = "identity-auth";
+    internal const string SensitiveRateLimitPolicy = "identity-sensitive";
 
     public static IServiceCollection AddIdentityModule(this IServiceCollection services, IConfiguration config)
     {
@@ -31,6 +33,7 @@ public static class IdentityModule
         ArgumentNullException.ThrowIfNull(config);
 
         services.Configure<FamilyOptions>(config.GetSection("Identity"));
+        services.Configure<RefreshTokenOptions>(config.GetSection("Identity"));
         services.Configure<EmailOptions>(config.GetSection("Identity:Email"));
         services.TryAddSingleton(TimeProvider.System);
 
@@ -41,6 +44,7 @@ public static class IdentityModule
         services.AddAuthentication(IdentityConstants.BearerScheme).AddBearerToken(IdentityConstants.BearerScheme, o =>
         {
             o.BearerTokenExpiration = TimeSpan.FromMinutes(15);
+            // Refresh tokens are now stored and opaque (RefreshTokenService); this protector/expiry only validates legacy tickets (ADR-0010).
             o.RefreshTokenExpiration = TimeSpan.FromDays(30);
         });
         services.AddAuthorization();
@@ -61,9 +65,14 @@ public static class IdentityModule
             .AddDefaultTokenProviders();
 
         var authLimit = config.GetValue<int?>("Identity:AuthRequestsPerMinute") ?? 30;
+        var sensitiveLimit = config.GetValue<int?>("Identity:SensitiveRequestsPerMinute") ?? 10;
         services.AddRateLimiter(o =>
         {
             o.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+            // Password / PIN re-checks of a signed-in session: per account (falls back to the IP), tighter than the shared auth bucket (QA D5).
+            o.AddPolicy(SensitiveRateLimitPolicy, ctx => RateLimitPartition.GetFixedWindowLimiter(
+                ctx.User.FindFirstValue(ClaimTypes.NameIdentifier) ?? ctx.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+                _ => new FixedWindowRateLimiterOptions { PermitLimit = sensitiveLimit, Window = TimeSpan.FromMinutes(1) }));
             o.AddPolicy(AuthRateLimitPolicy, ctx => RateLimitPartition.GetFixedWindowLimiter(
                 ctx.Connection.RemoteIpAddress?.ToString() ?? "unknown",
                 _ => new FixedWindowRateLimiterOptions { PermitLimit = authLimit, Window = TimeSpan.FromMinutes(1) }));
@@ -74,7 +83,10 @@ public static class IdentityModule
             ? new FileEmailSender(sp.GetRequiredService<IOptions<EmailOptions>>())
             : throw new InvalidOperationException("No email provider configured. Register an IEmailSender for this environment."));
         services.TryAddScoped<IProfileLimitProvider, ConfiguredProfileLimitProvider>();
+        services.TryAddSingleton<IPasswordTimingEqualizer, DummyHashTimingEqualizer>();
+        services.AddHostedService<EmailProviderStartupCheck>();
         services.AddScoped<AccountPurger>();
+        services.AddScoped<RefreshTokenService>();
         services.AddScoped<IStaffDirectory, StaffDirectory>();
         services.AddScoped<IProfileDirectory, ProfileDirectory>();
         services.AddScoped<IFamilyDirectory, FamilyDirectory>();

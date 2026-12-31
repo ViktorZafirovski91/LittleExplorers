@@ -33,3 +33,28 @@ jobs:
       - run: flutter test
       # keeps the local web test target (P1) from rotting; CanvasKit is bundled, not loaded from a CDN
       - run: flutter build web --release --no-web-resources-cdn
+
+  # Parent web portal (ADR-0014): the build that would be deployed. --csp keeps the output free of dynamic code so the strict
+  # CSP in web/index.html holds; the size line is the first number for the bundle budget (no limit enforced yet).
+  build-web-portal:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - run: flutter build web --release --no-web-resources-cdn --csp
+      - name: Report portal bundle size
+        run: |
+          ls -l build/web/main.dart.js build/web/canvaskit/canvaskit.wasm
+          du -sh build/web
+      - name: CSP meta tag is present and scripts stay same-origin
+        run: |
+          grep -q "Content-Security-Policy" build/web/index.html
+          ! grep -E "<script[^>]*>[^<]+" build/web/index.html
