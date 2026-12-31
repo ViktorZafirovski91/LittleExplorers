@@ -10,33 +10,19 @@ import 'package:little_explorers/features/learning/activity_controller.dart';
 import 'package:little_explorers/features/learning/library.dart';
 import 'package:little_explorers/features/learning/question_screen.dart';
 import 'package:little_explorers/features/learning/report_repository.dart';
-import 'package:little_explorers/l10n/app_localizations.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../support/content_fixtures.dart';
 import '../../support/fake_learning.dart';
+import '../../support/test_app.dart';
 
 const q1 = '11111111-1111-4111-8111-111111111111';
 
-class FakeReportRepository implements ReportRepository {
-  FakeReportRepository([this.outcome = ReportOutcome.sent]);
-  ReportOutcome outcome;
-  final sent = <(String, String, ReportReason)>[];
-
-  @override
-  Future<ReportOutcome> submit(String questionId, String locale, ReportReason reason) async {
-    sent.add((questionId, locale, reason));
-    return outcome;
-  }
-}
-
-Future<void> openScreen(WidgetTester tester, {FakeReportRepository? reports, Locale locale = const Locale('en')}) async {
+Future<void> openScreen(WidgetTester tester, {FakeReports? reports, Locale locale = const Locale('en')}) async {
   final release = releaseOf('mk', 1, [questionJson(q1, suffix: ' MK')]);
   final library = ContentLibrary('mk', {'mk': release});
-  await tester.pumpWidget(MaterialApp(
+  await tester.pumpWidget(testApp(
     locale: locale,
-    localizationsDelegates: [AppLocalizations.delegate, ...GlobalMaterialLocalizations.delegates],
-    supportedLocales: AppLocalizations.supportedLocales,
     home: QuestionScreen(
       library: library,
       item: library.byId(q1)!,
@@ -83,7 +69,7 @@ void main() {
 
   group('report button', () {
     testWidgets('picker lists the six reasons; choosing one sends it and confirms', (tester) async {
-      final reports = FakeReportRepository();
+      final reports = FakeReports();
       await openScreen(tester, reports: reports);
       await tester.ensureVisible(find.byKey(const Key('report-problem')));
       await tester.tap(find.byKey(const Key('report-problem')));
@@ -100,7 +86,7 @@ void main() {
     });
 
     testWidgets('rate limit and failures show a message; closing the picker sends nothing', (tester) async {
-      final reports = FakeReportRepository(ReportOutcome.rateLimited);
+      final reports = FakeReports(ReportOutcome.rateLimited);
       await openScreen(tester, reports: reports);
       await tester.ensureVisible(find.byKey(const Key('report-problem')));
       await tester.tap(find.byKey(const Key('report-problem')));
@@ -126,7 +112,7 @@ void main() {
     });
 
     testWidgets('labels are localised in Macedonian', (tester) async {
-      await openScreen(tester, reports: FakeReportRepository(), locale: const Locale('mk'));
+      await openScreen(tester, reports: FakeReports(), locale: const Locale('mk'));
       expect(find.text('Пријави проблем'), findsOneWidget);
     });
 

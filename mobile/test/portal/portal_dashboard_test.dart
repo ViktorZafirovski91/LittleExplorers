@@ -13,7 +13,7 @@ import 'package:little_explorers/portal/portal_routes.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../features/dashboard/dashboard_flow_test.dart' show RecordingLearning, content, now, seededApi, stat, tapKey;
-import '../features/dashboard/report_picker_flow_test.dart' show FakeReports;
+import '../support/test_app.dart' show FakeReports;
 import '../support/content_fixtures.dart';
 import '../support/fake_repository.dart';
 

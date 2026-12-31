@@ -13,6 +13,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../support/content_fixtures.dart';
 import '../../support/fake_learning.dart';
 import '../../support/fake_repository.dart';
+import '../../support/test_app.dart';
 
 /// F05 mobile slice M1 widget flow: gate (AC6), own family only (AC1), numbers (AC2), export/delete reach (AC5).
 final now = DateTime.utc(2026, 12, 10, 12);
@@ -92,13 +93,7 @@ Future<SessionController> openProfiles(WidgetTester tester, RecordingLearning ap
   return session;
 }
 
-Future<void> openDashboard(WidgetTester tester) async {
-  await tester.tap(find.byKey(const Key('open-dashboard')));
-  await tester.pumpAndSettle();
-  await tester.enterText(find.byKey(const Key('pin-field')), '4821');
-  await tester.tap(find.byKey(const Key('pin-submit')));
-  await tester.pumpAndSettle();
-}
+Future<void> openDashboard(WidgetTester tester) => openDashboardWithPin(tester);
 
 Finder stat(String key, String value) => find.descendant(of: find.byKey(Key(key)), matching: find.text(value));
 

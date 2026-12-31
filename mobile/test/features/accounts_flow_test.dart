@@ -2,7 +2,6 @@ import 'package:flutter/services.dart';
 import 'package:little_explorers/features/learning/activity_controller.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:little_explorers/features/accounts/auth_screens.dart';
-import 'package:little_explorers/l10n/app_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:little_explorers/core/locale_store.dart';
 import 'package:little_explorers/core/token_store.dart';
@@ -14,6 +13,7 @@ import 'package:little_explorers/main.dart';
 import '../support/content_fixtures.dart';
 import '../support/fake_repository.dart';
 import '../support/fake_learning.dart';
+import '../support/test_app.dart';
 
 Future<void> pump(WidgetTester tester, FakeAccountsRepository repo, {Locale locale = const Locale('en')}) async {
   final controller = SessionController(repo, localeStore: MemoryLocaleStore('en'));
@@ -62,10 +62,7 @@ void main() {
       addTearDown(() => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.textInput, null));
       final controller = SessionController(FakeAccountsRepository(), localeStore: MemoryLocaleStore('en'));
       await controller.start();
-      await tester.pumpWidget(MaterialApp(
-        locale: const Locale('en'),
-        localizationsDelegates: [AppLocalizations.delegate, ...GlobalMaterialLocalizations.delegates],
-        supportedLocales: AppLocalizations.supportedLocales,
+      await tester.pumpWidget(testApp(
         home: LoginScreen(controller: controller),
       ));
     }
@@ -92,10 +89,7 @@ void main() {
   testWidgets('the password field is emptied after a successful sign-in even if the screen stays mounted', (tester) async {
     final controller = SessionController(FakeAccountsRepository(), localeStore: MemoryLocaleStore('en'));
     await controller.start();
-    await tester.pumpWidget(MaterialApp(
-      locale: const Locale('en'),
-      localizationsDelegates: [AppLocalizations.delegate, ...GlobalMaterialLocalizations.delegates],
-      supportedLocales: AppLocalizations.supportedLocales,
+    await tester.pumpWidget(testApp(
       home: LoginScreen(controller: controller),
     ));
     await signIn(tester);

@@ -1,6 +1,6 @@
 import 'key_value_store.dart';
-import 'refresh_lock.dart';
 import 'locale_store.dart';
+import 'refresh_lock.dart';
 import 'token_store.dart';
 
 /// Web token store (ADR-0014 Q3a). The access token lives in memory only; the refresh token lives in sessionStorage

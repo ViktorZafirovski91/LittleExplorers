@@ -13,21 +13,10 @@ import 'package:material_ui/material_ui.dart';
 import '../../support/content_fixtures.dart';
 import '../../support/fake_learning.dart';
 import '../../support/fake_repository.dart';
+import '../../support/test_app.dart';
 
 /// F05-R5 widget flow: report a problem with a question from the dashboard, per child.
 final now = DateTime.utc(2026, 12, 10, 12);
-
-class FakeReports implements ReportRepository {
-  FakeReports([this.outcome = ReportOutcome.sent]);
-  ReportOutcome outcome;
-  final sent = <(String, String, ReportReason)>[];
-
-  @override
-  Future<ReportOutcome> submit(String questionId, String locale, ReportReason reason) async {
-    sent.add((questionId, locale, reason));
-    return outcome;
-  }
-}
 
 class Api extends FakeLearningRepository {
   final progressById = <String, Progress>{};
@@ -73,11 +62,7 @@ Future<void> openDashboard(WidgetTester tester, {FakeReports? reports, Api? api}
     locale: const Locale('en'),
   ));
   await tester.pumpAndSettle();
-  await tester.tap(find.byKey(const Key('open-dashboard')));
-  await tester.pumpAndSettle();
-  await tester.enterText(find.byKey(const Key('pin-field')), '4821');
-  await tester.tap(find.byKey(const Key('pin-submit')));
-  await tester.pumpAndSettle();
+  await openDashboardWithPin(tester);
 }
 
 Future<void> tapKey(WidgetTester tester, String key) async {
