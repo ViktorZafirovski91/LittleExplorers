@@ -1,0 +1,32 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Imported content record",
+  "type": "object",
+  "required": ["id", "language", "contentType", "question", "category", "source", "adaptationHistory", "verified", "flags"],
+  "properties": {
+    "id": {"type": "string", "pattern": "^(EN|MK)-[A-Z]{2,4}-[0-9]{6}$"},
+    "language": {"enum": ["en", "mk"]},
+    "contentType": {"enum": ["explanatory", "multiple_choice", "boolean"]},
+    "question": {"type": "string", "minLength": 1},
+    "answer": {"type": ["string", "boolean", "null"]},
+    "options": {"type": ["array", "null"], "items": {"type": "string"}},
+    "correctIndex": {"type": ["integer", "null"], "minimum": 0},
+    "supportingPassage": {"type": ["string", "null"]},
+    "category": {"type": "string"},
+    "ageBand": {"enum": [null, "5-7", "8-10", "11-12"]},
+    "source": {
+      "type": "object",
+      "required": ["dataset", "originalId", "licence", "pack"],
+      "properties": {
+        "dataset": {"type": "string"}, "originalId": {"type": "string"}, "url": {"type": ["string", "null"]},
+        "licence": {"type": "string"}, "licenceUrl": {"type": ["string", "null"]},
+        "attribution": {"type": ["string", "null"]}, "pack": {"enum": ["open", "sharealike", "quarantine"]},
+        "originalCategory": {"type": ["string", "null"]}
+      }
+    },
+    "adaptationHistory": {"type": "array", "items": {"type": "string"}},
+    "provenance": {"type": "array", "items": {"type": "string"}},
+    "verified": {"const": false},
+    "flags": {"type": "array", "items": {"type": "string"}}
+  }
+}

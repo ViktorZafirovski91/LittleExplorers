@@ -1,0 +1,27 @@
+{
+  "version": 1,
+  "checkedAt": "2026-12-18",
+  "decisionsApplied": "docs/06_PROJECT_TRACKING/FOUNDER_DECISIONS_2026-12-23.md (PR 95). Oak (D5) is undecided: no Oak source is listed.",
+  "note": "Technical reading of licences, not legal advice. Statuses: cleared, sharealike, hold, excluded. See docs CONTENT_SOURCES_AUDIT.md.",
+  "sources": {
+    "jigyasa-simple": {"name": "Jigyasa Simple", "language": "en", "contentType": "explanatory", "status": "cleared", "pack": "open",
+      "provenance": ["ai_generated"], "decision": "PR 95 D1: AI-written source allowed; every record needs human review before release",
+      "licence": "Apache-2.0", "licenceUrl": "https://www.apache.org/licenses/LICENSE-2.0", "url": "https://huggingface.co/datasets/vrishv/jigyasa-simple",
+      "attribution": "Jigyasa Simple by Vrishvardhan Sharma, Apache-2.0. Answers were written by an AI model and not human-checked.", "files": ["jigyasa_simple.jsonl"]},
+    "opentriviaqa": {"name": "OpenTriviaQA", "language": "en", "contentType": "multiple_choice", "status": "sharealike", "pack": "sharealike",
+      "licence": "CC-BY-SA-4.0", "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0/", "url": "https://github.com/uberspot/OpenTriviaQA",
+      "attribution": "OpenTriviaQA (uberspot and contributors), CC BY-SA 4.0.", "files": ["categories/*"]},
+    "boolq-mk": {"name": "BoolQ-MK", "language": "mk", "contentType": "boolean", "status": "sharealike", "pack": "sharealike",
+      "provenance": ["machine_translated", "label_mapping_unverified"], "decision": "PR 95 D1/D3: machine-translated source allowed as the yes/no pack; native review before release",
+      "licence": "CC-BY-SA-3.0", "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0/", "url": "https://huggingface.co/datasets/LVSTCK/boolq-mk",
+      "attribution": "BoolQ-MK (LVSTCK), adapted from BoolQ via Aleksa Gordic's Serbian version, CC BY-SA 3.0. Machine translated.", "files": ["boolq_test_mk.jsonl"]},
+    "openbookqa-mk": {"name": "OpenBookQA-MK", "language": "mk", "contentType": "multiple_choice", "status": "hold", "pack": "quarantine",
+      "licence": "UNCLEAR", "licenceUrl": null, "url": "https://huggingface.co/datasets/LVSTCK/openbookqa-mk",
+      "attribution": null, "files": ["openbookqa_test_mk.jsonl"], "holdReason": "No licence on the dataset card; derived from OpenBookQA by machine translation."},
+    "scienceqa": {"name": "ScienceQA", "status": "excluded", "licence": "CC-BY-NC-SA-4.0", "excludedReason": "NonCommercial"},
+    "madsci": {"name": "MadSci archive", "status": "excluded", "licence": "All rights reserved"},
+    "britannica": {"name": "Britannica", "status": "excluded", "licence": "All rights reserved (assumed)"},
+    "sft-mk": {"name": "LVSTCK/sft-mk", "status": "excluded", "licence": "Mixed upstream", "excludedReason": "Mixed/unclear upstream terms"},
+    "mk-alpaca-cleaned": {"name": "mk-alpaca-cleaned", "status": "excluded", "licence": "Unclear upstream", "excludedReason": "Alpaca upstream terms"}
+  }
+}

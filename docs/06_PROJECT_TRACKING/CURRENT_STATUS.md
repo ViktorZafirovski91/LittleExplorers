@@ -10,6 +10,7 @@ Updated: 2026-12-30 · Phase: Development, local only (no hosting, domain, store
 - **F06 Entitlements:** merged: ADR-0009 core S1-S3 (55-57), hardening (60), QA on PostgreSQL 16 (79, `QA_REPORT_F06.md`), TRUNCATE guard (82), forwarded-headers config (80). Payment provider not chosen (ADR-0008 Proposed; payments deferred). Revoking TRUNCATE for the app DB role is a deployment task.
 - **F07 Offline:** not started (brief Approved; offline decision open, paper 02). Mobile caches releases (F04 S2) and images, but no packs or sync.
 - **Cross-cutting merged:** ADR-0011 cumulative age layers (90), UI redesign stages 1-3 (91, 93, 97; placeholder mascot/avatars, Nunito font bundled), web test target + demo seed (92), illustrations I2-I5 with placeholder art (98, 100, 101, 103), Android INTERNET permission (75), CI incl. PostgreSQL migrations job (26, 49).
+- **Content importer tools (PRs 88, 99):** `tools/content-import/` converts cleared existing datasets into per-pack files with licence manifests and per-pack `LICENCE.txt`; no import into the app yet. 21 Python tests executed-passed (re-run before merge); tool-only, not wired to the backend.
 
 ## Merged recently (2026-12-30)
 104 F02-R6 review + QA · 105 status · 106 ADR-0014 · 107 ADR-0010 design · 108 F04 QA fixes · 109 F01 web portal · 110 Angular portal removed · 111 token rotation · 112 account status · 113 F01 QA fixes.
