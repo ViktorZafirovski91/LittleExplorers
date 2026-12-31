@@ -1,6 +1,6 @@
 # Content plan: Agriculture and Survival categories (launch together)
 
-Status: **Plan (docs only).** Nothing is downloaded, written, imported or released. Implements Viktor's decision **D7** ([FOUNDER_DECISIONS_2026-12-23.md](../../06_PROJECT_TRACKING/FOUNDER_DECISIONS_2026-12-23.md)): the two categories launch **together**, risky items are **excluded, not rewritten**, and a **named safety reviewer signs off**. Background and source leads: the content plan and sources audit in PR 87 (open, not merged; this plan stands alone). Requirement home stays [F02 brief](FEATURE_MASTER_BRIEF.md); this file is the content plan only.
+Status: **Plan (docs only).** Nothing is downloaded, written, imported or released. Implements Viktor's decision **D7** ([FOUNDER_DECISIONS_2026-12-23.md](../../06_PROJECT_TRACKING/FOUNDER_DECISIONS_2026-12-23.md)): the two categories launch **together**, risky items are **excluded, not rewritten**, and a **named safety reviewer signs off**. Background and source leads: [CONTENT_ACQUISITION_PLAN.md](CONTENT_ACQUISITION_PLAN.md) and [CONTENT_SOURCES_AUDIT.md](CONTENT_SOURCES_AUDIT.md) (replace the draft in PR 87; this plan stands alone). Requirement home stays [F02 brief](FEATURE_MASTER_BRIEF.md); this file is the content plan only.
 
 ## 1. Rules inherited from decisions (not re-opened here)
 | Decision | Effect on these categories |

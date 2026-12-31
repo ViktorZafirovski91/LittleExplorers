@@ -31,7 +31,7 @@ Updated: 2026-12-30 · Phase: Development, local only (no hosting, domain, store
 D6b only (billing rows after the purge; [DP-F01-D6-D7](../01_ARCHITECTURE/DECISION_PAPERS/DP-F01-D6-D7.md); needs legal advice; D6a and D7 decided 2026-12-30) · payment provider (ADR-0008; deferred) · translation engines and terms (DP-C1) · font beyond Nunito glyph check (DP-C2; unconfirmed whether still open) · release signature verification (DP-C3) · ADR-0007's 9 questions (DP-C4) · hosting provider/region/budget, domain, email provider (papers 03, 04) · offline scope (paper 02) · illustration art source/licensing/budget (paper 05, ADR-0012) · approve ADR-0010/0014 formally · Oak (D5), reviewers (safety, lawyer, native MK), staff-management proposal answers, store accounts and CI/CD.
 
 ## Open PRs (GitHub, 2026-12-30; other threads, not mine)
-87 (draft: 1000+ question library plan), 88 (content importer tools), 99 (importer per-pack LICENCE.txt). Closed unmerged: 83, 89 (superseded). This docs branch (`docs/status-refresh`) has no PR yet.
+87 (old draft content plan: to be closed/superseded by branch `docs/content-plan-v2`, plan v2 + ADR-0015 Proposed, no PR yet), 88 (content importer tools), 99 (importer per-pack LICENCE.txt). Closed unmerged: 83, 89 (superseded). This docs branch (`docs/status-refresh`) has no PR yet.
 
 ## Known issues / not verified
 - No real device, emulator or TalkBack/VoiceOver run of the Flutter UI (widget tests and headless Chromium only); [device test plan](../05_QUALITY/MOBILE_DEVICE_TEST_PLAN.md) not executed. Release builds need an https API address (hosting).
@@ -45,5 +45,5 @@ D6b only (billing rows after the purge; [DP-F01-D6-D7](../01_ARCHITECTURE/DECISI
 1. Viktor: get legal advice for D6b, formally approve ADR-0010/0014 (and ADR-0007 after DP-C4), then update headers.
 2. Review and merge the D6a/D7 change (branch `feature/f01-d6-d7`); then implement D6b once legal advice is in.
 3. Run the device test plan on a real Android (needs https tunnel guide); native MK label review.
-4. Review/merge PRs 87-99 if desired; content plan D7 safety reviewer needed first.
+4. Review content plan v2 (`CONTENT_ACQUISITION_PLAN.md`, ADR-0015 Proposed); PR 87 is superseded; D7 safety reviewer needed first.
 5. Hosting/email/domain decisions unblock deployment and F01 production.
