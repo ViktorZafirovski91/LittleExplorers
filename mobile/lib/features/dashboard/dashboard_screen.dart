@@ -62,9 +62,11 @@ class _DashboardScreenState extends State<DashboardScreen> {
     await _push(ProfileFormScreen(controller: widget.session, existing: p));
   }
 
-  /// Portal only: the entries that lead to export and deletion sit on the landing screen, so each asks for the PIN first.
+  /// Portal only: the entries that lead to export, settings and deletion sit on the landing screen, so each asks for the PIN
+  /// first. Session-level rule like [requireParentGate]: no second prompt once the PIN was verified or created in this run
+  /// (`pinEnsured`). With no PIN yet the dialog still opens, to create one (Settings needs it). A failed check never passes.
   Future<void> _gated(Widget screen) async {
-    if (!await showParentGate(context, widget.session) || !mounted) return;
+    if (!(widget.session.pinEnsured || await showParentGate(context, widget.session)) || !mounted) return;
     await _push(screen);
   }
 
@@ -75,6 +77,24 @@ class _DashboardScreenState extends State<DashboardScreen> {
     if (reports == null || data == null) return null;
     return () => Navigator.of(context).push(MaterialPageRoute<void>(
         builder: (_) => ReportPickerScreen(profile: p, progress: data.progress, learning: widget.learning, reports: reports)));
+  }
+
+  /// One spoken line per period switch: the chosen period, then each child's numbers (no extra live regions on the cards).
+  String _periodSummary(AppLocalizations t) {
+    final d = widget.dashboard;
+    final period = switch (d.period) {
+      DashboardPeriod.week => t.dashboardPeriodWeek,
+      DashboardPeriod.month => t.dashboardPeriodMonth,
+      DashboardPeriod.all => t.dashboardPeriodAll,
+    };
+    final parts = <String>[];
+    for (final p in widget.session.profiles) {
+      final data = d.dataOf(p.id);
+      if (data == null) continue;
+      final s = buildDashboard(progress: data.progress, favoriteIds: data.favoriteIds, library: widget.learning.library, period: d.period, now: d.now());
+      parts.add('${p.displayName}: ${t.progressExplored}: ${s.explored}, ${t.progressQuizzes}: ${s.quizzes}, ${t.progressCategories}: ${s.categories}');
+    }
+    return [period, ...parts].join('. ');
   }
 
   @override
@@ -101,6 +121,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
             Semantics(
               container: true,
               label: t.dashboardPeriodGroup,
+              liveRegion: true, // the only live region of the dashboard: a period switch is announced once, as one line
+              value: _periodSummary(t),
               child: Wrap(spacing: 8, children: [
               for (final (period, label) in [
                 (DashboardPeriod.week, t.dashboardPeriodWeek),
@@ -197,6 +219,7 @@ class _ChildCard extends StatelessWidget {
           ]),
           const SizedBox(height: 8),
           if (summary == null && state == LoadState.failed) ...[
+            // Appears after an async load or a retry (user action), so it is announced once; the empty state is static and is not.
             Semantics(liveRegion: true, child: Text(t.dashboardLoadFailed, key: Key('dash-failed-$id'))),
             TextButton(key: Key('dash-retry-$id'), onPressed: onRetry, child: Text(t.tryAgain)),
           ] else if (summary == null)
@@ -208,10 +231,9 @@ class _ChildCard extends StatelessWidget {
             ),
             const SizedBox(height: 8),
             if (!summary.hasActivity)
-              Semantics(liveRegion: true, child: Text(t.dashboardEmpty, key: Key('dash-empty-$id')))
+              Text(t.dashboardEmpty, key: Key('dash-empty-$id'))
             else
               Semantics(
-                liveRegion: true, // the period switch changes the numbers; screen readers announce them
                 container: true,
                 child: Wrap(spacing: 12, runSpacing: 8, children: [
                   _Stat(Key('dash-explored-$id'), t.progressExplored, summary.explored),

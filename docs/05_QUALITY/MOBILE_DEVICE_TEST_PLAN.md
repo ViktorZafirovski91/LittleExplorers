@@ -155,6 +155,7 @@ The web portal dashboard is not a device test: it is covered by `mobile/test/por
 | ID | Steps | Expected |
 |---|---|---|
 | TC-A11Y-01 | TalkBack (A1) and VoiceOver (I2): sign in, pick a profile, open a question, change the level, favourite, take a quiz, open search. | Every control has a spoken name (icon buttons use tooltips), focus order is logical, selected level and quiz feedback are announced, locked items read "<title>, locked". |
+| TC-A11Y-05 | TalkBack (A1): parent area, dashboard (F05). Swipe through a child card; switch 7 / 30 / all days. | Each line is read on its own (name and age, last activity, each number as "<label>: <n>", favourites, quizzes "<title>, x of y"); the period switch is announced once as one line (period plus each child's numbers), not once per card. |
 | TC-A11Y-02 | System font size maximum, bold text on, display size large. | No clipped or overlapping text; buttons still tappable. |
 | TC-A11Y-03 | Touch targets: heart, level segments, quiz answers, avatar choices. | Comfortable for a child's finger (>= 44-48 dp, judge visually); list any too small. |
 | TC-A11Y-04 | Colour contrast in sunlight and dark mode / high contrast. | Text and quiz right/wrong are distinguishable without colour alone. |

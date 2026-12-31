@@ -40,9 +40,20 @@ const seedLearning = async (email, password) => {
   const problems = [];
   page.on('console', m => { if (['error','warning'].includes(m.type())) problems.push(m.type() + ': ' + m.text()); });
   page.on('pageerror', e => problems.push('pageerror: ' + e.message));
+  // Every response >= 400 is recorded with the step it happened in. Only the statuses listed in ALLOWED for that step are
+  // expected (and explained there); anything else fails the run.
+  let curStep = '(startup)';
+  const errors = [];
+  page.on('response', r => { if (r.status() >= 400) errors.push({ step: curStep, method: r.request().method(), path: new URL(r.url()).pathname, status: r.status() }); });
+  const PIN_NOT_SET = { method: 'POST', path: '/api/v1/family/pin/verify', status: 409 }; // client maps 409 to PinResult.notSet
+  const ALLOWED = {
+    // First gate of a family with no PIN yet: verify answers 409 "not set", the dialog then offers to create the PIN. Expected.
+    'settings: gate asks, then creates PIN': [PIN_NOT_SET],
+  };
+  const unexpectedErrors = (name) => errors.filter(e => e.step === name && !(ALLOWED[name] ?? []).some(a => a.method === e.method && a.path === e.path && a.status === e.status));
   const email = `parent${Date.now()}@example.test`, pw = 'Correct-Horse-Battery9';
   const snap = async (tag) => { const s = await page.locator('body').ariaSnapshot().catch(e => 'ERR ' + e.message); log(`--- ${tag}\n${s}`); };
-  const step = async (name, fn) => { try { await fn(); log('OK  ', name); } catch (e) { log('FAIL', name, '\n', String(e.message).split('\n').slice(0,6).join('\n')); await snap('at failure: ' + name); throw e; } };
+  const step = async (name, fn) => { curStep = name; try { await fn(); const bad = unexpectedErrors(name); if (bad.length) throw new Error('unexpected HTTP errors: ' + JSON.stringify(bad)); log('OK  ', name); } catch (e) { log('FAIL', name, '\n', String(e.message).split('\n').slice(0,6).join('\n')); await snap('at failure: ' + name); throw e; } };
   const waitText = (t) => page.getByText(t).first().waitFor({ timeout: 15000 });
   const field = (name) => { const l = page.getByRole('textbox', { name }); return Object.assign(l, {}) ; };
   // A goto that only changes the hash is a same-document navigation: the already-running app may or may not act on it,
@@ -51,6 +62,25 @@ const seedLearning = async (email, password) => {
   const reloadAndWait = async (ready) => { await page.reload(); await page.waitForLoadState('networkidle'); await ready.first().waitFor({ timeout: 20000 }); };
   const gotoHash = async (url, ready) => { await page.goto('about:blank'); await page.goto(url, { waitUntil: 'load' }); await page.waitForLoadState('networkidle'); await ready.first().waitFor({ timeout: 20000 }); };
   const typeIn = async (name, text) => { await page.getByRole('textbox', { name }).click(); await sleep(150); await page.keyboard.press('Control+A'); await page.keyboard.type(text, { delay: 10 }); await sleep(100); };
+  // Browser storage the portal may use after sign-in (ADR-0014 Q3): the refresh token and tab marker in sessionStorage only; nothing
+  // in localStorage, IndexedDB or Cache Storage; the address carries no ids or query. Asserted, not just logged.
+  const assertStorageClean = async (where) => {
+    const st = await page.evaluate(async () => ({
+      local: Object.keys(localStorage), session: Object.keys(sessionStorage), hash: location.hash,
+      idb: indexedDB.databases ? (await indexedDB.databases()).map(d => d.name) : null,
+      caches: self.caches ? await caches.keys() : [],
+    }));
+    const bad = [];
+    if (st.local.length) bad.push('localStorage keys: ' + st.local);
+    if (st.idb === null) log('note: indexedDB.databases() unavailable in this browser; IndexedDB not checked');
+    else if (st.idb.length) bad.push('IndexedDB databases: ' + st.idb);
+    if (st.caches.length) bad.push('Cache Storage: ' + st.caches);
+    const extra = st.session.filter(k => !['le_refresh', 'le_tab'].includes(k));
+    if (extra.length) bad.push('sessionStorage extra keys: ' + extra);
+    if (!['', '#/', '#/dashboard'].includes(st.hash)) // '' = no hash at all (observed after the confirm link is left); never ids or a query bad.push('location.hash: ' + JSON.stringify(st.hash));
+    if (bad.length) throw new Error(`storage/address check failed (${where}): ` + bad.join('; '));
+    log(`storage ok (${where}): session=${JSON.stringify(st.session)} hash=${st.hash}`);
+  };
   await step('load portal', async () => { await page.goto(BASE + '/'); await page.getByRole('button', { name: 'Sign in' }).first().waitFor({ timeout: 30000 }); });
   await snap('login');
   await step('register', async () => {
@@ -76,6 +106,7 @@ const seedLearning = async (email, password) => {
     await typeIn('Email', email); await typeIn('Password', pw);
     await page.keyboard.press('Enter');
     await page.getByRole('button', { name: 'Add child' }).waitFor({ timeout: 15000 }).catch(async()=>{ await snap('after login'); throw new Error('no profiles screen'); });
+    await assertStorageClean('after sign-in');
   });
   const btn = (n, o={}) => page.getByRole('button', { name: n, ...o });
   await step('no password left in the DOM after sign-in (QA D10)', async () => {
@@ -94,6 +125,7 @@ const seedLearning = async (email, password) => {
     titles = await seedLearning(email, pw);
     await reloadAndWait(page.getByText('Family dashboard'));
     await page.getByText('Questions explored').first().waitFor({ timeout: 15000 });
+    await assertStorageClean('dashboard loaded');
   });
   await snap('dashboard 7 days');
   const chip = (n) => page.getByRole('checkbox', { name: n, exact: true }); // ChoiceChip is exposed as a checkbox
@@ -112,6 +144,7 @@ const seedLearning = async (email, password) => {
   });
   await step('report-a-problem picker opens and lists the question', async () => {
     await btn('Report a problem with a question').click();
+    await page.getByRole('textbox', { name: 'Search opened questions' }).waitFor({ timeout: 10000 }); // picker-only control, not text the cards show
     await page.getByText(titles.titleA).first().waitFor({ timeout: 10000 });
     await snap('report picker');
     await btn('Back').click();
@@ -224,6 +257,9 @@ const seedLearning = async (email, password) => {
     await page.setViewportSize({ width: 1280, height: 800 }); await sleep(300);
     await page.screenshot({ path: TMP + '/wide.png' });
   });
+  const late = errors.filter(e => !(ALLOWED[e.step] ?? []).some(a => a.method === e.method && a.path === e.path && a.status === e.status));
+  log('HTTP responses >= 400:', JSON.stringify(errors));
+  if (late.length) throw new Error('unexpected HTTP errors: ' + JSON.stringify(late));
   log('console problems:', JSON.stringify(problems, null, 1));
   const ss = await page.evaluate(() => JSON.stringify({ session: Object.keys(sessionStorage), local: Object.keys(localStorage) }));
   log('storage keys', ss);
