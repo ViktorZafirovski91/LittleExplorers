@@ -13,7 +13,7 @@ user-invocable: true
 3. Tests for the touched module(s) only, plus full suites if the change is shared/high-risk (`CODE_STANDARDS.md`):
    - Backend: `cd backend && dotnet build && dotnet test`. With PostgreSQL: create **your own** scratch role + database, set `LE_TEST_PG` to its Npgsql connection string, run `dotnet test`, then drop your role and database. Never use or touch another session's databases.
    - Mobile: `cd mobile && flutter analyze && flutter test`.
-   - CMS: `cd web && CHROME_BIN=/opt/pw-browsers/chromium npx ng build cms && CHROME_BIN=/opt/pw-browsers/chromium npx ng test cms --watch=false --browsers=ChromeHeadlessCI`.
+   - CMS: `cd web && npx ng build cms && npx ng test cms --watch=false --browsers=ChromeHeadlessCI`; set `CHROME_BIN` to a Chrome/Chromium binary (CI uses `/usr/bin/google-chrome`; sandbox sessions: `/opt/pw-browsers/chromium`).
    Report each as executed-passed / executed-failed / not executed (why), with the command.
 4. Independent review by the `reviewer` agent on the current head commit; add `security-reviewer` for shared/high-risk code or auth/token/input/secret/dependency changes. Fix blocking findings (Critical/High), re-review the new head.
 5. PR text (end with the attribution lines the session gives):

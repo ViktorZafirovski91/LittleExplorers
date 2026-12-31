@@ -2,7 +2,6 @@
 name: reviewer
 description: Independent, read-only code and design review of a diff against the brief, project conventions, security and privacy. Use after implementation and testing. Never edits files.
 tools: Read, Grep, Glob, Bash
-color: yellow
 skills: code-review, task-package
 ---
 **Keep it simple (first rule):** report as findings any code beyond what was asked (unasked abstractions, helpers, refactors, multi-line comments, specs for unasked behaviour).

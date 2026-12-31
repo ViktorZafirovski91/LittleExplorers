@@ -77,9 +77,9 @@ for r in glob.glob(os.path.join(root, ".claude/rules/*.md")):
     t = open(r, encoding="utf-8").read()
     if "paths:" not in t: always += len(t)
 hook_scripts = set()
-try:
+if "st" not in globals(): errs.append("hook count unavailable: settings.json did not load")
+else:
     hook_scripts = {m.group(0) for g in st.get("hooks", {}).values() for x in g for h in x["hooks"] for m in [re.search(r"\.claude/hooks/[\w\-]+\.py", h["command"])] if m}
-except Exception: pass
 print(f"agents={len(agents)} skills={len(skills)} hook_scripts={len(hook_scripts)} | always-loaded context ≈ {always//4} tokens (CLAUDE.md + unscoped rules)")
 if always // 4 > 2500: warns.append("always-loaded context > 2500 tokens; trim CLAUDE.md")
 for w in warns: print("WARN:", w)

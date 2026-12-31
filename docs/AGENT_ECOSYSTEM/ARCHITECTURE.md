@@ -62,21 +62,12 @@ Guidance (adjust after measuring, not hard caps): task package ≤ 40 lines; age
 - `settings.json` permissions: **ask** before commit/push/merge/rebase; **deny** reading env/key files.
 - Known limits: tool allowlists cannot restrict *paths*, so docs-only writers rely on instruction + review; hooks need `python3` on PATH (on Windows use `py`/Git Bash, or edit commands).
 
-## Review of an external setup (APS WebApp, Angular) — what was adopted and what not
-Reference ideas only; nothing copied verbatim, no stack specifics (Angular/DevExtreme/CRLF/ticket format).
-| Adopted (adapted) | Where | Why |
-|---|---|---|
-| "Keep it simple" as first rule | `CLAUDE.md`, every agent | Cuts unasked abstractions and diff noise |
-| Size table + shared/high-risk definition with plan checkpoint, extra review, full suites | `CLAUDE.md` (pointer), `CODE_STANDARDS.md` | Risk-based effort; the list names this repo's real hot spots |
-| Reuse ladder | `CODE_STANDARDS.md` | "No code" and "extend with default" were missing |
-| `explorer`, `security-reviewer` agents | `.claude/agents/` | Cheap navigation; security depth beyond the generic reviewer |
-| Reviewer "Looks good / Not checked", blast radius; developer plan checkpoint, self-review, manual steps | agents | Honest scope of review; faster human verification |
-| `finish-task`, `orchestration` skills; SHARED-CODE / NOT CHECKED / MANUAL STEPS in task-package | skills | Matches how this repo is worked (worktrees, PRs, scratch Postgres) |
-| Frontmatter `color:` and `skills:`; validator checks skills exist and read-only agents | agents, `validate_ecosystem.py` | Catches drift; `model` deliberately left unset |
-| **Not adopted** | | |
-| "Never commit/push", "no worktrees", "tell me to continue in a new chat" | — | Conflict with PR-when-done, merge rules, worktree practice here |
-| CRLF, DevExtreme, Angular-specific checks, ticket-id commit format | — | Not this project |
-Unverified: whether the runtime honours `skills:` / `color:` / `user-invocable:` frontmatter (the validator only checks they are consistent). Proposed `settings.json`/hook changes (read-only allow-list, `pkill`/`killall` block) are in `PROPOSED_SETTINGS_AND_HOOKS.patch.md`; the user applies them because `guard_paths` protects those files.
+## Review of an external setup (APS WebApp, Angular): what was adopted
+Ideas only, nothing copied verbatim, no stack specifics (Angular/DevExtreme/CRLF/ticket format).
+- **Adopted (adapted):** "keep it simple" as first rule; size table and shared/high-risk definition (`CLAUDE.md`, `CODE_STANDARDS.md`); reuse ladder; `explorer` and `security-reviewer` agents; reviewer "Looks good / Not checked", developer plan checkpoint and manual steps; `finish-task` and `orchestration` skills.
+- **Not adopted:** "never commit/push", "no worktrees", "continue in a new chat" (conflict with PR-when-done, merge rules, worktree practice); CRLF, DevExtreme, Angular checks, ticket-id commit format.
+- `skills:` and `user-invocable:` frontmatter are hints only: the validator checks they are consistent (skills exist, read-only agents), nothing relies on the runtime honouring them. `model` is deliberately unset.
+- Proposed `settings.json`/hook changes (read-only allow-list, `pkill`/`killall` block) are in `PROPOSED_SETTINGS_AND_HOOKS.patch.md`; the user applies them because `guard_paths` protects those files.
 
 ## Staged roadmap (each stage gated by evaluation)
 | Stage | Adds | Trigger / gate |
