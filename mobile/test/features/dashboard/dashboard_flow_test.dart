@@ -1,3 +1,4 @@
+import 'package:flutter/semantics.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:little_explorers/core/locale_store.dart';
 import 'package:little_explorers/features/accounts/models.dart';
@@ -249,5 +250,40 @@ void main() {
     await tester.pumpAndSettle();
     expect(session.mode, SessionMode.child);
     expect(find.byKey(const Key('open-dashboard')), findsNothing);
+  });
+
+  testWidgets('phone: Settings on the profiles screen asks for the PIN every time, even after it was verified in this run (the portal does not: see portal_dashboard_test)', (tester) async {
+    final session = await openProfiles(tester, seededApi());
+    await openDashboard(tester); // verifies the PIN
+    expect(session.pinEnsured, isTrue);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    await tapKey(tester, 'open-settings');
+    expect(find.byKey(const Key('pin-field')), findsOneWidget);
+  });
+
+  testWidgets('mobile card semantics: each line is its own node (TalkBack reads name, numbers, favourites and quizzes separately); one live region', (tester) async {
+    final handle = tester.ensureSemantics();
+    await openProfiles(tester, seededApi());
+    await openDashboard(tester);
+    String label(String key) => tester.getSemantics(find.byKey(Key(key))).label;
+    // The three numbers sit in one container node, one line each; the card itself is not one merged label.
+    expect(label('dash-explored-p1'), allOf(contains('Questions explored: 1'), contains('Quizzes finished: 1'), contains('Categories explored: 1')));
+    expect(label('dash-last-p1'), startsWith('Last activity'));
+    expect(tester.getSemantics(find.text('Sunny')).label, 'Sunny');
+    expect(tester.getSemantics(find.byKey(const Key('dash-fav-p1-q1'))).label, contains('Title q1'));
+    expect(tester.getSemantics(find.byKey(const Key('dash-quiz-p1-q1'))).label, allOf(contains('Title q1'), contains('2 of 3')));
+    expect(tester.getSemantics(find.byKey(const Key('dash-empty-p2'))).label, isNotEmpty);
+    var live = 0;
+    void walk(SemanticsNode n) {
+      if (n.getSemanticsData().flagsCollection.isLiveRegion) live++;
+      n.visitChildren((c) {
+        walk(c);
+        return true;
+      });
+    }
+    walk(tester.getSemantics(find.byType(Scaffold).first));
+    expect(live, 1);
+    handle.dispose();
   });
 }

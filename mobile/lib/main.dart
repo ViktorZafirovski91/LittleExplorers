@@ -20,6 +20,7 @@ import 'features/accounts/child_home_screen.dart';
 import 'features/accounts/profile_screens.dart';
 import 'features/accounts/session_controller.dart';
 import 'features/dashboard/dashboard_controller.dart';
+import 'features/dashboard/dashboard_screen.dart';
 import 'features/learning/bilingual_scope.dart';
 import 'features/language/language_ui.dart';
 import 'features/learning/activity_controller.dart';
@@ -83,7 +84,7 @@ Future<void> main() async {
   });
   runApp(ImageServiceScope(
     service: images,
-    child: WhyApp(controller: controller..start(), learning: learning, activity: activity, dashboard: isPortal ? null : dashboard, portal: isPortal),
+    child: WhyApp(controller: controller..start(), learning: learning, activity: activity, dashboard: dashboard, portal: isPortal),
   ));
 }
 
@@ -96,7 +97,7 @@ class WhyApp extends StatelessWidget {
   final LearningController learning;
   final ActivityController activity;
 
-  /// Parent dashboard (F05); without it the profiles screen has no dashboard button.
+  /// Parent dashboard (F05); without it the profiles screen has no dashboard button. On the portal it is the landing screen.
   final DashboardController? dashboard;
   final Locale? locale;
 
@@ -121,8 +122,8 @@ class WhyApp extends StatelessWidget {
           return portal ? PortalFrame(child: scoped) : scoped;
         },
         // Email links open /confirm-email?... and /reset-password?... (hash URL); anything else is the normal home.
-        onGenerateInitialRoutes: (name) => [portal && PortalRoutes.isLanding(name) ? _landing(name) : _homeRoute()],
-        onGenerateRoute: (settings) => portal && PortalRoutes.isLanding(settings.name) ? _landing(settings.name) : _homeRoute(),
+        onGenerateInitialRoutes: (name) => [portal && PortalRoutes.isLanding(name) ? _landing(name) : _homeRoute(name)],
+        onGenerateRoute: (settings) => portal && PortalRoutes.isLanding(settings.name) ? _landing(settings.name) : _homeRoute(settings.name),
       ),
     );
   }
@@ -131,12 +132,17 @@ class WhyApp extends StatelessWidget {
         SessionMode.loading => const Scaffold(body: Center(child: CircularProgressIndicator())),
         SessionMode.chooseLanguage => LanguagePickerScreen(controller: controller),
         SessionMode.signedOut => LoginScreen(controller: controller),
+        // Portal: the dashboard is the landing screen once there is a child to show; with none, the profiles screen invites to add one.
+        SessionMode.parent when portal && dashboard != null && controller.profiles.isNotEmpty =>
+          DashboardScreen(session: controller, dashboard: dashboard!, learning: learning, reports: activity.reports, portal: true),
         SessionMode.parent => ProfilesScreen(controller: controller, dashboard: dashboard, learning: learning, reports: activity.reports, portal: portal),
         SessionMode.child => ChildHomeScreen(controller: controller, learning: learning, activity: activity),
       };
 
-  Route<void> _homeRoute() => MaterialPageRoute<void>(
-      settings: const RouteSettings(name: '/'), builder: (_) => ListenableBuilder(listenable: controller, builder: (context, _) => _home(context)));
+  /// `/dashboard` on the portal is the home route under its own name (so the address bar keeps `#/dashboard`); signed out it
+  /// shows sign-in, and the dashboard replaces it after sign-in.
+  Route<void> _homeRoute([String? name]) => MaterialPageRoute<void>(
+      settings: RouteSettings(name: portal && PortalRoutes.isDashboard(name) ? PortalRoutes.dashboard : '/'), builder: (_) => ListenableBuilder(listenable: controller, builder: (context, _) => _home(context)));
 
   Route<void> _landing(String? name) {
     final q = PortalRoutes.query(name);

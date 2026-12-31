@@ -311,5 +311,8 @@
   },
   "exportDataDownload": "Download file",
   "exportDataDownloaded": "Download started.",
-  "portalChildNote": "Learning for children happens in the mobile app. Here you manage the account and the child profiles."
+  "portalChildNote": "Learning for children happens in the mobile app. Here you manage the account and the child profiles.",
+  "portalManageProfiles": "Child profiles",
+  "dashboardPeriodGroup": "Show activity for",
+  "dashboardLoading": "Loading activity"
 }

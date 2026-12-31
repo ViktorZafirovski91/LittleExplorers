@@ -105,6 +105,7 @@ Format: steps, then expected. "MK/EN" means check once in each app language.
 | TC-F04-28 | Privacy: with a proxy or `adb` network capture while searching, quizzing, reading. | No search text, no child name, no free text, no location in any request; events carry only ids and closed fields (see `CHILD_PRIVACY_CHECKLIST.md`). Mark Not executed if no capture tool. |
 
 ### 4.6 F05 parent dashboard and report picker (M1, M2)
+The web portal dashboard is not a device test: it is covered by `mobile/test/portal/portal_dashboard_test.dart` and `scripts/web_portal_e2e.js` (see ADR-0014 notes); browsers other than Chromium are not yet checked.
 | ID | Steps | Expected |
 |---|---|---|
 | TC-F05-01 | From the profile list tap the dashboard icon; enter the PIN. | Parent gate first; wrong PIN blocks; the dashboard "Family dashboard" opens only after a correct PIN. A child cannot reach it without the PIN. |
@@ -154,6 +155,7 @@ Format: steps, then expected. "MK/EN" means check once in each app language.
 | ID | Steps | Expected |
 |---|---|---|
 | TC-A11Y-01 | TalkBack (A1) and VoiceOver (I2): sign in, pick a profile, open a question, change the level, favourite, take a quiz, open search. | Every control has a spoken name (icon buttons use tooltips), focus order is logical, selected level and quiz feedback are announced, locked items read "<title>, locked". |
+| TC-A11Y-05 | TalkBack (A1): parent area, dashboard (F05). Swipe through a child card; switch 7 / 30 / all days. | Each line is read on its own (name and age, last activity, each number as "<label>: <n>", favourites, quizzes "<title>, x of y"); the period switch is announced once as one line (period plus each child's numbers), not once per card. |
 | TC-A11Y-02 | System font size maximum, bold text on, display size large. | No clipped or overlapping text; buttons still tappable. |
 | TC-A11Y-03 | Touch targets: heart, level segments, quiz answers, avatar choices. | Comfortable for a child's finger (>= 44-48 dp, judge visually); list any too small. |
 | TC-A11Y-04 | Colour contrast in sunlight and dark mode / high contrast. | Text and quiz right/wrong are distinguishable without colour alone. |
